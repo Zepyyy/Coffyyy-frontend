@@ -1,4 +1,5 @@
 import V60Timer from "@/components/log/V60Timer";
+import PageTitle from "@/components/layout/PageTitle";
 import {
 	readSession,
 	storeSession,
@@ -809,14 +810,7 @@ export default function BrewLog() {
 		<div className="mx-auto w-full">
 			<div className="sm:mx-6 grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
 				<aside className="lg:sticky lg:top-20 lg:self-start space-y-6 lg:block hidden">
-					<div className="border-l-4 border-crema pl-5">
-						<h1 className="text-4xl font-display italic tracking-tight text-foreground/90">
-							Log a brew
-						</h1>
-						<p className="mt-1 font-sans text-xs uppercase tracking-[0.2em] text-muted-foreground">
-							Brew setup
-						</p>
-					</div>
+					<PageTitle>Log a brew</PageTitle>
 
 					{/* Live recipe line — fills in as the brew is dialed */}
 					<div className="relative rounded-xl border border-line bg-paper-raised p-4 pr-14 space-y-2 shadow-card">

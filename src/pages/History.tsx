@@ -1,4 +1,5 @@
-import { Search } from "lucide-react";
+import { ArrowLeft, Search } from "lucide-react";
+import PageTitle from "@/components/layout/PageTitle";
 import { useEffect, useMemo, useRef } from "react";
 import { Link, useSearchParams } from "react-router";
 import JournalPage from "@/components/layout/JournalPage";
@@ -9,10 +10,11 @@ import {
 } from "@/components/history/BrewLedgerRow";
 import { Button } from "@/components/ui/button";
 import SegmentedControl from "@/components/ui/SegmentedControl";
-import { MethodIcon } from "@/components/method/MethodMarks";
+import { MethodIcon, MethodStamp } from "@/components/method/MethodMarks";
 import { methodInkClass } from "@/lib/methodIdentity";
 import { isBrewMethod, methodConfig } from "@/lib/brewMethods";
 import { useBrewSuggestions, useHistoryBrews } from "@/hooks/api/useBrews";
+import { useMachine } from "@/hooks/api/useMachines";
 import { useRecipes } from "@/hooks/api/useRecipes";
 import { useBrewMethodsInUse } from "@/hooks/api/useStats";
 import { cn, formatRelativeDay } from "@/lib/utils";
@@ -128,8 +130,18 @@ export default function History() {
 	const search = params.get("q") ?? "";
 	const ratingParam = Number(params.get("rating"));
 	const ratingFilter = [2, 3, 4].includes(ratingParam) ? ratingParam : "all";
+	const brewerScoped = params.has("brewer");
+	const rawBrewerId = Number(params.get("brewer"));
+	const brewerId =
+		Number.isSafeInteger(rawBrewerId) && rawBrewerId > 0
+			? rawBrewerId
+			: undefined;
+	const loadedBrewer = useMachine(brewerId);
+	const brewer = loadedBrewer?.id === brewerId ? loadedBrewer : undefined;
+	const brewerUnavailable =
+		brewerScoped && (brewerId == null || loadedBrewer === null);
 	const view: ViewMode =
-		params.get("view") === "timeline" ? "timeline" : "bean";
+		brewerScoped || params.get("view") === "timeline" ? "timeline" : "bean";
 	const methodParam = params.get("method");
 	const methodFilter: MethodFilter = isBrewMethod(methodParam)
 		? methodParam
@@ -160,7 +172,7 @@ export default function History() {
 	const suggestions = useBrewSuggestions();
 	const allRecipes = useRecipes();
 	const methodsInUse = useBrewMethodsInUse();
-	const multiMethod = methodsInUse.length > 1;
+	const multiMethod = !brewerScoped && methodsInUse.length > 1;
 	// A filter for a method that no longer has brews falls back to All.
 	const activeMethod: MethodFilter =
 		methodFilter !== "all" && multiMethod && methodsInUse.includes(methodFilter)
@@ -171,10 +183,19 @@ export default function History() {
 		() =>
 			searchedBrews?.filter(
 				(brew) =>
+					(!brewerScoped ||
+						(brewerId != null && brew.machineId === brewerId)) &&
 					(activeMethod === "all" || brew.method === activeMethod) &&
 					(!hasRecipeFilter || brew.recipeId === recipeId),
 			),
-		[searchedBrews, activeMethod, hasRecipeFilter, recipeId],
+		[
+			searchedBrews,
+			brewerScoped,
+			brewerId,
+			activeMethod,
+			hasRecipeFilter,
+			recipeId,
+		],
 	);
 
 	const recipeMap = useMemo(
@@ -203,7 +224,7 @@ export default function History() {
 
 	/** beanId → brews, chapters ordered by most recent activity. */
 	const chapters = useMemo(() => {
-		if (!brews) return [];
+		if (!brews || view !== "bean") return [];
 		const groups = new Map<number | undefined, Brews[]>();
 		for (const brew of brews) {
 			const list = groups.get(brew.beanId) ?? [];
@@ -213,20 +234,29 @@ export default function History() {
 		return [...groups.entries()].sort(
 			(a, b) => +new Date(b[1][0].date) - +new Date(a[1][0].date),
 		);
-	}, [brews]);
+	}, [brews, view]);
 
 	/** date-day → brews, for the flat timeline view. */
 	const timeline = useMemo(() => {
-		if (!brews) return [];
-		const groups = new Map<string, Brews[]>();
+		if (!brews || view !== "timeline") return [];
+		const groups = new Map<string, { label: string; entries: Brews[] }>();
+		const currentYear = new Date().getFullYear();
 		for (const brew of brews) {
-			const day = formatRelativeDay(brew.date);
-			const list = groups.get(day) ?? [];
-			list.push(brew);
-			groups.set(day, list);
+			const date = new Date(brew.date);
+			const day = date.toDateString();
+			const group = groups.get(day);
+			if (group) {
+				group.entries.push(brew);
+				continue;
+			}
+			const label =
+				brewerScoped && date.getFullYear() !== currentYear
+					? date.toLocaleDateString(undefined, { dateStyle: "medium" })
+					: formatRelativeDay(date);
+			groups.set(day, { label, entries: [brew] });
 		}
 		return [...groups.entries()];
-	}, [brews]);
+	}, [brews, brewerScoped, view]);
 
 	function clearFilters() {
 		setParams(
@@ -243,16 +273,33 @@ export default function History() {
 	return (
 		<JournalPage>
 			<div className="space-y-6">
-				<div className="border-l-4 border-crema pl-5" data-grain-quiet>
-					<h1 className="font-display text-4xl italic tracking-tight text-foreground/90">
-						History
-					</h1>
-					<p className="mt-1 font-sans text-xs uppercase tracking-[0.2em] text-muted-foreground">
-						What worked, and how to repeat it
-					</p>
-				</div>
+				{brewerScoped ? (
+					<header className="space-y-2" data-grain-quiet>
+						<Link
+							to="/library#brewers"
+							className="word-link inline-flex min-h-11 items-center gap-2 font-sans text-sm"
+						>
+							<ArrowLeft className="size-4" aria-hidden /> Brewers
+						</Link>
+						<div className="flex items-center gap-4">
+							{brewer && <MethodStamp method={brewer.method} size="md" />}
+							<div className="min-w-0">
+								<h1 className="break-words font-display text-4xl italic tracking-tight text-foreground/90">
+									{brewer ? brewer.name || "Unnamed brewer" : "Brewer history"}
+								</h1>
+								{brewer && (
+									<p className="mt-1 font-sans text-sm text-muted-foreground">
+										Brew history
+									</p>
+								)}
+							</div>
+						</div>
+					</header>
+				) : (
+					<PageTitle>History</PageTitle>
+				)}
 
-				<StoryStrip brews={brews} />
+				{!brewerScoped && <StoryStrip brews={brews} />}
 
 				{hasRecipeFilter && (
 					<p className="flex flex-wrap items-baseline gap-3 border-b border-line pb-3 font-sans text-sm text-ink-soft">
@@ -273,16 +320,18 @@ export default function History() {
 
 				{/* Controls */}
 				<div className="flex flex-col gap-3 border-y border-line py-4 sm:flex-row sm:items-center">
-					<SegmentedControl
-						ariaLabel="History view"
-						className="w-fit"
-						options={[
-							{ value: "bean", label: "By bean" },
-							{ value: "timeline", label: "Timeline" },
-						]}
-						value={view}
-						onChange={setView}
-					/>
+					{!brewerScoped && (
+						<SegmentedControl
+							ariaLabel="History view"
+							className="w-fit"
+							options={[
+								{ value: "bean", label: "By bean" },
+								{ value: "timeline", label: "Timeline" },
+							]}
+							value={view}
+							onChange={setView}
+						/>
+					)}
 					<label className="relative block min-w-0 flex-1">
 						<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60" />
 						<input
@@ -337,12 +386,20 @@ export default function History() {
 				{brews !== undefined && brews.length === 0 && (
 					<div className="space-y-3 rounded-xl border border-dashed border-line-strong bg-paper-raised/50 p-10 text-center">
 						<p className="font-display text-2xl text-foreground/60">
-							{hasActiveFilters ? "Nothing matches" : "No brews yet"}
+							{hasActiveFilters
+								? "Nothing matches"
+								: brewerUnavailable
+									? "Brewer unavailable"
+									: "No brews yet"}
 						</p>
 						<p className="font-sans text-sm text-muted-foreground">
 							{hasActiveFilters
 								? "Try clearing the search or filters."
-								: "Log your first brew and the story starts here."}
+								: brewerUnavailable
+									? "This brewer is no longer in your library."
+									: brewerScoped
+										? "Brews logged with this brewer will appear here."
+										: "Log your first brew and the story starts here."}
 						</p>
 						{hasActiveFilters ? (
 							<Button
@@ -353,9 +410,17 @@ export default function History() {
 							>
 								Clear filters
 							</Button>
-						) : (
+						) : brewerScoped && !brewer ? null : (
 							<Button asChild variant="ink" className="mt-2">
-								<Link to="/log/brew">Log a brew</Link>
+								<Link
+									to={
+										brewer
+											? `/log/brew?brewer=${brewer.id}&method=${brewer.method}`
+											: "/log/brew"
+									}
+								>
+									Log a brew
+								</Link>
 							</Button>
 						)}
 					</div>
@@ -366,6 +431,7 @@ export default function History() {
 						<LedgerHeader
 							showMethod={multiMethod}
 							showBean={view === "timeline"}
+							brewerScoped={brewerScoped}
 						/>
 						<div className="space-y-4">
 							{view === "bean" &&
@@ -381,18 +447,18 @@ export default function History() {
 								))}
 
 							{view === "timeline" &&
-								timeline.map(([day, dayBrews]) => (
+								timeline.map(([day, { label, entries }]) => (
 									<section
 										key={day}
 										className="rounded-xl border border-line bg-paper-raised shadow-card"
 									>
 										<header className="border-b border-line/60 px-3 py-2.5 sm:px-4">
 											<h2 className="font-display text-xl italic tracking-tight text-foreground/90">
-												{day}
+												{label}
 											</h2>
 										</header>
 										<div>
-											{dayBrews.map((brew) => (
+											{entries.map((brew) => (
 												<BrewLedgerRow
 													key={brew.id}
 													brew={brew}
@@ -413,6 +479,7 @@ export default function History() {
 													}
 													showMethod={multiMethod}
 													showBean
+													brewerScoped={brewerScoped}
 												/>
 											))}
 										</div>

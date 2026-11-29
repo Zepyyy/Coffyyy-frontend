@@ -1,6 +1,8 @@
 import { Star } from "lucide-react";
 import { useState } from "react";
 import BeanVerdictPicker from "@/components/feedback/BeanVerdictPicker";
+import TasteStrengthChart from "@/components/home/TasteStrengthChart";
+import { Button } from "@/components/ui/button";
 import { methodConfig } from "@/lib/brewMethods";
 import { updateBrewById } from "@/lib/data";
 import { cn } from "@/lib/utils";
@@ -55,7 +57,6 @@ function AxisSlider({
 	centerLabel,
 	rightLabel,
 	hint,
-	tintClassName,
 }: {
 	value: number;
 	touched: boolean;
@@ -64,7 +65,6 @@ function AxisSlider({
 	centerLabel: string;
 	rightLabel: string;
 	hint: string;
-	tintClassName: string;
 }) {
 	const centerPct = 50;
 	const thumbPct = ((value + 5) / 10) * 100;
@@ -72,8 +72,8 @@ function AxisSlider({
 	const to = Math.max(centerPct, thumbPct);
 
 	return (
-		<div className="space-y-3">
-			<div className="space-y-2">
+		<div className="space-y-1">
+			<div className="space-y-0">
 				<input
 					type="range"
 					min={-5}
@@ -88,10 +88,10 @@ function AxisSlider({
 						// The crema fill measures deviation from balanced, so it is
 						// zero-width at center — a permanent hairline rail keeps the
 						// gauge readable at rest.
-						background: `linear-gradient(to right, transparent 0%, transparent ${from}%, var(--color-crema) ${from}%, var(--color-crema) ${to}%, transparent ${to}%, transparent 100%) center / 100% 4px no-repeat, linear-gradient(var(--color-line-strong), var(--color-line-strong)) center / 100% 1px no-repeat`,
+						background: `linear-gradient(to right, transparent ${from}%, var(--color-crema) ${from}%, var(--color-crema) ${to}%, transparent ${to}%) center / 100% 2px no-repeat, linear-gradient(var(--color-line-strong), var(--color-line-strong)) center / 1px 14px no-repeat, repeating-linear-gradient(to right, var(--color-line-strong) 0 1px, transparent 1px 10%) center / calc(100% + 1px) 7px no-repeat, linear-gradient(var(--color-line-strong), var(--color-line-strong)) center / 100% 1px no-repeat`,
 					}}
 				/>
-				<div className="flex justify-between font-data text-[11px] uppercase tracking-[0.08em] text-ink-faint select-none">
+				<div className="-mt-2 flex items-center justify-between font-data text-[10px] uppercase tracking-[0.14em] text-ink-faint select-none">
 					<span>{leftLabel}</span>
 					<button
 						type="button"
@@ -107,11 +107,11 @@ function AxisSlider({
 			</div>
 			<p
 				className={cn(
-					"font-sans text-xs text-center transition-colors",
-					touched ? tintClassName : "text-ink-faint",
+					"min-h-4 text-center font-sans text-xs",
+					touched ? "text-ink-soft" : "text-ink-faint",
 				)}
 			>
-				{touched ? hint : "Not rated. Move the slider or choose Balanced."}
+				{touched ? hint : "Not rated"}
 			</p>
 		</div>
 	);
@@ -233,7 +233,7 @@ export default function BrewFeedback({
 
 			{!saved && (
 				<fieldset disabled={saving} className="space-y-5">
-					<div className="space-y-2">
+					<div className="space-y-1">
 						<p className="eyebrow">Overall rating</p>
 						<div
 							className="flex flex-wrap items-center"
@@ -249,82 +249,72 @@ export default function BrewFeedback({
 										type="button"
 										onClick={() => setOverallRating(value)}
 										aria-pressed={overallRating === value}
-										className="flex size-11 shrink-0 items-center justify-center transition-colors hover:bg-paper-sunken active:bg-paper-sunken"
+										className="-ml-1 flex size-11 shrink-0 items-center justify-center first:ml-[-0.7rem]"
 										aria-label={`Rate ${value} out of 5`}
 									>
 										<Star
 											className={cn(
-												"size-5",
-												active ? "fill-crema text-crema" : "text-line-strong",
+												"size-5 transition-colors",
+												active
+													? "fill-crema text-crema"
+													: "text-line-strong hover:text-crema",
 											)}
 										/>
 									</button>
 								);
 							})}
-							{overallRating > 0 ? (
+							{overallRating > 0 && (
 								<button
 									type="button"
 									onClick={() => setOverallRating(0)}
-									className="min-h-11 px-2 font-sans text-xs text-ink-soft underline underline-offset-4"
+									className="min-h-11 px-2 font-data text-[10px] uppercase tracking-[0.14em] text-ink-faint hover:text-foreground"
 								>
-									Clear rating
+									Clear
 								</button>
-							) : (
-								<span className="px-2 font-sans text-xs text-muted-foreground">
-									Optional
-								</span>
 							)}
 						</div>
 					</div>
 
-					<div className="grid gap-5 sm:grid-cols-2">
-						<div className="space-y-2">
-							<p className="eyebrow">Taste axis</p>
-							<AxisSlider
-								value={taste.value}
-								touched={taste.touched}
-								onChange={(value) => setTaste({ value, touched: true })}
-								leftLabel="Sour"
-								centerLabel="Balanced"
-								rightLabel="Bitter"
-								hint={methodHint(TASTE_HINT[taste.value], brew.method)}
-								tintClassName={
-									taste.value < 0
-										? "text-tag-teal-500"
-										: taste.value > 0
-											? "text-tag-orange-500"
-											: "text-crema-deep"
-								}
-							/>
-						</div>
-
-						<div className="space-y-2">
-							<p className="eyebrow">Strength axis</p>
-							<AxisSlider
-								value={strength.value}
-								touched={strength.touched}
-								onChange={(value) => setStrength({ value, touched: true })}
-								leftLabel="Weak"
-								centerLabel="Balanced"
-								rightLabel="Strong"
-								hint={methodHint(STRENGTH_HINT[strength.value], brew.method)}
-								tintClassName={
-									strength.value < 0
-										? "text-tag-teal-500"
-										: strength.value > 0
-											? "text-tag-orange-500"
-											: "text-crema-deep"
-								}
-							/>
+					{/* The cup lands on the same compass the bean's stats use. */}
+					<div className="grid items-center gap-x-8 gap-y-4 border-t border-line/70 pt-5 sm:grid-cols-[13rem_minmax(0,1fr)]">
+						<TasteStrengthChart
+							ChartData={[]}
+							current={{
+								taste: taste.touched ? taste.value : null,
+								strength: strength.touched ? strength.value : null,
+							}}
+							className="mx-auto block w-44 sm:w-full"
+						/>
+						<div className="space-y-4">
+							<div className="space-y-1">
+								<p className="eyebrow">Taste</p>
+								<AxisSlider
+									value={taste.value}
+									touched={taste.touched}
+									onChange={(value) => setTaste({ value, touched: true })}
+									leftLabel="Sour"
+									centerLabel="Balanced"
+									rightLabel="Bitter"
+									hint={methodHint(TASTE_HINT[taste.value], brew.method)}
+								/>
+							</div>
+							<div className="space-y-1">
+								<p className="eyebrow">Strength</p>
+								<AxisSlider
+									value={strength.value}
+									touched={strength.touched}
+									onChange={(value) => setStrength({ value, touched: true })}
+									leftLabel="Weak"
+									centerLabel="Balanced"
+									rightLabel="Strong"
+									hint={methodHint(STRENGTH_HINT[strength.value], brew.method)}
+								/>
+							</div>
 						</div>
 					</div>
 
 					{bean && (
-						<div className="space-y-2 border-t border-line/60 pt-4">
-							<p className="eyebrow">The bean itself</p>
-							<p className="font-sans text-xs text-muted-foreground">
-								How much you like this bean, kept separate from this brew.
-							</p>
+						<div className="border-t border-line/70 pt-4">
 							<BeanVerdictPicker beanId={bean.id} status={bean.status} />
 						</div>
 					)}
@@ -334,20 +324,16 @@ export default function BrewFeedback({
 							{saveError}
 						</p>
 					)}
-					{!hasFeedback && (
-						<p className="font-sans text-xs text-ink-soft">
-							Choose a rating or an axis value to save. All are optional.
-						</p>
-					)}
-					<div className="flex items-center gap-3">
-						<button
+					<div className="flex justify-end">
+						<Button
 							type="button"
+							variant="ink"
 							onClick={handleSave}
 							disabled={saving || !hasFeedback}
-							className="h-11 flex-1 rounded-lg bg-ink px-5 font-sans text-sm font-semibold text-paper transition-colors hover:bg-ink/85 disabled:opacity-40"
+							className="w-full sm:w-auto sm:min-w-48"
 						>
 							{saving ? "Saving…" : "Save notes"}
-						</button>
+						</Button>
 					</div>
 				</fieldset>
 			)}
@@ -356,9 +342,5 @@ export default function BrewFeedback({
 
 	if (bare) return body;
 
-	return (
-		<div className="rounded-xl border border-line bg-paper-raised p-5 shadow-card">
-			{body}
-		</div>
-	);
+	return <div className="border border-line bg-paper-raised p-5">{body}</div>;
 }

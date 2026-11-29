@@ -32,6 +32,42 @@ A method is told apart by its instrument and its ink, everywhere it appears.
 - Rejected: pastel tints (salmon/sky), solid-vs-hairline, edge strips of any
   texture, monogram letters ("Es"/"Po"), captions like "9 bar" on the mark.
 
+## Stitch marks (approved 2026-11-29)
+
+The small reward for looking closely: a tiny satin-stitch embroidery, drawn
+thread by thread (`packaging/embroidery.ts`). The margins' stitched coffee
+branch is the same craft at page scale.
+
+- Engraving says what a thing is (its method, its instrument). A stitch mark
+  only adds care; it never carries meaning a person needs.
+- One per object, at printer's-mark size, placed like a maker's mark
+  (a bag's lower corner). Never the subject, never a pattern or border.
+- Directional satin stitches with a shadow pass and highlight threads, in
+  muted thread colours; lightened on dark grounds.
+- Candidates, one at a time and only when asked: empty states, a "Love it"
+  verdict, the best brew of a set.
+
+## Library counter (approved 2026-11-29)
+
+Bags and brewers stand on the journal paper on one hairline counter line,
+no backdrop panels. Brewers are engravings in their method ink at one shared
+millimetre scale (an espresso machine is taller than a bag, a moka pot about
+half), captioned with their tilted method stamp. A bag is printed in its
+bean's colour family, the same hue as the bean's square on Home and History.
+Turning a bag never moves the page: the space for its actions under each
+counter is always reserved. The bean page shows the same bag on the same line.
+
+## One colour per meaning
+
+- Bean: its note colour (square on cards, the bag's print).
+- Method: its ink (engravings, stamps, the ratio).
+- Taste and rating: crema (stars, the taste compass, rating by grind).
+
+Settings read as one aligned table, columns named once (Last / Aim for on
+Home; Last / Average / Best on the bean page). Taste is always the compass,
+from the ledger's tiny mark to the stats and the feedback card. Pages open
+with `PageTitle`: the page name in italic Fraunces, no tagline.
+
 ## Backgrounds
 
 Use the current request to set the visual direction. Keep new studies outside

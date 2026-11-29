@@ -54,16 +54,21 @@ export function RatingStars({ value }: { value: number | null | undefined }) {
 	);
 }
 
-type LedgerLayout = { showMethod?: boolean; showBean?: boolean };
+type LedgerLayout = {
+	showMethod?: boolean;
+	showBean?: boolean;
+	brewerScoped?: boolean;
+};
 
 /**
  * Column tracks shared by the header and every row, so values line up
  * across chapters. Phones drop time, temp and the repeat shortcut (all
  * in the details), and give the bean its own line.
  */
-function ledgerColumns({ showMethod, showBean }: LedgerLayout) {
+function ledgerColumns({ showMethod, showBean, brewerScoped }: LedgerLayout) {
 	const lead = showBean ? [] : ["3rem"];
 	const method = showMethod ? ["1rem"] : [];
+	const temp = brewerScoped ? [] : ["3.5rem"];
 	// … grind · ratio · [time · temp] · spacer · taste · rating · chevron [· repeat]
 	const tail = ["1.25rem", "auto", "0.875rem"];
 	return {
@@ -71,17 +76,17 @@ function ledgerColumns({ showMethod, showBean }: LedgerLayout) {
 		"--ledger-cols": [
 			...lead,
 			...method,
-			"1.5rem",
+			brewerScoped ? "5rem" : "1.5rem",
 			"minmax(max-content,1fr)",
 			...tail,
 		].join(" "),
 		"--ledger-cols-sm": [
 			showBean ? "minmax(0,13rem)" : "3.5rem",
 			...method,
-			"1.75rem",
-			"3.75rem",
+			brewerScoped ? "3.5rem" : "1.75rem",
+			brewerScoped ? "6.5rem" : "3.75rem",
 			"2.75rem",
-			"3.5rem",
+			...temp,
 			"minmax(0,1fr)",
 			...tail,
 			"1rem",
@@ -101,16 +106,17 @@ export function LedgerHeader(layout: LedgerLayout) {
 			className={cn(
 				LEDGER_GRID,
 				"border-x border-transparent pb-1.5 font-data text-[10px] uppercase tracking-[0.12em] text-ink-faint",
+				layout.brewerScoped && "hidden sm:grid",
 			)}
 		>
 			<span className={cn(layout.showBean && "hidden sm:block")}>
 				{layout.showBean ? "Bean" : ""}
 			</span>
 			{layout.showMethod && <span />}
-			<span className="flex justify-end">Grind</span>
-			<span>Ratio</span>
+			<span className="text-right">Grind</span>
+			<span>{layout.brewerScoped ? "Dose / ratio" : "Ratio"}</span>
 			<span className="hidden sm:block">Time</span>
-			<span className="hidden sm:block">Temp</span>
+			{!layout.brewerScoped && <span className="hidden sm:block">Temp</span>}
 			<span className="text-right sm:col-span-2">Taste</span>
 		</div>
 	);
@@ -176,6 +182,7 @@ export function BrewLedgerRow({
 	recipe,
 	showMethod = false,
 	showBean = false,
+	brewerScoped = false,
 	highlight = false,
 }: {
 	brew: Brews;
@@ -192,6 +199,8 @@ export function BrewLedgerRow({
 	showMethod?: boolean;
 	/** Lead with the bean instead of the date (timeline view). */
 	showBean?: boolean;
+	/** Lead with logged settings and omit water temperature in Brewer History. */
+	brewerScoped?: boolean;
 	/** The brew worth repeating: tinted, with its repeat shortcut always shown. */
 	highlight?: boolean;
 }) {
@@ -202,10 +211,22 @@ export function BrewLedgerRow({
 	const time = formatExtractionTime(brew.extractionTime);
 	const ratio = formatRatio(brew.beanWeight, brew.brewWeight);
 	const config = methodConfig(brew.method);
-	const deltas = recipe ? brewVsRecipe(brew, recipe) : [];
+	const deltas = recipe
+		? brewVsRecipe(brew, recipe).filter(
+				(delta) => !brewerScoped || delta.field !== "waterTemp",
+			)
+		: [];
 	const temp =
-		config.waterTemp && brew.waterTemp != null ? `${brew.waterTemp}°C` : null;
+		!brewerScoped && config.waterTemp && brew.waterTemp != null
+			? `${brew.waterTemp}°C`
+			: null;
 	const heat = config.heat && brew.heat ? brew.heat : null;
+	const doseAndRatio = [
+		brew.beanWeight != null ? `${brew.beanWeight}g` : null,
+		ratio,
+	]
+		.filter(Boolean)
+		.join(" · ");
 
 	async function handleDelete() {
 		if (typeof brew.id !== "number") return;
@@ -220,7 +241,7 @@ export function BrewLedgerRow({
 
 	return (
 		<article
-			style={ledgerColumns({ showMethod, showBean })}
+			style={ledgerColumns({ showMethod, showBean, brewerScoped })}
 			className={cn(
 				LEDGER_GRID,
 				"group border-b border-border/60 font-data text-xs text-foreground/80 transition-colors last:border-b-0 has-[>button:hover]:bg-paper-sunken/60",
@@ -242,7 +263,9 @@ export function BrewLedgerRow({
 							)}
 							aria-hidden
 						/>
-						<span className="truncate">{bean?.name ?? "Unknown bean"}</span>
+						<span className={brewerScoped ? "min-w-0 break-words" : "truncate"}>
+							{bean?.name ?? "Unknown bean"}
+						</span>
 					</span>
 				) : (
 					<span className="whitespace-nowrap text-ink-soft">
@@ -250,17 +273,40 @@ export function BrewLedgerRow({
 					</span>
 				)}
 				{showMethod && <MethodIcon method={brew.method} />}
-				<span className="text-right">{brew.grindSize ?? "—"}</span>
+				<span
+					className={
+						brewerScoped
+							? "whitespace-nowrap font-semibold text-foreground sm:text-right"
+							: "text-right"
+					}
+				>
+					{brewerScoped && (
+						<span className="mr-1 font-normal text-ink-soft sm:sr-only">
+							Grind{" "}
+						</span>
+					)}
+					{brew.grindSize ??
+						(brewerScoped ? (
+							<>
+								<span aria-hidden>—</span>
+								<span className="sr-only">not logged</span>
+							</>
+						) : (
+							"—"
+						))}
+				</span>
 				<span
 					className={cn(
 						methodInkClass(brew.method),
 						"method-ink whitespace-nowrap font-semibold",
 					)}
 				>
-					{ratio ?? "—"}
+					{(brewerScoped ? doseAndRatio : ratio) || "—"}
 				</span>
 				<span className="hidden sm:block">{time ?? ""}</span>
-				<span className="hidden sm:block">{temp ?? heat ?? ""}</span>
+				{!brewerScoped && (
+					<span className="hidden sm:block">{temp ?? heat ?? ""}</span>
+				)}
 				<span aria-hidden className="hidden sm:block" />
 				<TasteMark taste={brew.tasteScore} strength={brew.strengthScore} />
 				<RatingStars value={brew.overallRating} />
@@ -298,11 +344,13 @@ export function BrewLedgerRow({
 							<span className="font-sans text-sm text-foreground">
 								{recipe.name}
 							</span>
-							<span className="font-data text-xs text-ink-soft">
-								{deltas.length > 0
-									? deltas.map(formatRecipeDelta).join(" · ")
-									: "on target"}
-							</span>
+							{(deltas.length > 0 || !brewerScoped) && (
+								<span className="font-data text-xs text-ink-soft">
+									{deltas.length > 0
+										? deltas.map(formatRecipeDelta).join(" · ")
+										: "on target"}
+								</span>
+							)}
 						</div>
 					)}
 
@@ -317,7 +365,7 @@ export function BrewLedgerRow({
 							[config.time.label, time],
 							["Flow", config.flow ? (brew.flow ?? null) : null],
 							["Water temp", temp],
-							["Heat", config.heat ? (brew.heat ?? null) : null],
+							["Heat", heat],
 							["Method", showMethod ? config.label : null],
 							["Brewer", machineName ?? null],
 							[
