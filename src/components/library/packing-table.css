@@ -1,0 +1,222 @@
+/* The Library counter: objects stand on the journal paper itself, on one
+ * hairline counter line, in the same ink and paper tokens as every page. */
+.pack-table-study, .counter-brewers {
+	/* One scale for every brewer drawing (px per millimetre). */
+	--mm: 0.7px;
+	color: var(--ink);
+	font-family: var(--font-sans);
+}
+.pack-table-surface {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	align-items: start;
+	row-gap: 0.5rem;
+	margin: 0;
+	padding: 1rem 0 0;
+	list-style: none;
+	overflow: clip;
+}
+.pack-table-item {
+	min-width: 0;
+	margin: 0;
+	container-type: inline-size;
+}
+.pack-table-bag {
+	position: relative;
+	display: block;
+	width: 100%;
+	height: min(107cqi, 22rem);
+	margin-inline: auto;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	cursor: pointer;
+	perspective: 650px;
+}
+.pack-table-bag:focus-visible, .pack-table-actions :focus-visible {
+	outline: 2px solid var(--accent);
+	outline-offset: -1px;
+}
+/* The counter line, at the foot of each bag and under each brewer. */
+.pack-table-bag::before, .counter-brewer-art::before {
+	position: absolute;
+	top: 87%;
+	right: 0;
+	left: 0;
+	height: 1px;
+	content: "";
+	background: var(--line-strong);
+	pointer-events: none;
+}
+/* A short last row still stands on a counter that runs the full width. */
+.pack-table-item:last-child .pack-table-bag::before,
+.counter-brewers > li:last-child .counter-brewer-art::before {
+	right: -100vw;
+}
+.pack-table-rotation {
+	position: absolute;
+	inset: 0;
+	transform: rotateY(0deg);
+	transform-style: preserve-3d;
+	transition: transform 330ms cubic-bezier(.27, .78, .28, 1);
+}
+.pack-table-face {
+	position: absolute;
+	inset: 0;
+	display: grid;
+	place-items: center;
+	backface-visibility: hidden;
+}
+.pack-table-face img {
+	position: absolute;
+	inset: 0;
+	display: block;
+	width: 100%;
+	height: 100%;
+	object-fit: contain;
+	pointer-events: none;
+	user-select: none;
+}
+.pack-table-face > span {
+	font: 600 clamp(.95rem, 2vw, 1.15rem) / 1.2 var(--font-display);
+	padding: .5rem;
+	text-wrap: balance;
+}
+.pack-table-reverse { transform: rotateY(180deg); }
+.pack-table-rotation[data-flipped="true"] {
+	transform: rotateY(180deg);
+}
+.pack-table-details {
+	position: relative;
+	min-height: 2.75rem;
+	margin: -0.9rem 0.5rem 0;
+	text-align: center;
+}
+.pack-table-revealed { animation: pack-table-reveal 200ms ease-out; }
+@keyframes pack-table-reveal {
+	from { opacity: 0; transform: translateY(-0.25rem); }
+}
+.pack-table-details [role="alert"] {
+	position: absolute;
+	top: 100%;
+	inset-inline: 0;
+	margin: 0;
+	font-size: 0.8rem;
+	color: var(--destructive);
+}
+.pack-table-actions {
+	display: flex;
+	flex-wrap: wrap;
+	justify-content: center;
+	column-gap: 1.1rem;
+	white-space: nowrap;
+}
+.pack-table-actions :is(a, button) {
+	display: inline-flex;
+	min-height: 44px;
+	align-items: center;
+	font-family: var(--font-data);
+	font-size: 0.625rem;
+	letter-spacing: 0.16em;
+	text-transform: uppercase;
+	color: var(--ink-soft);
+}
+.pack-table-actions :is(a, button):hover { color: var(--ink); }
+
+.counter-brewers {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+	row-gap: 1.25rem;
+	margin: 0;
+	padding: 0.5rem 0 0;
+	list-style: none;
+	overflow: clip;
+}
+.counter-brewers > li { min-width: 0; }
+.counter-brewer {
+	position: relative;
+	min-width: 0;
+}
+.counter-brewer-link {
+	display: block;
+	text-decoration: none;
+}
+/* Tall enough for an espresso machine, so every brewer meets the same line. */
+.counter-brewer-art {
+	position: relative;
+	display: flex;
+	align-items: flex-end;
+	justify-content: center;
+	height: calc(412 * var(--mm));
+}
+.counter-brewer-art::before { top: auto; bottom: calc(12 * var(--mm)); }
+.counter-brewer-object {
+	position: relative;
+	display: block;
+	height: calc(var(--mm-height) * var(--mm));
+	width: auto;
+	overflow: visible;
+}
+.counter-brewer-caption {
+	display: flex;
+	align-items: flex-start;
+	justify-content: center;
+	gap: 0.7rem;
+	padding: 0.7rem 2.75rem 0.25rem;
+}
+.counter-brewer-caption .method-stamp { margin-top: 0.1rem; }
+.counter-brewer-link:hover .counter-brewer-name {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.18em;
+}
+.counter-brewer-actions {
+	position: absolute;
+	bottom: 0;
+	right: 0;
+}
+
+@media (max-width: 500px) {
+	.pack-table-study, .counter-brewers { --mm: 0.45px; }
+	.pack-table-surface, .counter-brewers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	/* Narrow columns: the stamp hangs under the counter, text gets the width. */
+	.counter-brewer-caption {
+		flex-direction: column;
+		align-items: flex-start;
+		gap: 0.45rem;
+		padding: 0.6rem 0.25rem 0.25rem;
+	}
+	.counter-brewer-actions {
+		top: calc(412 * var(--mm) + 0.25rem);
+		bottom: auto;
+	}
+}
+@media (max-width: 500px) {
+	.pack-table-actions { column-gap: 0.75rem; }
+	.pack-table-actions :is(a, button) { letter-spacing: 0.08em; }
+}
+@media (prefers-reduced-motion: reduce) {
+	.pack-table-rotation { transition: none; }
+	.pack-table-revealed { animation: none; }
+}
+
+/* The bean page's portrait: one bag on the same counter line. */
+.bean-portrait {
+	position: relative;
+	width: min(100%, 14rem);
+	aspect-ratio: 425 / 455;
+}
+.bean-portrait::before {
+	position: absolute;
+	top: 87%;
+	right: -0.5rem;
+	left: -0.5rem;
+	height: 1px;
+	content: "";
+	background: var(--line-strong);
+}
+.bean-portrait img { position: relative; }
+@media (max-width: 639px) {
+	.bean-portrait { width: 11rem; }
+}

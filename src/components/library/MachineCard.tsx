@@ -1,95 +1,121 @@
-import { Pencil } from "lucide-react";
-import { useState } from "react";
+import { Ellipsis, Pencil, Trash2 } from "lucide-react";
+import { Popover } from "radix-ui";
+import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { MethodStamp } from "@/components/method/MethodMarks";
+import { methodConfig } from "@/lib/brewMethods";
+import { methodInkClass } from "@/lib/methodIdentity";
 import { deleteMachineById } from "@/lib/data";
+import { cn } from "@/lib/utils";
 import type { Machines } from "@/types/MachineTypes";
 
-/** Spec-plate card: the Brewer's details read like its factory plate. */
-export default function MachineCard({ machine }: { machine: Machines }) {
-	const [confirmDelete, setConfirmDelete] = useState(false);
+const secondaryAction =
+	"flex min-h-11 items-center gap-2 px-3 text-left font-sans text-sm text-ink-soft outline-none hover:bg-paper-sunken focus-visible:bg-paper-sunken";
 
-	const specs = [
-		{ label: "Grind range", value: machine.grindRange },
-		{ label: "Capacity", value: machine.capacity },
-		{ label: "Bought", value: machine.purchaseDate },
-	];
+export default function MachineCard({
+	machine,
+	artwork,
+}: {
+	machine: Machines;
+	artwork: ReactNode;
+}) {
+	const [confirmDelete, setConfirmDelete] = useState(false);
+	const cancelButton = useRef<HTMLButtonElement>(null);
+	const name = machine.name || "Unnamed brewer";
+	const model = [machine.brand, machine.model].filter(Boolean).join(" · ");
+
+	useEffect(() => {
+		if (confirmDelete) cancelButton.current?.focus();
+	}, [confirmDelete]);
 
 	return (
-		<div className="hover-line relative flex h-full w-full flex-col rounded-xl border border-line bg-paper-raised shadow-card">
-			<MethodStamp
-				method={machine.method}
-				size="sm"
-				tilt
-				className="absolute -top-2 right-4"
-			/>
-			<article className="relative border-b border-line/60 p-5 pr-16">
-				<div className="font-display text-xl font-semibold tracking-tight text-foreground">
-					{machine.name || "Unnamed brewer"}
-				</div>
-				<div className="mt-1 font-data text-[10px] uppercase tracking-[0.12em] text-ink-faint">
-					{machine.brand}
-					{machine.model ? ` · ${machine.model}` : ""}
-				</div>
-			</article>
-
-			<article className="flex flex-1 flex-col gap-3 p-5">
-				{specs.map(
-					(spec) =>
-						spec.value && (
-							<div key={spec.label} className="flex items-baseline gap-2">
-								<span className="eyebrow shrink-0">{spec.label}</span>
-								<span
-									className="mx-1 h-px flex-1 border-b border-dotted border-line-strong"
-									aria-hidden
-								/>
-								<span className="font-data text-xs text-foreground/90">
-									{spec.value}
-								</span>
-							</div>
-						),
-				)}
-			</article>
-
-			<div className="mt-auto flex items-center justify-between gap-2 px-5 pb-3">
-				<Link
-					to={`/log/machine?id=${machine.id}`}
-					className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs text-ink-faint transition-colors hover:text-foreground"
-				>
-					<Pencil className="size-3" aria-hidden />
-					Edit
-				</Link>
-				{confirmDelete ? (
-					<div className="flex items-center gap-2">
-						<span className="text-xs text-ink-soft">Sure?</span>
-						<button
-							type="button"
-							onClick={() => {
-								if (typeof machine.id === "number")
-									deleteMachineById(machine.id);
-							}}
-							className="rounded-lg bg-destructive px-3 py-1 text-xs font-medium text-white transition-opacity hover:opacity-90"
-						>
-							Delete
-						</button>
-						<button
-							type="button"
-							onClick={() => setConfirmDelete(false)}
-							className="rounded-lg bg-paper-sunken px-3 py-1 text-xs font-medium text-ink-soft transition-colors hover:text-foreground"
-						>
-							Cancel
-						</button>
+		<article className={cn("counter-brewer", methodInkClass(machine.method))}>
+			<Link
+				to={`/history?brewer=${machine.id}&view=timeline`}
+				className="counter-brewer-link min-h-11 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-crema"
+			>
+				<div className="counter-brewer-art method-ink">{artwork}</div>
+				<div className="counter-brewer-caption">
+					<MethodStamp method={machine.method} size="sm" tilt label={false} />
+					<div className="min-w-0">
+						<p className="counter-brewer-name break-words font-display text-lg font-semibold leading-tight tracking-tight text-foreground">
+							{name}
+							<span className="sr-only"> brew history</span>
+						</p>
+						<p className="eyebrow mt-1 break-words">
+							{model || methodConfig(machine.method).label}
+						</p>
 					</div>
-				) : (
+				</div>
+			</Link>
+			<Popover.Root onOpenChange={(open) => !open && setConfirmDelete(false)}>
+				<Popover.Trigger asChild>
 					<button
 						type="button"
-						onClick={() => setConfirmDelete(true)}
-						className="rounded-lg px-3 py-1 text-xs text-ink-faint hover:text-destructive transition-colors"
+						aria-label={`Actions for ${name}`}
+						className="counter-brewer-actions flex size-11 shrink-0 items-center justify-center text-ink-soft transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-crema"
 					>
-						Delete
+						<Ellipsis className="size-4" aria-hidden />
 					</button>
-				)}
-			</div>
-		</div>
+				</Popover.Trigger>
+				<Popover.Portal>
+					<Popover.Content
+						align="end"
+						sideOffset={6}
+						collisionPadding={12}
+						aria-label={`Actions for ${name}`}
+						className="z-50 flex min-w-36 flex-col border border-line bg-paper-raised p-1 shadow-lift outline-none"
+					>
+						{confirmDelete ? (
+							<>
+								<p className="px-3 pt-2 font-sans text-sm text-foreground">
+									Delete this brewer?
+								</p>
+								<div className="flex justify-end">
+									<Popover.Close asChild>
+										<button
+											ref={cancelButton}
+											type="button"
+											className={secondaryAction}
+										>
+											Cancel
+										</button>
+									</Popover.Close>
+									<Popover.Close asChild>
+										<button
+											type="button"
+											onClick={() => deleteMachineById(machine.id)}
+											className={cn(secondaryAction, "text-destructive")}
+										>
+											Delete
+										</button>
+									</Popover.Close>
+								</div>
+							</>
+						) : (
+							<>
+								<Popover.Close asChild>
+									<Link
+										to={`/log/machine?id=${machine.id}`}
+										className={secondaryAction}
+									>
+										<Pencil className="size-3.5" aria-hidden />
+										Edit
+									</Link>
+								</Popover.Close>
+								<button
+									type="button"
+									onClick={() => setConfirmDelete(true)}
+									className={`${secondaryAction} hover:text-destructive focus-visible:text-destructive`}
+								>
+									<Trash2 className="size-3.5" aria-hidden />
+									Delete
+								</button>
+							</>
+						)}
+					</Popover.Content>
+				</Popover.Portal>
+			</Popover.Root>
+		</article>
 	);
 }

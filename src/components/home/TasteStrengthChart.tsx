@@ -1,168 +1,155 @@
+import { strengthLabel, tasteLabel } from "@/lib/brewFormat";
+
 type ChartData = {
 	taste: number | null;
 	strength: number | null;
 	rating?: number | null;
 };
 
-// Viewbox-based responsive chart — width is controlled by the CSS container
-const VB = 200;
-const PAD = 28;
-const inner = VB - PAD * 2;
-const cx = VB / 2;
-const cy = VB / 2;
+const SIZE = 220;
+const PAD = 34;
+const SPAN = SIZE - PAD * 2;
+const C = SIZE / 2;
+const at = (value: number) =>
+	(Math.max(-5, Math.min(5, value)) / 5) * (SPAN / 2);
 
-function toX(taste: number) {
-	return PAD + ((taste + 5) / 10) * inner;
-}
-function toY(strength: number) {
-	return PAD + ((5 - strength) / 10) * inner;
-}
-
+/**
+ * The brewing compass at full size: the same instrument as the ledger's
+ * tiny taste mark. Left sour, right bitter, up strong, down weak, the ring
+ * at the centre is balanced. Older brews fade; the ringed dot is the average.
+ */
 export default function TasteStrengthChart({
 	ChartData,
+	current,
+	className,
 }: {
 	ChartData: ChartData[];
+	/** One cup being rated: a dot, or a line while only one axis is set. */
+	current?: { taste: number | null; strength: number | null };
+	className?: string;
 }) {
-	const validPoints = ChartData.filter(
-		(p) => p.taste != null && p.strength != null,
+	const points = ChartData.filter(
+		(p): p is ChartData & { taste: number; strength: number } =>
+			p.taste != null && p.strength != null,
 	);
-
-	const avgTaste =
-		validPoints.length > 0
-			? validPoints.reduce((s, p) => s + p.taste!, 0) / validPoints.length
+	const average =
+		points.length > 0
+			? {
+					taste: points.reduce((s, p) => s + p.taste, 0) / points.length,
+					strength: points.reduce((s, p) => s + p.strength, 0) / points.length,
+				}
 			: null;
-	const avgStrength =
-		validPoints.length > 0
-			? validPoints.reduce((s, p) => s + p.strength!, 0) / validPoints.length
-			: null;
+	const label = current
+		? [tasteLabel(current.taste), strengthLabel(current.strength)]
+				.filter(Boolean)
+				.join(", ") || "Not rated yet"
+		: average
+			? `Average of ${points.length} brews: ${[
+					tasteLabel(Math.round(average.taste)),
+					strengthLabel(Math.round(average.strength)),
+				]
+					.filter(Boolean)
+					.join(", ")}`
+			: "No taste notes yet";
+	const ticks = [-4, -3, -2, -1, 1, 2, 3, 4];
+	const axisLabel = {
+		className: "fill-ink-faint font-data uppercase",
+		fontSize: 11,
+		letterSpacing: "0.12em",
+	};
 
 	return (
 		<svg
-			viewBox={`0 0 ${VB} ${VB}`}
-			width="100%"
-			height="auto"
-			className="text-foreground"
+			viewBox={`-30 0 ${SIZE + 60} ${SIZE}`}
+			className={className ?? "mx-auto block w-full max-w-[17rem]"}
+			role="img"
+			aria-label={label}
 		>
-			<title>Taste vs Strength</title>
-			{/* Chart area border */}
-			<rect
-				x={PAD}
-				y={PAD}
-				width={inner}
-				height={inner}
-				fill="none"
-				stroke="currentColor"
-				strokeOpacity={0.1}
-				strokeWidth={0.75}
-			/>
-
-			{/* Crosshair */}
-			<line
-				x1={PAD}
-				y1={cy}
-				x2={VB - PAD}
-				y2={cy}
-				stroke="currentColor"
-				strokeOpacity={0.15}
-				strokeWidth={0.75}
-			/>
-			<line
-				x1={cx}
-				y1={PAD}
-				x2={cx}
-				y2={VB - PAD}
-				stroke="currentColor"
-				strokeOpacity={0.15}
-				strokeWidth={0.75}
-			/>
-
-			{/* Balanced zone (dashed circle) */}
-			<circle
-				cx={cx}
-				cy={cy}
-				r={inner * 0.1}
-				fill="none"
-				stroke="currentColor"
-				strokeOpacity={0.1}
-				strokeWidth={0.75}
-				strokeDasharray="3,3"
-			/>
-
-			{/* Axis labels */}
-			<text
-				x={PAD + 3}
-				y={cy - 5}
-				fontSize={11}
-				fill="currentColor"
-				fillOpacity={0.45}
-				dominantBaseline="auto"
-			>
+			<title>{label}</title>
+			<g className="stroke-line-strong" strokeWidth={1} fill="none">
+				<path d={`M${C} ${PAD}V${SIZE - PAD}M${PAD} ${C}H${SIZE - PAD}`} />
+				{ticks.map((t) => (
+					<path
+						key={t}
+						d={`M${C + at(t)} ${C - 3}v6M${C - 3} ${C - at(t)}h6`}
+					/>
+				))}
+				<circle cx={C} cy={C} r={at(1)} />
+			</g>
+			<text x={PAD - 6} y={C + 3} textAnchor="end" {...axisLabel}>
 				Sour
 			</text>
-			<text
-				x={VB - PAD - 3}
-				y={cy - 5}
-				fontSize={11}
-				fill="currentColor"
-				fillOpacity={0.45}
-				textAnchor="end"
-				dominantBaseline="auto"
-			>
+			<text x={SIZE - PAD + 6} y={C + 3} {...axisLabel}>
 				Bitter
 			</text>
-			<text
-				x={cx + 4}
-				y={PAD + 13}
-				fontSize={11}
-				fill="currentColor"
-				fillOpacity={0.45}
-			>
+			<text x={C} y={PAD - 9} textAnchor="middle" {...axisLabel}>
 				Strong
 			</text>
-			<text
-				x={cx + 4}
-				y={VB - PAD - 4}
-				fontSize={11}
-				fill="currentColor"
-				fillOpacity={0.45}
-			>
+			<text x={C} y={SIZE - PAD + 16} textAnchor="middle" {...axisLabel}>
 				Weak
 			</text>
-
-			{/* Individual brew dots — oldest = most faded, newest = most opaque */}
-			{validPoints.map((p, i) => {
-				const opacity = 0.12 + (i / Math.max(validPoints.length - 1, 1)) * 0.4;
-				return (
+			<g className="fill-crema-deep dark:fill-crema">
+				{points.map((p, i) => (
 					<circle
-						// biome-ignore lint/suspicious/noArrayIndexKey: ordered list
+						// biome-ignore lint/suspicious/noArrayIndexKey: ordered by date
 						key={i}
-						cx={toX(p.taste!)}
-						cy={toY(p.strength!)}
-						r={5}
-						fill="currentColor"
-						fillOpacity={opacity}
+						cx={C + at(p.taste)}
+						cy={C - at(p.strength)}
+						r={3.4}
+						fillOpacity={0.22 + (i / Math.max(points.length - 1, 1)) * 0.45}
 					/>
-				);
-			})}
-
-			{/* Average dot — glow + solid center */}
-			{avgTaste != null && avgStrength != null && (
-				<>
+				))}
+			</g>
+			{average && (
+				<g className="stroke-crema-deep dark:stroke-crema">
 					<circle
-						cx={toX(avgTaste)}
-						cy={toY(avgStrength)}
-						r={10}
-						fill="currentColor"
-						fillOpacity={0.1}
+						cx={C + at(average.taste)}
+						cy={C - at(average.strength)}
+						r={8}
+						fill="none"
+						strokeWidth={1.4}
 					/>
 					<circle
-						cx={toX(avgTaste)}
-						cy={toY(avgStrength)}
-						r={6}
-						fill="currentColor"
-						fillOpacity={0.75}
+						cx={C + at(average.taste)}
+						cy={C - at(average.strength)}
+						r={3.6}
+						className="fill-crema-deep dark:fill-crema"
+						stroke="none"
 					/>
-				</>
+				</g>
+			)}
+			{current && (
+				<g className="fill-crema-deep stroke-crema-deep dark:fill-crema dark:stroke-crema">
+					{current.taste != null && current.strength != null ? (
+						<>
+							<circle
+								cx={C + at(current.taste)}
+								cy={C - at(current.strength)}
+								r={8}
+								fill="none"
+								strokeWidth={1.4}
+							/>
+							<circle
+								cx={C + at(current.taste)}
+								cy={C - at(current.strength)}
+								r={3.6}
+								stroke="none"
+							/>
+						</>
+					) : current.taste != null ? (
+						<path
+							d={`M${C + at(current.taste)} ${PAD + 12}V${SIZE - PAD - 12}`}
+							strokeWidth={2}
+							strokeLinecap="round"
+						/>
+					) : current.strength != null ? (
+						<path
+							d={`M${PAD + 12} ${C - at(current.strength)}H${SIZE - PAD - 12}`}
+							strokeWidth={2}
+							strokeLinecap="round"
+						/>
+					) : null}
+				</g>
 			)}
 		</svg>
 	);

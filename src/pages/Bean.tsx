@@ -1,4 +1,4 @@
-import { ArrowLeft, CheckCircle } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router";
 import BeanVerdictPicker from "@/components/feedback/BeanVerdictPicker";
 import {
@@ -8,6 +8,8 @@ import {
 import { Button } from "@/components/ui/button";
 import BestBrewPanel from "@/components/home/BestBrewPanel";
 import RoastDots from "@/components/home/RoastDots";
+import JournalPage from "@/components/layout/JournalPage";
+import { CoffeeBag } from "@/components/library/PackingTable";
 import { useAllMachines } from "@/hooks/api/useMachines";
 import { useBean } from "@/hooks/api/useBeans";
 import { useBrewsForBeanId } from "@/hooks/api/useBrews";
@@ -17,71 +19,7 @@ import {
 	useBrewCountForBeanId,
 } from "@/hooks/api/useStats";
 import { isBrewMethod, methodConfig } from "@/lib/brewMethods";
-import { getColorSwatch } from "@/lib/utils";
-import type { BeanBrewParameterSummary, BrewMethod } from "@/types/BrewTypes";
-
-function formatWeight(value: number | null) {
-	return value == null ? "—" : `${value.toFixed(1)} g`;
-}
-
-function formatRatio(value: number | null) {
-	return value == null ? "—" : `1:${Number(value.toFixed(1))}`;
-}
-
-function formatTemp(value: number | null) {
-	return value == null ? "—" : `${Number(value.toFixed(1))}°C`;
-}
-
-function formatRating(value: number | null) {
-	return value == null ? "—" : `${value.toFixed(1)}/5`;
-}
-
-function buildStatRows(
-	method: BrewMethod,
-	average: BeanBrewParameterSummary,
-	best: BeanBrewParameterSummary | null,
-) {
-	const config = methodConfig(method);
-	const extras: Array<[string, string, string]> = [];
-	if (config.flow) {
-		extras.push(["Flow", average._flow ?? "—", best?._flow ?? "—"]);
-	}
-	if (config.waterTemp) {
-		extras.push([
-			"Water temp",
-			formatTemp(average.waterTemp),
-			formatTemp(best?.waterTemp ?? null),
-		]);
-	}
-	if (config.heat) {
-		extras.push(["Heat", average.heat ?? "—", best?.heat ?? "—"]);
-	}
-	return [
-		["Grind", average.grindSize, best?.grindSize ?? "—"],
-		[
-			"Dose",
-			formatWeight(average.beanWeight),
-			formatWeight(best?.beanWeight ?? null),
-		],
-		[
-			config.brewWeight.label,
-			formatWeight(average.brewWeight),
-			formatWeight(best?.brewWeight ?? null),
-		],
-		[
-			config.time.label,
-			average.extractionTime ?? "—",
-			best?.extractionTime ?? "—",
-		],
-		["Ratio", formatRatio(average.ratio), formatRatio(best?.ratio ?? null)],
-		...extras,
-		[
-			"Rating",
-			formatRating(average._rating),
-			formatRating(best?._rating ?? null),
-		],
-	] as Array<[string, string, string]>;
-}
+import type { BrewMethod } from "@/types/BrewTypes";
 
 export default function Bean() {
 	const { BeanId } = useParams();
@@ -128,8 +66,6 @@ export default function Bean() {
 		);
 	}
 
-	const swatch = getColorSwatch(bean.dominantNote);
-
 	const beanMeta = [
 		bean.origin?.join(", "),
 		bean.dominantNote,
@@ -137,170 +73,65 @@ export default function Bean() {
 	]
 		.filter(Boolean)
 		.join(" · ");
-
-	const detailChips = [
-		bean.botanic,
-		bean.designation,
-		...(bean.variety ?? []),
-	].filter(Boolean);
-	const statRows = insights
-		? buildStatRows(insights.method, insights.average, insights.best)
-		: [];
+	const details = [bean.botanic, bean.designation, ...(bean.variety ?? [])]
+		.filter(Boolean)
+		.join(" · ");
 
 	return (
-		<div className="mx-auto w-full max-w-3xl space-y-6">
+		<JournalPage className="space-y-8">
 			<Link
 				to={`/home?bean=${beanId}`}
-				className="inline-flex items-center gap-1.5 font-data text-xs uppercase tracking-widest text-muted-foreground transition-colors hover:text-foreground"
+				className="inline-flex min-h-11 items-center gap-1.5 font-data text-[10px] uppercase tracking-[0.16em] text-ink-faint transition-colors hover:text-foreground"
 			>
-				<ArrowLeft size={13} />
+				<ArrowLeft className="size-3" aria-hidden />
 				All beans
 			</Link>
 
-			{/* Bean header */}
-			<div
-				className={`${swatch.bg} border border-foreground/15 shadow-sm shadow-foreground/5 ring-1 ring-inset ring-background/50 dark:border-border dark:shadow-none dark:ring-0`}
-			>
-				<div className="px-6 py-5">
-					<h1
-						className={`break-words font-display text-3xl font-semibold ${swatch.text}`}
-					>
-						{bean.name}
-					</h1>
-					{bean.brand && (
-						<p
-							className={`mt-0.5 font-data text-xs uppercase tracking-[0.16em] ${swatch.secondaryText}`}
-						>
-							{bean.brand}
-						</p>
-					)}
-					<p
-						className={`mt-2 font-data text-xs uppercase tracking-[0.12em] ${swatch.secondaryText}`}
-					>
-						{beanMeta}
-					</p>
-					<div className={`mt-3 ${swatch.secondaryText}`}>
-						<RoastDots level={bean.roastLevel} />
+			{/* The bean's own bag, standing on the Library's counter line */}
+			<header className="grid items-end gap-x-10 gap-y-6 sm:grid-cols-[14rem_minmax(0,1fr)]">
+				<div className="bean-portrait" aria-hidden>
+					<CoffeeBag coffee={bean} />
+				</div>
+				<div className="min-w-0 space-y-4 pb-6">
+					<div>
+						{bean.brand && <p className="eyebrow mb-1">{bean.brand}</p>}
+						<h1 className="break-words font-display text-4xl italic tracking-tight text-foreground/90">
+							{bean.name}
+						</h1>
+						{beanMeta && (
+							<p className="mt-2 font-sans text-sm text-ink-soft">{beanMeta}</p>
+						)}
+						{bean.flavors?.length > 0 && (
+							<p className="mt-1 font-display text-lg italic text-foreground/80">
+								{bean.flavors.join(", ")}
+							</p>
+						)}
+						<div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 text-ink-soft">
+							<RoastDots level={bean.roastLevel} />
+							{details && <span className="eyebrow">{details}</span>}
+						</div>
+					</div>
+					<div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-t border-line/70 pt-4">
+						<BeanVerdictPicker beanId={bean.id} status={bean.status} />
+						<Button asChild variant="ink" className="shrink-0">
+							<Link to={`/log/brew?bean=${beanId}`}>
+								Log a brew with this bean
+							</Link>
+						</Button>
 					</div>
 				</div>
+			</header>
 
-				{detailChips.length > 0 && (
-					<div
-						className={`${swatch.secondaryBg} flex flex-wrap gap-x-4 gap-y-1 border-t border-foreground/15 px-6 py-3 dark:border-border/20`}
-					>
-						{detailChips.map((chip) => (
-							<span
-								key={chip}
-								className={`font-data text-[10px] uppercase tracking-widest ${swatch.secondaryText}`}
-							>
-								{chip}
-							</span>
-						))}
-					</div>
-				)}
-
-				{bean.flavors?.length > 0 && (
-					<div className="flex flex-wrap gap-2 border-t border-foreground/15 bg-background/20 px-6 py-3 backdrop-blur-sm dark:border-border/20 dark:bg-transparent dark:backdrop-blur-none">
-						{bean.flavors.map((f) => (
-							<span
-								key={f}
-								className={`border ${swatch.borderColor} px-2.5 py-0.5 font-data text-[10px] uppercase tracking-widest ${swatch.text}`}
-							>
-								{f}
-							</span>
-						))}
-					</div>
-				)}
-			</div>
-
-			{/* Verdict + next shot */}
-			<div className="flex flex-col gap-4 rounded-xl border border-line bg-paper-raised p-4 shadow-card sm:flex-row sm:items-center sm:justify-between">
-				<div className="space-y-2">
-					<p className="eyebrow">Your verdict on this bean</p>
-					<BeanVerdictPicker beanId={bean.id} status={bean.status} />
-				</div>
-				<Button asChild variant="ink" className="shrink-0">
-					<Link to={`/log/brew?bean=${beanId}`}>Log a brew with this bean</Link>
-				</Button>
-			</div>
-
-			{/* Charts */}
 			{insights && (
 				<BestBrewPanel
 					insights={insights}
 					brewCount={brewCount}
 					bean={bean}
-					withHeader={false}
-					withGraph={true}
-					withBarChart={true}
+					detailed
+					withGraph
+					withBarChart
 					onMethodChange={selectMethod}
 				/>
-			)}
-
-			{/* Target parameters */}
-			{insights && (
-				<div className="space-y-4 rounded-xl border border-line bg-paper-raised p-5 shadow-card">
-					<div className="flex items-center justify-between gap-4">
-						<div>
-							<p className="font-data text-xs uppercase tracking-[0.16em] text-muted-foreground">
-								{multiMethod
-									? `${methodConfig(insights.method).label} settings`
-									: "Brew settings"}
-							</p>
-							<p className="mt-1 font-sans text-xs text-muted-foreground">
-								Average vs best from{" "}
-								{insights.best
-									? `${insights.best._basedOnCount} ${
-											insights.best.usesTopRatedBrews
-												? "top-rated"
-												: "highest-rated"
-										} brew${insights.best._basedOnCount !== 1 ? "s" : ""}`
-									: "rated brews"}
-							</p>
-						</div>
-						{insights._dialIn.isDialedIn && (
-							<span className="inline-flex items-center gap-1.5 font-data text-[10px] uppercase tracking-widest text-primary">
-								<CheckCircle size={12} />
-								Dialed in
-							</span>
-						)}
-					</div>
-					<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-						{statRows.map(([label, averageValue, bestValue]) => (
-							<div
-								key={label}
-								className="rounded-lg border border-line bg-paper-raised p-3 shadow-card"
-							>
-								<p className="font-data text-[10px] uppercase tracking-widest text-muted-foreground">
-									{label}
-								</p>
-								<div className="mt-2 grid grid-cols-2 gap-2">
-									<div className="min-w-0 rounded-md border border-line bg-paper-sunken px-2 py-1.5">
-										<p className="font-data text-[9px] uppercase tracking-widest text-muted-foreground">
-											Avg
-										</p>
-										<p className="truncate font-sans text-sm font-medium">
-											{averageValue}
-										</p>
-									</div>
-									<div className="min-w-0 rounded-md border border-line bg-paper-sunken/60 px-2 py-1.5">
-										<div className="flex items-center gap-1.5">
-											<span
-												className={`h-1.5 w-1.5 shrink-0 ${swatch.stripe}`}
-											/>
-											<p className="font-data text-[9px] uppercase tracking-widest text-muted-foreground">
-												Best
-											</p>
-										</div>
-										<p className="truncate font-sans text-sm font-semibold">
-											{bestValue}
-										</p>
-									</div>
-								</div>
-							</div>
-						))}
-					</div>
-				</div>
 			)}
 
 			{/* Brew history */}
@@ -361,6 +192,6 @@ export default function Bean() {
 					</div>
 				)}
 			</div>
-		</div>
+		</JournalPage>
 	);
 }

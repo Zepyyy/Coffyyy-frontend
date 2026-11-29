@@ -47,16 +47,13 @@ export default function BeanVerdictPicker({
 	}
 
 	return (
-		<div className="space-y-2">
-			<p role="status" className="font-sans text-xs text-ink-soft">
-				{saving
-					? "Saving bean verdict…"
-					: saved
-						? "Bean verdict saved separately."
-						: "Bean verdict saves automatically, separately from brew notes."}
+		<div>
+			<p className="eyebrow">Your verdict on this bean</p>
+			<p role="status" className="sr-only">
+				{saving ? "Saving bean verdict…" : saved ? "Bean verdict saved." : ""}
 			</p>
 			<div
-				className="flex flex-wrap gap-1.5"
+				className="flex flex-wrap items-center gap-x-5"
 				role="group"
 				aria-label="Your verdict on this bean"
 			>
@@ -72,10 +69,13 @@ export default function BeanVerdictPicker({
 							aria-pressed={active}
 							disabled={saving}
 							className={cn(
-								"opt-frame min-h-11 border px-3 py-1.5 font-data text-xs transition-colors disabled:opacity-60",
+								"relative inline-flex min-h-11 items-center font-data text-[11px] uppercase tracking-[0.16em] transition-colors disabled:opacity-60",
 								active
-									? cn("border-current/30 bg-paper-sunken", option.text)
-									: "border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground",
+									? cn(
+											option.text,
+											"after:absolute after:inset-x-0 after:bottom-2 after:h-px after:bg-current",
+										)
+									: "text-ink-faint hover:text-foreground",
 							)}
 							data-active={active}
 						>

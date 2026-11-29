@@ -1,0 +1,302 @@
+import { useEffect, useRef, useState } from "react";
+import { Link } from "react-router";
+import { deleteBeanById } from "@/db/crud/delete";
+import { verdictOption } from "@/lib/verdict";
+import type { Beans } from "@/types/BeanTypes";
+import type { BeanDialInState } from "@/types/BrewTypes";
+import { createPouch, drawPouch } from "./packaging/pouch";
+import "./packing-table.css";
+
+let fontsReady: Promise<unknown> | undefined;
+let renderQueue = Promise.resolve();
+// Rendered bags outlive the page, so returning to the Library is instant.
+const rendered = new Map<string, string>();
+
+function bagKey(coffee: Beans, back: boolean, status = "") {
+	return JSON.stringify([
+		status,
+		coffee.id,
+		coffee.name,
+		coffee.brand,
+		coffee.origin,
+		coffee.process,
+		coffee.flavors,
+		coffee.roastLevel,
+		coffee.dominantNote,
+		back,
+	]);
+}
+
+function remember(key: string, url: string) {
+	rendered.set(key, url);
+	if (rendered.size <= 80) return;
+	const [oldest, stale] = rendered.entries().next().value!;
+	rendered.delete(oldest);
+	URL.revokeObjectURL(stale);
+}
+
+function bagImage(
+	coffee: Beans,
+	back: boolean,
+	signal: AbortSignal,
+	status = "",
+) {
+	const key = bagKey(coffee, back, status);
+	const cached = rendered.get(key);
+	if (cached) return Promise.resolve(cached);
+	const draw = async () => {
+		fontsReady ??= Promise.all([
+			document.fonts.load("500 60px 'Fraunces Variable'"),
+			document.fonts.load("600 15px 'Instrument Sans Variable'"),
+		]);
+		await fontsReady;
+		// Spread startup across frames as the viewport fills with bags.
+		await new Promise<void>((done) => requestAnimationFrame(() => done()));
+		if (signal.aborted) return;
+		// Dense screens get a larger render so the printed lettering stays sharp.
+		const scale = window.devicePixelRatio > 1.25 ? 1.6 : 1.15;
+		const canvas = document.createElement("canvas");
+		canvas.width = Math.round(425 * scale);
+		canvas.height = Math.round(455 * scale);
+		drawPouch(
+			canvas,
+			createPouch(coffee, back, status),
+			back ? Math.PI + 0.17 : 0.17,
+		);
+		const blob = await new Promise<Blob | null>((resolve) =>
+			canvas.toBlob(resolve, "image/webp", 0.94),
+		);
+		if (!blob) return;
+		const url = URL.createObjectURL(blob);
+		remember(key, url);
+		return url;
+	};
+	const job = back ? draw() : renderQueue.then(draw);
+	if (!back)
+		renderQueue = job.then(
+			() => undefined,
+			() => undefined,
+		);
+	return job;
+}
+
+/** A bean's bag on its own, front face (the bean page's portrait). */
+export function CoffeeBag({ coffee }: { coffee: Beans }) {
+	const [url, setUrl] = useState(() => rendered.get(bagKey(coffee, false)));
+	useEffect(() => {
+		const controller = new AbortController();
+		void bagImage(coffee, false, controller.signal).then(
+			(next) => {
+				if (next) setUrl(next);
+			},
+			() => {
+				/* The page still names the bean if the bag can't be drawn. */
+			},
+		);
+		return () => controller.abort();
+	}, [coffee]);
+	return url ? (
+		<img
+			src={url}
+			alt=""
+			width="425"
+			height="455"
+			className="block h-full w-full object-contain"
+		/>
+	) : null;
+}
+
+function PackedBag({
+	coffee,
+	dialedIn,
+}: {
+	coffee: Beans;
+	dialedIn?: boolean;
+}) {
+	const button = useRef<HTMLButtonElement>(null);
+	const lifetime = useRef<AbortController>(null);
+	const name = coffee.name || "Unnamed bean";
+	const status = [
+		verdictOption(coffee.status)?.label,
+		coffee.finished ? "Bag empty" : dialedIn ? "Dialed in" : null,
+	]
+		.filter(Boolean)
+		.join(" · ");
+	const [front, setFront] = useState(() => rendered.get(bagKey(coffee, false)));
+	const [back, setBack] = useState(() =>
+		rendered.get(bagKey(coffee, true, status)),
+	);
+	const [flipped, setFlipped] = useState(false);
+	const [pending, setPending] = useState(false);
+	const [confirmDelete, setConfirmDelete] = useState(false);
+	const [deleting, setDeleting] = useState(false);
+	const [deleteError, setDeleteError] = useState(false);
+
+	useEffect(() => {
+		const controller = new AbortController();
+		lifetime.current = controller;
+		setBack(rendered.get(bagKey(coffee, true, status)));
+		const target = button.current;
+		const observer = new IntersectionObserver(
+			([entry]) => {
+				if (!entry.isIntersecting) return;
+				observer.disconnect();
+				void bagImage(coffee, false, controller.signal).then(
+					(url) => {
+						if (url) setFront(url);
+					},
+					() => {
+						/* The name remains visible if the image can't be generated. */
+					},
+				);
+			},
+			{ rootMargin: "220px" },
+		);
+		if (target) observer.observe(target);
+		return () => {
+			controller.abort();
+			observer.disconnect();
+		};
+	}, [coffee, status]);
+
+	async function turn() {
+		if (pending || deleting || !lifetime.current) return;
+		if (flipped || back) {
+			setConfirmDelete(false);
+			setDeleteError(false);
+			setFlipped(!flipped);
+			return;
+		}
+		const { signal } = lifetime.current;
+		setPending(true);
+		try {
+			const url = await bagImage(coffee, true, signal, status);
+			if (signal.aborted) return;
+			if (!url) {
+				setFlipped(true);
+				return;
+			}
+			const image = new Image();
+			image.src = url;
+			await image.decode();
+			if (signal.aborted) return;
+			setBack(url);
+			setFlipped(true);
+		} catch {
+			if (!signal.aborted) setFlipped(true);
+		} finally {
+			if (!signal.aborted) setPending(false);
+		}
+	}
+
+	async function removeCoffee() {
+		if (deleting) return;
+		setDeleting(true);
+		setDeleteError(false);
+		try {
+			await deleteBeanById(coffee.id);
+		} catch {
+			setDeleteError(true);
+			setDeleting(false);
+		}
+	}
+
+	const facts = [
+		...(coffee.origin ?? []),
+		...(coffee.process ?? []),
+		...(coffee.flavors ?? []),
+	];
+	return (
+		<li className="pack-table-item">
+			<button
+				ref={button}
+				type="button"
+				className="pack-table-bag"
+				aria-label={`Turn ${name}`}
+				aria-pressed={flipped}
+				aria-busy={pending}
+				onClick={turn}
+			>
+				<span className="pack-table-rotation" data-flipped={flipped}>
+					<span className="pack-table-face">
+						{front ? (
+							<img src={front} alt="" width="425" height="455" />
+						) : (
+							<span>{name}</span>
+						)}
+					</span>
+					<span className="pack-table-face pack-table-reverse">
+						{back ? (
+							<img src={back} alt="" width="425" height="455" />
+						) : (
+							<span>{name}</span>
+						)}
+					</span>
+				</span>
+			</button>
+			{/* Space under every counter is reserved, so turning a bag moves nothing. */}
+			<div className="pack-table-details">
+				{flipped && (
+					<div className="pack-table-revealed">
+						{/* The back of the bag prints these; keep them for assistive tech. */}
+						<p className="sr-only">
+							{[...facts, status].filter(Boolean).join(", ")}
+						</p>
+						<div className="pack-table-actions">
+							{confirmDelete ? (
+								<>
+									<button
+										type="button"
+										onClick={() => setConfirmDelete(false)}
+										disabled={deleting}
+									>
+										Cancel
+									</button>
+									<button
+										type="button"
+										onClick={removeCoffee}
+										disabled={deleting}
+									>
+										Confirm delete<span className="sr-only"> {name}</span>
+									</button>
+								</>
+							) : (
+								<>
+									<Link to={`/beans/${coffee.id}`}>
+										Coffee history<span className="sr-only"> for {name}</span>
+									</Link>
+									<button type="button" onClick={() => setConfirmDelete(true)}>
+										Delete<span className="sr-only"> {name}</span>
+									</button>
+								</>
+							)}
+						</div>
+						{deleteError && <p role="alert">Could not delete this coffee.</p>}
+					</div>
+				)}
+			</div>
+		</li>
+	);
+}
+
+export default function PackingTable({
+	beans,
+	dialInByBean,
+}: {
+	beans: Beans[];
+	dialInByBean: Map<number, BeanDialInState>;
+}) {
+	return (
+		<div className="pack-table-study" data-grain-quiet>
+			<ul className="pack-table-surface" aria-label="Coffee bags">
+				{beans.map((coffee) => (
+					<PackedBag
+						key={coffee.id}
+						coffee={coffee}
+						dialedIn={dialInByBean.get(coffee.id)?.isDialedIn}
+					/>
+				))}
+			</ul>
+		</div>
+	);
+}

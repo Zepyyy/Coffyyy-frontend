@@ -1,4 +1,5 @@
 import { type ChangeEvent, useEffect, useRef, useState } from "react";
+import PageTitle from "@/components/layout/PageTitle";
 import { Link, useNavigate, useSearchParams } from "react-router";
 
 import FieldLabel from "@/components/log/FieldLabel";
@@ -183,14 +184,9 @@ function MachineLogForm({ editId }: { editId: number | undefined }) {
 			<div className="grid gap-6 lg:grid-cols-[24rem_minmax(0,1fr)] lg:gap-8">
 				<aside className="lg:sticky lg:top-20 lg:self-start max-w-fit lg:block hidden">
 					<div className="space-y-5 p-2 backdrop-blur-xs lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto">
-						<div className="border-l-4 border-crema pl-5">
-							<h1 className="text-4xl font-display italic tracking-tight text-foreground/90">
-								{editing ? "Edit brewer" : "Add a brewer"}
-							</h1>
-							<p className="mt-1 font-sans text-xs uppercase tracking-[0.2em] text-muted-foreground">
-								{editing ? editing.name : "Register a new brewer."}
-							</p>
-						</div>
+						<PageTitle subtitle={editing?.name}>
+							{editing ? "Edit brewer" : "Add a brewer"}
+						</PageTitle>
 						{import.meta.env.DEV && (
 							<div className="rounded-lg border border-line bg-paper-sunken/50 p-2">
 								<p className="text-sm text-foreground py-1">Status: {status}</p>

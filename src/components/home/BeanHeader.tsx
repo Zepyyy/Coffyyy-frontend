@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { getColorSwatch } from "@/lib/utils";
 import type { Beans } from "@/types/BeanTypes";
 import type { BrewMethod } from "@/types/BrewTypes";
 
@@ -16,27 +17,28 @@ export default function BeanHeader({
 		insights.methods.length > 1
 			? `/beans/${bean.id}?method=${insights.method}`
 			: `/beans/${bean.id}`;
+	const swatch = getColorSwatch(bean.dominantNote);
 	return (
 		<Link
 			to={to}
-			className="flex items-center justify-between gap-4 border-b border-line/60 bg-paper-sunken/40 px-5 py-4"
+			className="group flex items-start justify-between gap-4 border-b border-line/70 px-5 py-4"
 		>
-			<div>
-				<p className="font-display font-semibold text-xl text-foreground">
-					{bean.name}
+			<div className="min-w-0">
+				<p className="flex items-center gap-2.5 font-display text-xl font-semibold tracking-tight text-foreground">
+					<span className={`size-2 shrink-0 ${swatch.stripe}`} aria-hidden />
+					<span className="group-hover:underline group-hover:decoration-1 group-hover:underline-offset-4">
+						{bean.name}
+					</span>
 				</p>
-				<p className="mt-0.5 font-data text-xs uppercase tracking-[0.16em] text-ink-faint">
+				<p className="eyebrow mt-1 pl-4.5">
 					{[bean.origin.join(", "), bean.dominantNote, bean.process?.join(", ")]
 						.filter(Boolean)
 						.join(" · ")}
 				</p>
 			</div>
-
-			<div className="text-right shrink-0">
-				<p className="font-data text-xs uppercase tracking-[0.12em] text-ink-faint">
-					{brewCount} brew{brewCount !== 1 ? "s" : ""}
-				</p>
-			</div>
+			<p className="eyebrow shrink-0 pt-1.5">
+				{brewCount} brew{brewCount !== 1 ? "s" : ""}
+			</p>
 		</Link>
 	);
 }

@@ -1,4 +1,5 @@
 import { useLiveQuery } from "dexie-react-hooks";
+import PageTitle from "@/components/layout/PageTitle";
 import { Plus } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router";
@@ -56,14 +57,7 @@ export default function Recipes() {
 		<JournalPage>
 			<div className="space-y-10">
 				<div className="flex flex-wrap items-end justify-between gap-4">
-					<div className="border-l-4 border-crema pl-5" data-grain-quiet>
-						<h1 className="font-display text-4xl italic tracking-tight text-foreground/90">
-							Recipes
-						</h1>
-						<p className="mt-1 font-sans text-xs uppercase tracking-[0.2em] text-muted-foreground">
-							Targets worth repeating
-						</p>
-					</div>
+					<PageTitle>Recipes</PageTitle>
 					<div className="flex flex-wrap gap-2">
 						{RECIPE_METHODS.map((method) => (
 							<Link

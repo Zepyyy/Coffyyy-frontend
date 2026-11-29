@@ -1,4 +1,5 @@
 import { ArrowRight, ChevronDown } from "lucide-react";
+import PageTitle from "@/components/layout/PageTitle";
 import { useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
@@ -217,14 +218,7 @@ export default function BeansLog() {
 		<div className="mx-auto w-full">
 			<div className="sm:mx-6 grid gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
 				<aside className="space-y-6 lg:sticky lg:top-20 lg:self-start lg:block hidden">
-					<div className="border-l-4 border-crema pl-5">
-						<h1 className="text-4xl font-display italic tracking-tight text-foreground/90">
-							Add a bean
-						</h1>
-						<p className="mt-1 font-sans text-xs uppercase tracking-[0.2em] text-muted-foreground">
-							Name, origin, process, one flavor.
-						</p>
-					</div>
+					<PageTitle>Add a bean</PageTitle>
 					<BeanLivePreview form={form} />
 					<p className="font-sans text-xs text-muted-foreground">
 						This is the library card you're filling in. The details can wait.
