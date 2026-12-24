@@ -1,6 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import PageTitle from "@/components/layout/PageTitle";
-import { Plus } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router";
 import JournalPage from "@/components/layout/JournalPage";
@@ -15,6 +15,8 @@ import {
 	methodConfig,
 	RECIPE_METHODS,
 } from "@/lib/brewMethods";
+import { v60StarterRecipeForm } from "@/lib/recipeForm";
+import { clockTime } from "@/lib/pourSchedule";
 import { methodInkClass } from "@/lib/methodIdentity";
 import { fmtRatio } from "@/lib/ratioHistory";
 import { cn, formatRelativeDay } from "@/lib/utils";
@@ -76,6 +78,24 @@ export default function Recipes() {
 					</div>
 				</div>
 
+				<QuickPour />
+				{groups.map(({ method, items }) => (
+					<section key={method} className="space-y-4">
+						<MethodTag method={method} className="text-[11px]" />
+						<div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-x-4 gap-y-6 pt-2">
+							{items.map((recipe) => (
+								<RecipeCard
+									key={recipe.id}
+									recipe={recipe}
+									beanName={
+										recipe.beanId ? beanNames.get(recipe.beanId) : undefined
+									}
+									stats={stats[recipe.id]}
+								/>
+							))}
+						</div>
+					</section>
+				))}
 				{best.length > 0 && (
 					<section className="space-y-3" aria-labelledby="best-brews">
 						<h2
@@ -115,42 +135,39 @@ export default function Recipes() {
 						</div>
 					</section>
 				)}
-
-				{groups.length === 0 ? (
-					<div className="space-y-3 border border-dashed border-line-strong bg-paper-raised/50 p-12 text-center">
-						<p className="font-display text-2xl text-foreground/60">
-							No recipes yet
-						</p>
-						<p className="font-sans text-sm text-muted-foreground">
-							Start from the V60 starter, or save a brew that worked.
-						</p>
-						<Link
-							to="/recipes/new?starter=v60"
-							className="inline-flex h-10 items-center bg-ink px-4 font-data text-[11px] uppercase tracking-[0.12em] text-paper hover:bg-ink/85"
-						>
-							Use the V60 starter
-						</Link>
-					</div>
-				) : (
-					groups.map(({ method, items }) => (
-						<section key={method} className="space-y-4">
-							<MethodTag method={method} className="text-[11px]" />
-							<div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-x-4 gap-y-6 pt-2">
-								{items.map((recipe) => (
-									<RecipeCard
-										key={recipe.id}
-										recipe={recipe}
-										beanName={
-											recipe.beanId ? beanNames.get(recipe.beanId) : undefined
-										}
-										stats={stats[recipe.id]}
-									/>
-								))}
-							</div>
-						</section>
-					))
-				)}
 			</div>
 		</JournalPage>
+	);
+}
+
+function QuickPour() {
+	const starter = v60StarterRecipeForm();
+	return (
+		<section className="flex flex-wrap items-center justify-between gap-x-5 gap-y-3 border-y border-line bg-paper-raised px-4 py-4 sm:px-6">
+			<div className="flex items-center gap-4">
+				<MethodIcon method="pour-over" className="size-10" />
+				<div>
+					<h2 className="font-display text-2xl italic">{starter.name}</h2>
+					<p className="mt-1 text-sm text-ink-soft">
+						{starter.beanWeight} g coffee · {starter.brewWeight} g water ·{" "}
+						{clockTime(Number(starter.extractionTime))}
+					</p>
+				</div>
+			</div>
+			<div className="flex flex-wrap items-center gap-x-5">
+				<Link
+					className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+					to="/recipes/new?starter=v60"
+				>
+					Customize
+				</Link>
+				<Link
+					className="inline-flex min-h-11 items-center gap-3 bg-ink px-4 text-sm text-paper"
+					to="/log/brew?method=pour-over"
+				>
+					Pour-over guide <ArrowRight className="size-4" />
+				</Link>
+			</div>
+		</section>
 	);
 }

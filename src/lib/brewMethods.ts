@@ -61,7 +61,7 @@ const CONFIG: Record<BrewMethod, BrewMethodConfig> = {
 		method: "pour-over",
 		label: "Pour-over",
 		dose: { min: 10, max: 30, default: 15 },
-		brewWeight: { label: "Water", min: 150, max: 500, default: 250 },
+		brewWeight: { label: "Water", min: 150, max: 500, default: 220 },
 		grind: { default: 23, presets: range(17, 29) },
 		ratioPresets: [15, 16, 17],
 		time: { label: "Total time", presets: [150, 180, 210, 240] },

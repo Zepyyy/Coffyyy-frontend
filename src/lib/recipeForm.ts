@@ -3,6 +3,7 @@
  * a brew (promote) or a recipe (edit), save payloads and the one-line summary.
  */
 import { formatRatio, isRecipeMethod, methodConfig } from "@/lib/brewMethods";
+import { autoPlan, poursFromSteps } from "@/lib/pourPlan";
 import { type Pour, V60_STARTER_POURS } from "@/lib/pourSchedule";
 import { formatExtractionTime, parseExtractionTime } from "@/lib/utils";
 import type { Beans } from "@/types/BeanTypes";
@@ -46,10 +47,15 @@ export function emptyRecipeForm(method: RecipeMethod): RecipeFormState {
 }
 
 export function v60StarterRecipeForm(): RecipeFormState {
+	const form = emptyRecipeForm("pour-over");
 	return {
-		...emptyRecipeForm("pour-over"),
-		name: "V60 starter",
-		pours: V60_STARTER_POURS.map((pour) => ({ ...pour })),
+		...form,
+		name: "Three pours",
+		extractionTime: "180",
+		pours: poursFromSteps(
+			autoPlan("three", form.beanWeight, form.brewWeight),
+			form.brewWeight,
+		),
 	};
 }
 
@@ -110,6 +116,8 @@ export function recipeFormFromBrew(
 		extractionTime: seconds != null ? String(seconds) : "",
 		waterTemp: brew.waterTemp ?? base.waterTemp,
 		notes: brew.notes ?? "",
+		...(brew.method === "pour-over" &&
+			brew.starterPours && { pours: [...V60_STARTER_POURS] }),
 	};
 }
 

@@ -171,7 +171,7 @@ describe("switchRecipeMethod", () => {
 			notes: "n",
 			method: "pour-over",
 			beanWeight: 15,
-			brewWeight: 250,
+			brewWeight: 220,
 			waterTemp: 93,
 		});
 	});

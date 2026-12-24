@@ -30,7 +30,7 @@ type EditorProps = {
 };
 
 const stepName = (i: number, n: number) =>
-	i === 0 ? "Bloom" : i === n - 1 ? "Last pour" : `Pour ${i + 1}`;
+	i === n - 1 ? "Last pour" : `Pour ${i + 1}`;
 
 function PlanPicker({
 	planKind,
@@ -51,7 +51,7 @@ function PlanPicker({
 					title={p.hint}
 					onClick={() => onPlan(p.kind)}
 					className={cn(
-						"border px-2.5 py-1 font-data text-[11px] transition-colors",
+						"min-h-11 sm:min-h-8 border px-2.5 py-1 font-data text-[11px] transition-colors",
 						planKind === p.kind
 							? "method-line method-wash text-foreground"
 							: "border-line text-muted-foreground hover:border-line-strong hover:text-foreground",
@@ -149,7 +149,7 @@ export default function PourScript({
 											type="button"
 											aria-label={`Remove ${stepName(i, steps.length)}`}
 											onClick={() => onChange(removeStep(steps, i, water))}
-											className="text-ink-faint hover:text-destructive"
+											className="inline-flex size-11 items-center justify-center text-ink-faint hover:text-destructive"
 										>
 											<Trash2 className="size-3.5" />
 										</button>

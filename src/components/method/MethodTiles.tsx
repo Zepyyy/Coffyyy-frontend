@@ -47,7 +47,7 @@ export default function MethodTiles({
 						onClick={() => onChange(method)}
 						className={cn(
 							methodInkClass(method),
-							"flex items-center gap-3 px-3 py-3 text-left transition-[opacity,background-color] sm:gap-4 sm:px-4",
+							"flex items-center gap-2 px-2 py-3 text-left transition-[opacity,background-color] sm:gap-4 sm:px-4",
 							locked && "col-span-2 cursor-default",
 							active
 								? "method-wash method-line border-[1.5px]"
@@ -58,7 +58,7 @@ export default function MethodTiles({
 							method={method}
 							size="lg"
 							label={false}
-							className="max-sm:size-12 max-sm:[&_svg]:size-9"
+							className="max-sm:size-10 max-sm:[&_svg]:size-7"
 						/>
 						<span className="min-w-0">
 							<span className="method-ink block whitespace-nowrap font-data text-[11px] font-semibold uppercase tracking-[0.1em] sm:tracking-[0.18em]">

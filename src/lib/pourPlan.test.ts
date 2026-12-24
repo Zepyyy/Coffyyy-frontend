@@ -16,7 +16,13 @@ const sum = (xs: { grams: number }[]) => xs.reduce((s, x) => s + x.grams, 0);
 
 describe("pour plans", () => {
 	it("generates a plan from dose and water that pours exactly the water", () => {
-		for (const kind of ["classic", "two", "four-six", "single"] as const) {
+		for (const kind of [
+			"three",
+			"classic",
+			"two",
+			"four-six",
+			"single",
+		] as const) {
 			const steps = autoPlan(kind, 15, 250);
 			expect(sum(steps)).toBe(250);
 			expect(

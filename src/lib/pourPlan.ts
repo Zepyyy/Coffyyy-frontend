@@ -4,7 +4,7 @@
  * schema is unchanged. The last pour is always "the rest" of the water, its
  * wait is the drawdown, and the sum of waits is the recipe's total time.
  */
-import type { Pour } from "@/lib/pourSchedule";
+import { type Pour, threePours } from "@/lib/pourSchedule";
 
 export type PourStep = {
 	/** Grams poured in this step. The last step is "the rest". */
@@ -13,9 +13,10 @@ export type PourStep = {
 	wait: number;
 };
 
-export type PlanKind = "classic" | "two" | "four-six" | "single";
+export type PlanKind = "three" | "classic" | "two" | "four-six" | "single";
 
 export const PLAN_KINDS: { kind: PlanKind; label: string; hint: string }[] = [
+	{ kind: "three", label: "Three pours", hint: "One pour per minute" },
 	{ kind: "classic", label: "Bloom + 3", hint: "Even, forgiving" },
 	{ kind: "two", label: "Bloom + 2", hint: "Fewer, bigger pours" },
 	{ kind: "four-six", label: "4:6", hint: "Five 20% pours" },
@@ -41,6 +42,13 @@ export function autoPlan(
 		return withRest(steps, water);
 	};
 	switch (kind) {
+		case "three": {
+			const pours = threePours(water);
+			return pours.map((p, i) => ({
+				grams: p.grams - (pours[i - 1]?.grams ?? 0),
+				wait: 60,
+			}));
+		}
 		case "classic":
 			return split(3, [30, 30, 75]);
 		case "two":
@@ -76,7 +84,7 @@ export function stepsFromPours(
 		const prev = i === 0 ? 0 : pours[i - 1].fraction;
 		const next = pours[i + 1];
 		return {
-			grams: Math.round((pour.fraction - prev) * water),
+			grams: Math.round(pour.fraction * water) - Math.round(prev * water),
 			wait: next ? next.atSeconds - pour.atSeconds : DEFAULT_DRAWDOWN,
 		};
 	});

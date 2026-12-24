@@ -54,3 +54,51 @@ export function scaledPours(pours: readonly Pour[], water: number) {
 export function clockTime(seconds: number) {
 	return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
 }
+
+export type ScaleTarget = { atSeconds: number; grams: number };
+export type PourGuide = { steps: ScaleTarget[]; duration: number };
+
+/** Three roughly equal kettle pours. Round to handy 5 g marks, then top up. */
+export function threePours(water: number, duration = 180): ScaleTarget[] {
+	const count = Math.max(
+		1,
+		Math.min(3, Math.round(duration), Math.round(water * 10)),
+	);
+	const each = water >= 15 ? Math.round(water / count / 5) * 5 : water / count;
+	return Array.from({ length: count }, (_, i) => ({
+		atSeconds: Math.round((i * duration) / count),
+		grams: i === count - 1 ? water : Number((each * (i + 1)).toFixed(1)),
+	}));
+}
+
+/** An older recipe may only have a time, or only cues. Leave room to drain. */
+export function pourGuide(
+	water: number,
+	pours?: readonly Pour[],
+	seconds?: number | null,
+): PourGuide {
+	const last = pours?.at(-1)?.atSeconds ?? 0;
+	const requested = Math.round(seconds ?? 0);
+	const duration = requested > last ? requested : Math.max(180, last + 60);
+	return {
+		duration,
+		steps: pours?.length
+			? scaledPours(pours, water)
+			: threePours(water, duration),
+	};
+}
+
+export function pourProgress({ steps, duration }: PourGuide, elapsed: number) {
+	let index = 0;
+	while (steps[index + 1]?.atSeconds <= elapsed) index++;
+	const current = steps[index];
+	const next = steps[index + 1];
+	return {
+		index,
+		current,
+		next,
+		add: Number((current.grams - (steps[index - 1]?.grams ?? 0)).toFixed(1)),
+		remaining: Math.max(0, duration - elapsed),
+		nextIn: next ? next.atSeconds - elapsed : null,
+	};
+}
