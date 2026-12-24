@@ -36,14 +36,14 @@ export default function App() {
 						Coffyyy
 					</Link>
 					<div className="hidden sm:flex">
-						<nav className="items-center gap-1 sm:gap-8 flex">
+						<nav className="items-center gap-1 sm:gap-2 md:gap-5 lg:gap-8 flex">
 							{NAV_LINKS.map(({ to, label }) => (
 								<NavLink
 									key={to}
 									to={to}
 									className={({ isActive }) =>
 										cn(
-											"group relative inline-flex items-center justify-center h-8 whitespace-nowrap uppercase font-display text-[10px] tracking-[0.08em] sm:text-sm sm:tracking-[0.12em] sm:mx-3 transition-colors",
+											"group relative inline-flex items-center justify-center h-8 whitespace-nowrap uppercase font-display text-[10px] tracking-[0.08em] sm:text-xs md:text-sm sm:tracking-[0.1em] sm:mx-1 lg:mx-3 transition-colors",
 											isActive
 												? "text-foreground"
 												: "text-ink-faint hover:text-foreground",

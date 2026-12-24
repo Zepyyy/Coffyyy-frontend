@@ -19,7 +19,12 @@ export const API_ENV_KEY = "api_env";
 export const AUTH_UNAUTHORIZED_EVENT = "coffyyy:auth-unauthorized";
 
 export function readBackendEnv(): BackendEnv {
-	const stored = localStorage.getItem(API_ENV_KEY);
+	let stored;
+	try {
+		stored = localStorage.getItem(API_ENV_KEY);
+	} catch {
+		return "production";
+	}
 	return stored && Object.hasOwn(BACKENDS, stored)
 		? (stored as BackendEnv)
 		: "production";

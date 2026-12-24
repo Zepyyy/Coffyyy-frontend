@@ -12,7 +12,11 @@ export default function ThemeProvider({
 }) {
 	useEffect(() => {
 		document.documentElement.classList.toggle("dark", theme === "dark");
-		localStorage.setItem("theme", theme);
+		try {
+			localStorage.setItem("theme", theme);
+		} catch {
+			// Preferences are optional, even when browser storage is full.
+		}
 		document
 			.querySelector('meta[name="theme-color"]')
 			?.setAttribute("content", theme === "dark" ? "#151413" : "#fcfcfb");

@@ -125,6 +125,31 @@ try {
 		]);
 	});
 
+	// Open the actual feedback panel. Closed rows alone miss intrinsic grid overflow.
+	for (const width of [320, 390, 640]) {
+		await page.setViewportSize({ width, height: 740 });
+		for (const route of [
+			"/history",
+			"/history?view=timeline",
+			"/history?brewer=201",
+		]) {
+			await page.goto(BASE + route);
+			const row = page.locator("article").filter({ hasText: "12" }).last();
+			await row.locator("button[aria-expanded]").first().tap({ timeout: 5000 });
+			await row.getByRole("slider").first().waitFor();
+			const fits = await row.evaluate((el, width) => {
+				const controls = el.querySelectorAll("button, input, svg[role=img], a");
+				return (
+					document.documentElement.scrollWidth <= width &&
+					[...controls].every((control) => {
+						const box = control.getBoundingClientRect();
+						return box.left >= 0 && box.right <= width;
+					})
+				);
+			}, width);
+			if (!fits) throw Error(`Expanded brew exceeds ${width}px on ${route}`);
+		}
+	}
 	const rows = [];
 	for (const width of [320, 360, 390, 430, 640, 768, 1280]) {
 		await page.setViewportSize({ width, height: 844 });
