@@ -608,8 +608,8 @@ export default function WrittenRecipe({
 
 			{/* Save bar: sits above the phone nav, at the foot on wider screens. */}
 			<div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-line bg-paper/95 backdrop-blur-sm sm:bottom-0">
-				<div className="mx-auto flex max-w-3xl items-center gap-3 px-4 py-2.5">
-					<MethodIcon method={m} className="size-6" />
+				<div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-2.5">
+					<MethodIcon method={m} className="hidden size-6 sm:inline-flex" />
 					<p className="min-w-0 flex-1 truncate font-data text-xs">
 						{error ? (
 							<span role="alert" className="text-destructive">
@@ -627,7 +627,7 @@ export default function WrittenRecipe({
 						type="button"
 						onClick={() => void save("stay")}
 						disabled={!canSave}
-						className="h-10 shrink-0 border border-ink px-4 font-data text-[11px] uppercase tracking-[0.12em] transition-colors hover:bg-paper-sunken disabled:opacity-40"
+						className="h-11 shrink-0 border border-ink px-4 font-data text-[11px] uppercase tracking-[0.12em] transition-colors hover:bg-paper-sunken disabled:opacity-40"
 					>
 						{saving ? "Saving…" : "Save"}
 					</button>
@@ -635,7 +635,7 @@ export default function WrittenRecipe({
 						type="button"
 						onClick={() => void save("brew")}
 						disabled={!canSave}
-						className="inline-flex h-10 shrink-0 items-center gap-2 bg-ink px-4 font-data text-[11px] uppercase tracking-[0.12em] text-paper hover:bg-ink/85 disabled:opacity-40"
+						className="inline-flex h-11 shrink-0 items-center gap-2 bg-ink px-4 font-data text-[11px] uppercase tracking-[0.12em] text-paper hover:bg-ink/85 disabled:opacity-40"
 					>
 						{mode === "edit" ? "Brew" : "Save & brew"}{" "}
 						<ArrowRight className="size-3.5" aria-hidden />

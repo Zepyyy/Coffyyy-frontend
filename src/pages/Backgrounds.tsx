@@ -1,8 +1,14 @@
 import { Link, useNavigate, useSearchParams } from "react-router";
+import Panorama from "@/components/grain/Panorama";
 import GrainField from "@/components/grain/GrainField";
 import { pageMotion } from "@/components/grain/motion";
 import { SCENES } from "@/components/grain/scenes";
-import { BACKGROUNDS } from "@/components/grain/creatures";
+import {
+	BACKGROUNDS,
+	isPanorama,
+	LIVING_COFFEE_BACKGROUND,
+} from "@/components/grain/creatures";
+import LivingCoffeeBranch from "@/components/grain/LivingCoffeeBranch";
 import {
 	printFor,
 	setGrainPrefs,
@@ -79,11 +85,23 @@ export default function Backgrounds() {
 				className="background-studies__stage"
 				aria-label={`${selected.name} background preview`}
 			>
-				<GrainField
-					scene={SCENES[selected.id]}
-					print={printFor(prefs, selected.id)}
-					animated={requestedMotion ?? undefined}
-				/>
+				{isPanorama(selected.id) ? (
+					<Panorama
+						scene={selected.id}
+						animated={requestedMotion ?? undefined}
+					/>
+				) : selected.id === LIVING_COFFEE_BACKGROUND ? (
+					<LivingCoffeeBranch
+						print={printFor(prefs, selected.id)}
+						animated={requestedMotion ?? undefined}
+					/>
+				) : (
+					<GrainField
+						scene={SCENES[selected.id]}
+						print={printFor(prefs, selected.id)}
+						animated={requestedMotion ?? undefined}
+					/>
+				)}
 				<button
 					type="button"
 					className="background-studies__motion"

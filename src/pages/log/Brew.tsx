@@ -1,3 +1,6 @@
+import PourPreview from "@/components/log/PourPreview";
+import ChimeButton from "@/components/log/ChimeButton";
+import { usePourChime } from "@/components/log/usePourChime";
 import V60Timer from "@/components/log/V60Timer";
 import PageTitle from "@/components/layout/PageTitle";
 import {
@@ -5,8 +8,8 @@ import {
 	storeSession,
 	type BrewSession,
 } from "@/components/log/brewSession";
-import { scaledPours, V60_STARTER_POURS } from "@/lib/pourSchedule";
-import { ArrowRight, Plus, RotateCcw, Search } from "lucide-react";
+import { clockTime, pourGuide, V60_STARTER_POURS } from "@/lib/pourSchedule";
+import { ArrowRight, ChevronDown, Plus, RotateCcw, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	createSearchParams,
@@ -70,9 +73,7 @@ import {
 import type { Brews } from "@/types/BrewTypes";
 import type { Recipes } from "@/types/RecipeTypes";
 
-const METHOD_OPTIONS = BREW_METHODS.map((value) =>
-	methodOption(value, value === "pour-over" ? "Pour-over (V60)" : undefined),
-);
+const METHOD_OPTIONS = BREW_METHODS.map((value) => methodOption(value));
 const INITIAL: BrewLogForm = {
 	beanId: undefined,
 	machineId: undefined,
@@ -168,6 +169,7 @@ export default function BrewLog() {
 	const [form, setForm] = useState<BrewLogForm>(INITIAL);
 	const [method, setMethod] = useState<BrewMethod>("espresso");
 	const [entryPreference] = useState(readBrewSelection);
+	const chime = usePourChime();
 	const [session, setSession] = useState(readSession);
 	const [starterKey, setStarterKey] = useState<string | null>(null);
 	const savingLock = useRef(false);
@@ -289,6 +291,7 @@ export default function BrewLog() {
 			return;
 		}
 		setRepeat(null);
+		setStarterKey(null);
 		setNotices(
 			rawFromBrew == null
 				? []
@@ -336,35 +339,26 @@ export default function BrewLog() {
 			return;
 		if (appliedPrefill.current === prefillKey) return;
 		appliedPrefill.current = prefillKey;
-		if (form.recipeId != null || repeat) return;
+		if (repeat) return;
+		if (form.recipeId != null && !linkedRecipe) {
+			appliedPrefill.current = null;
+			return;
+		}
 		const brew = setupHistory.brew;
 		if (method === "pour-over") {
-			const starter = methodDefaults(method);
-			const { grindSize, beanWeight } = brew
-				? dialsFromBrew(brew, method)
-				: starter;
-			const starterRatio = starter.brewWeight / starter.beanWeight;
+			if (!brew) return;
 			setForm((f) =>
-				f.beanId === form.beanId && f.recipeId == null
+				f.beanId === form.beanId &&
+				(f.recipeId == null || linkedRecipe?.grindSize == null)
 					? {
 							...f,
-							grindSize,
-							beanWeight,
-							brewWeight: brewWeightForRatio(beanWeight, starterRatio, method),
-							targetRatio: starterRatio,
+							grindSize: brew.grindSize ?? methodDefaults(method).grindSize,
 						}
 					: f,
 			);
-			setPrefill(
-				brew
-					? {
-							date: new Date(brew.date),
-							overallRating: brew.overallRating,
-						}
-					: null,
-			);
 			return;
 		}
+		if (form.recipeId != null) return;
 		if (!brew) {
 			setPrefill(null);
 			return;
@@ -377,6 +371,7 @@ export default function BrewLog() {
 		});
 	}, [
 		setupHistory,
+		linkedRecipe,
 		prefillKey,
 		form.beanId,
 		form.recipeId,
@@ -485,6 +480,11 @@ export default function BrewLog() {
 					!repeat &&
 					!keep &&
 					methodDefaults(method)),
+				...(method === "pour-over" &&
+					!repeat &&
+					keep && {
+						grindSize: linkedRecipe?.grindSize ?? config.grind.default,
+					}),
 				beanId,
 				recipeId: keep ? f.recipeId : undefined,
 			};
@@ -493,6 +493,19 @@ export default function BrewLog() {
 
 	function pickRecipe(recipe: Recipes | null) {
 		setStarterKey(null);
+		if (method === "pour-over") {
+			keepManualSetup();
+			setRepeat(null);
+			setForm((f) => {
+				const base = { ...methodDefaults(method), grindSize: suggestedGrind };
+				return {
+					...f,
+					...(recipe ? dialsFromRecipe(recipe, base, method) : base),
+					recipeId: recipe?.id,
+				};
+			});
+			return;
+		}
 		if (!recipe || !method) {
 			setField("recipeId", undefined);
 			return;
@@ -508,6 +521,7 @@ export default function BrewLog() {
 	function startFresh() {
 		appliedPrefill.current = prefillKey;
 		setRepeat(null);
+		setStarterKey(null);
 		setNotices([]);
 		setForm((f) => ({
 			...f,
@@ -521,6 +535,20 @@ export default function BrewLog() {
 		method === "pour-over" &&
 		form.recipeId == null &&
 		starterKey === prefillKey;
+	const past = setupHistory?.key === prefillKey ? setupHistory.brew : null;
+	const suggestedGrind = past?.grindSize ?? config.grind.default;
+	const grindHint = repeat
+		? "From the brew you’re repeating."
+		: linkedRecipe?.grindSize != null
+			? `Recipe grind · ${linkedRecipe.grindSize}`
+			: past?.grindSize != null
+				? `${past.overallRating != null ? "Best V60 for this bean · " + past.overallRating + "★" : "Last V60 for this bean"} · grind ${suggestedGrind}`
+				: `Starting point · ${config.grind.default}. Adjust for your grinder.`;
+	const guide = pourGuide(
+		form.brewWeight,
+		linkedRecipe?.pours ?? (starterActive ? V60_STARTER_POURS : undefined),
+		parseExtractionTime(linkedRecipe?.extractionTime),
+	);
 	function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		if (!setupReady || !form.beanId || !machine) return;
@@ -540,8 +568,7 @@ export default function BrewLog() {
 			}
 			setSaveError("");
 			keepManualSetup();
-			const pours =
-				linkedRecipe?.pours ?? (starterActive ? V60_STARTER_POURS : undefined);
+			if (chime.enabled) chime.ring();
 			updateSession({
 				identity: {
 					attemptId: randomId(),
@@ -555,8 +582,8 @@ export default function BrewLog() {
 				form: { ...form, machineId: machine.id, beanId: form.beanId },
 				bean: selectedBean?.name ?? "Bean",
 				brewer: machine.name,
-				steps: pours ? scaledPours(pours, form.brewWeight) : [],
-				step: 0,
+				...guide,
+				recipeName: linkedRecipe?.name,
 			});
 			window.scrollTo(0, 0);
 		} else void saveBrew({ ...form, machineId: machine.id }, method);
@@ -723,9 +750,16 @@ export default function BrewLog() {
 
 	const startNote = repeatNote || (method !== "pour-over" && prefillNote);
 
+	if (!setupReady && !session && !savedBrew)
+		return (
+			<p role="status" className="mx-auto max-w-3xl text-sm text-ink-soft">
+				Preparing brew…
+			</p>
+		);
 	if (session)
 		return (
 			<V60Timer
+				chime={chime}
 				session={session}
 				update={updateSession}
 				cancel={() => void cancelSession()}
@@ -794,6 +828,14 @@ export default function BrewLog() {
 									onClick={() => setFeedbackOpen(true)}
 								/>
 							)}
+							{method === "pour-over" && !savedBrew.recipeId && (
+								<Link
+									className="flex min-h-12 items-center justify-between border-t border-line text-sm"
+									to={`/recipes/new?fromBrew=${savedBrew.id}`}
+								>
+									Save as recipe <ArrowRight className="size-4" />
+								</Link>
+							)}
 							<NextStepRow
 								label={`Log another ${noun}`}
 								hint="same bean"
@@ -810,7 +852,9 @@ export default function BrewLog() {
 		<div className="mx-auto w-full">
 			<div className="sm:mx-6 grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-10">
 				<aside className="lg:sticky lg:top-20 lg:self-start space-y-6 lg:block hidden">
-					<PageTitle>Log a brew</PageTitle>
+					<PageTitle>
+						{method === "pour-over" ? "Pour-over guide" : "Log a brew"}
+					</PageTitle>
 
 					{/* Live recipe line — fills in as the brew is dialed */}
 					<div className="relative rounded-xl border border-line bg-paper-raised p-4 pr-14 space-y-2 shadow-card">
@@ -872,7 +916,7 @@ export default function BrewLog() {
 
 				<section className="min-w-0 mb-8 sm:border sm:border-line sm:bg-paper-raised sm:p-6 lg:p-8">
 					<h1 className="mb-2 font-display text-3xl italic tracking-tight lg:hidden">
-						Log a {noun}
+						{method === "pour-over" ? "Pour-over guide" : `Log a ${noun}`}
 					</h1>
 					{/* Mobile: the aside is hidden, so the prefill note travels with the form */}
 					{startNote && (
@@ -901,183 +945,204 @@ export default function BrewLog() {
 						</div>
 					)}
 					<form onSubmit={handleSubmit} className="space-y-4 sm:space-y-5">
-						<section className="space-y-4">
-							<SegmentedControl
-								options={METHOD_OPTIONS}
-								value={method}
-								onChange={selectMethod}
-								ariaLabel="Brew method"
-								disabled={!setupReady}
-								className="gap-x-3"
-							/>
-							{machine ? (
-								<h2>
-									<button
-										ref={brewerToggle}
-										type="button"
-										aria-label={`Change brewer, ${machine.name}, ${methodLabel}`}
-										aria-expanded={brewerOpen}
-										aria-controls="brewer-picker"
-										onClick={() => setBrewerOpen(!brewerOpen)}
-										className="group flex min-h-14 w-full items-center justify-between gap-4 border-b border-line py-3 text-left"
-									>
-										<span className="min-w-0">
-											<span className="eyebrow block">
-												Brewer · {methodLabel}
-											</span>
-											<span className="block break-words font-display text-xl italic">
-												{machine.name}
-											</span>
-										</span>
-										<span className="key-line shrink-0 py-2 font-sans text-sm text-ink-soft">
-											{brewerOpen ? "Close" : "Change"}
-										</span>
-									</button>
-								</h2>
-							) : null}
-							{setupReady && (!machine || brewerOpen) && (
-								<div id="brewer-picker">
-									{compatibleBrewers.length === 0 ? (
-										<Button asChild variant="ink">
-											<Link
-												to={{
-													pathname: "/log/machine",
-													search: addBrewerSearch.toString(),
-												}}
-											>
-												Add Brewer
-											</Link>
-										</Button>
-									) : (
-										<div
-											role="group"
-											aria-label="Choose Brewer"
-											className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-5"
+						<SegmentedControl
+							options={METHOD_OPTIONS}
+							value={method}
+							onChange={selectMethod}
+							ariaLabel="Brew method"
+							disabled={!setupReady}
+							className="gap-x-2 min-[365px]:gap-x-4 max-[365px]:[&_button]:tracking-normal"
+						/>
+						<div
+							className="grid gap-x-4 gap-y-2 sm:gap-x-8"
+							style={{
+								gridTemplateColumns:
+									machine && selectedBean && !brewerOpen && !beanOpen
+										? "repeat(2,minmax(0,1fr))"
+										: "minmax(0,1fr)",
+							}}
+						>
+							<section className="space-y-4">
+								{machine ? (
+									<h2>
+										<button
+											ref={brewerToggle}
+											type="button"
+											aria-label={`Change brewer, ${machine.name}, ${methodLabel}`}
+											aria-expanded={brewerOpen}
+											aria-controls="brewer-picker"
+											onClick={() => setBrewerOpen(!brewerOpen)}
+											className="group flex min-h-14 w-full items-center justify-between gap-1 border-b border-line pb-2 text-left"
 										>
-											{!machine && (
-												<p className="col-span-full font-sans text-sm text-ink-soft">
-													Choose Brewer
-												</p>
-											)}
-											{compatibleBrewers.map((machineInfo) => (
-												<QuickMachineCard
-													key={machineInfo.id}
-													selected={form.machineId === machineInfo.id}
-													machine={{
-														id: machineInfo.id,
-														name: machineInfo.name,
-														method: machineInfo.method,
-													}}
-													onClick={() => {
-														selectBrewer(machineInfo.id);
-														setBrewerOpen(false);
-														requestAnimationFrame(() =>
-															brewerToggle.current?.focus(),
-														);
-													}}
-												/>
-											))}
-										</div>
-									)}
-								</div>
-							)}
-						</section>
-
-						{/* 02 — The bean */}
-						<section className="space-y-4">
-							{selectedBean ? (
-								<h2>
-									<button
-										ref={beanToggle}
-										type="button"
-										aria-label={`Change bean, ${selectedBean.name}`}
-										aria-expanded={beanOpen}
-										aria-controls="bean-picker"
-										onClick={() => setBeanOpen(!beanOpen)}
-										className="group flex min-h-14 w-full items-center justify-between gap-4 border-b border-line py-3 text-left"
-									>
-										<span className="min-w-0">
-											<span className="eyebrow block">Bean</span>
-											<span className="block break-words font-display text-xl italic">
-												{selectedBean.name}
+											<span className="min-w-0">
+												<span className="eyebrow block">Brewer</span>
+												<span className="block truncate font-display text-lg italic sm:text-xl">
+													{machine.name}
+												</span>
 											</span>
-										</span>
-										<span className="key-line shrink-0 py-2 font-sans text-sm text-ink-soft">
-											{beanOpen ? "Close" : "Change"}
-										</span>
-									</button>
-								</h2>
-							) : (
-								<h2 className="font-display text-2xl">Bean</h2>
-							)}
-							{(!selectedBean || beanOpen) && (
-								<div id="bean-picker">
-									{isEmpty ? (
-										<div className="rounded-xl border border-dashed border-line-strong bg-paper-sunken/40 p-10 text-center space-y-3">
-											<p className="font-display text-2xl text-foreground/60">
-												No beans yet
-											</p>
-											<p className="font-sans text-sm text-muted-foreground">
-												Add a bean first — it takes a minute.
-											</p>
+											<span className="key-line hidden sm:inline shrink-0 py-2 font-sans text-sm text-ink-soft">
+												{brewerOpen ? "Close" : "Change"}
+											</span>
+											<ChevronDown
+												className={cn(
+													"size-4 shrink-0 sm:hidden",
+													brewerOpen && "rotate-180",
+												)}
+												aria-hidden
+											/>
+										</button>
+									</h2>
+								) : null}
+								{setupReady && (!machine || brewerOpen) && (
+									<div id="brewer-picker">
+										{compatibleBrewers.length === 0 ? (
 											<Button asChild variant="ink">
-												<Link to="/log/bean">Add a bean</Link>
+												<Link
+													to={{
+														pathname: "/log/machine",
+														search: addBrewerSearch.toString(),
+													}}
+												>
+													Add Brewer
+												</Link>
 											</Button>
-										</div>
-									) : (
-										<>
-											{suggestions.bean.length > 8 && (
-												<label className="relative block max-w-xs">
-													<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60" />
-													<input
-														className="h-9 w-full rounded-lg border border-line-strong bg-paper-raised pl-9 pr-3 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
-														placeholder="Search your beans…"
-														value={beanSearch}
-														onChange={(e) => setBeanSearch(e.target.value)}
-														aria-label="Search beans"
-													/>
-												</label>
-											)}
-											<div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-5">
-												{filteredBeans.map((beanInfo) => (
-													<BeanSelectorCard
-														key={beanInfo.id}
-														bean={{
-															id: beanInfo.id,
-															name: beanInfo.name,
-															origin: beanInfo.origin,
-															dominantNote: beanInfo.dominantNote,
-															process: beanInfo.process,
-															roastLevel: beanInfo.roastLevel,
-															variety: beanInfo.variety,
+										) : (
+											<div
+												role="group"
+												aria-label="Choose Brewer"
+												className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-5"
+											>
+												{!machine && (
+													<p className="col-span-full font-sans text-sm text-ink-soft">
+														Choose Brewer
+													</p>
+												)}
+												{compatibleBrewers.map((machineInfo) => (
+													<QuickMachineCard
+														key={machineInfo.id}
+														selected={form.machineId === machineInfo.id}
+														machine={{
+															id: machineInfo.id,
+															name: machineInfo.name,
+															method: machineInfo.method,
 														}}
-														selected={selectedBeanId === beanInfo.id}
 														onClick={() => {
-															selectBean(beanInfo.id);
-															setBeanOpen(false);
+															selectBrewer(machineInfo.id);
+															setBrewerOpen(false);
 															requestAnimationFrame(() =>
-																beanToggle.current?.focus(),
+																brewerToggle.current?.focus(),
 															);
 														}}
 													/>
 												))}
 											</div>
-											{!isEmpty && filteredBeans.length === 0 && (
-												<p className="font-sans text-sm text-muted-foreground">
-													No bean matches “{beanSearch}”.
-												</p>
-											)}
-										</>
-									)}
-								</div>
-							)}
-						</section>
+										)}
+									</div>
+								)}
+							</section>
 
+							{/* 02 — The bean */}
+							<section className="space-y-4">
+								{selectedBean ? (
+									<h2>
+										<button
+											ref={beanToggle}
+											type="button"
+											aria-label={`Change bean, ${selectedBean.name}`}
+											aria-expanded={beanOpen}
+											aria-controls="bean-picker"
+											onClick={() => setBeanOpen(!beanOpen)}
+											className="group flex min-h-14 w-full items-center justify-between gap-1 border-b border-line pb-2 text-left"
+										>
+											<span className="min-w-0">
+												<span className="eyebrow block">Bean</span>
+												<span className="block truncate font-display text-lg italic sm:text-xl">
+													{selectedBean.name}
+												</span>
+											</span>
+											<span className="key-line hidden sm:inline shrink-0 py-2 font-sans text-sm text-ink-soft">
+												{beanOpen ? "Close" : "Change"}
+											</span>
+											<ChevronDown
+												className={cn(
+													"size-4 shrink-0 sm:hidden",
+													beanOpen && "rotate-180",
+												)}
+												aria-hidden
+											/>
+										</button>
+									</h2>
+								) : (
+									<h2 className="font-display text-2xl">Bean</h2>
+								)}
+								{(!selectedBean || beanOpen) && (
+									<div id="bean-picker">
+										{isEmpty ? (
+											<div className="rounded-xl border border-dashed border-line-strong bg-paper-sunken/40 p-10 text-center space-y-3">
+												<p className="font-display text-2xl text-foreground/60">
+													No beans yet
+												</p>
+												<p className="font-sans text-sm text-muted-foreground">
+													Add a bean first — it takes a minute.
+												</p>
+												<Button asChild variant="ink">
+													<Link to="/log/bean">Add a bean</Link>
+												</Button>
+											</div>
+										) : (
+											<>
+												{suggestions.bean.length > 8 && (
+													<label className="relative block max-w-xs">
+														<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60" />
+														<input
+															className="h-9 w-full rounded-lg border border-line-strong bg-paper-raised pl-9 pr-3 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
+															placeholder="Search your beans…"
+															value={beanSearch}
+															onChange={(e) => setBeanSearch(e.target.value)}
+															aria-label="Search beans"
+														/>
+													</label>
+												)}
+												<div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-5">
+													{filteredBeans.map((beanInfo) => (
+														<BeanSelectorCard
+															key={beanInfo.id}
+															bean={{
+																id: beanInfo.id,
+																name: beanInfo.name,
+																origin: beanInfo.origin,
+																dominantNote: beanInfo.dominantNote,
+																process: beanInfo.process,
+																roastLevel: beanInfo.roastLevel,
+																variety: beanInfo.variety,
+															}}
+															selected={selectedBeanId === beanInfo.id}
+															onClick={() => {
+																selectBean(beanInfo.id);
+																setBeanOpen(false);
+																requestAnimationFrame(() =>
+																	beanToggle.current?.focus(),
+																);
+															}}
+														/>
+													))}
+												</div>
+												{!isEmpty && filteredBeans.length === 0 && (
+													<p className="font-sans text-sm text-muted-foreground">
+														No bean matches “{beanSearch}”.
+													</p>
+												)}
+											</>
+										)}
+									</div>
+								)}
+							</section>
+						</div>
 						{/* 03 — The recipe */}
-						<section className="space-y-6">
+						<section className="space-y-4 sm:space-y-6">
 							{setupReady && config.hasRecipes && (
 								<div className="space-y-2">
-									<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+									<p className={method === "pour-over" ? "sr-only" : "eyebrow"}>
 										Recipe
 									</p>
 									<div className="flex flex-wrap gap-1.5">
@@ -1090,7 +1155,7 @@ export default function BrewLog() {
 											data-active={form.recipeId == null && !starterActive}
 											aria-pressed={form.recipeId == null && !starterActive}
 										>
-											Free brew
+											{method === "pour-over" ? "Three pours" : "Free brew"}
 										</button>
 										{method === "pour-over" && (
 											<button
@@ -1098,7 +1163,7 @@ export default function BrewLog() {
 												aria-pressed={starterActive}
 												className={chipClass(starterActive)}
 												onClick={() => {
-													setField("recipeId", undefined);
+													if (form.recipeId != null) pickRecipe(null);
 													setStarterKey(prefillKey);
 												}}
 											>
@@ -1111,8 +1176,15 @@ export default function BrewLog() {
 												<button
 													key={recipe.id}
 													type="button"
-													onClick={() => pickRecipe(active ? null : recipe)}
-													className={chipClass(active)}
+													onClick={() =>
+														pickRecipe(
+															active && method !== "pour-over" ? null : recipe,
+														)
+													}
+													className={cn(
+														chipClass(active),
+														"max-w-full break-words",
+													)}
 													data-active={active}
 													aria-pressed={active}
 												>
@@ -1126,7 +1198,15 @@ export default function BrewLog() {
 									</div>
 								</div>
 							)}
-							{form.beanId && (
+							{method === "pour-over" && (
+								<PourPreview
+									guide={guide}
+									form={form}
+									recipe={linkedRecipe}
+									grindHint={grindHint}
+								/>
+							)}
+							{form.beanId && method !== "pour-over" && (
 								<GrindHistoryStrip
 									settings={grindSettings}
 									selectedGrind={form.grindSize}
@@ -1138,30 +1218,44 @@ export default function BrewLog() {
 									<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
 										Grind size
 									</p>
-									{method === "pour-over" &&
-										!repeat &&
-										form.recipeId == null && (
-											<p className="font-data text-xs text-ink-soft">
-												{prefill?.overallRating != null
-													? `Your top-rated V60 · ${prefill.overallRating}★`
-													: prefill
-														? "Your last V60"
-														: "Starter setup"}
-											</p>
-										)}
 								</div>
 								{method === "pour-over" ? (
-									<input
-										type="number"
-										step="any"
-										required
-										aria-label="Custom grind size"
-										value={form.grindSize}
-										onChange={(e) =>
-											setField("grindSize", Number(e.target.value))
-										}
-										className="h-11 w-24 border border-line-strong bg-paper-raised px-3 font-data"
-									/>
+									<div className="flex flex-wrap items-center gap-2">
+										<input
+											type="number"
+											step="any"
+											required
+											aria-label="Custom grind size"
+											value={form.grindSize}
+											onChange={(e) =>
+												setField("grindSize", Number(e.target.value))
+											}
+											className="h-11 w-24 border border-line-strong bg-paper-raised px-3 font-data"
+										/>
+										{[...new Set([22, 23, suggestedGrind])].map((g) => (
+											<button
+												key={g}
+												type="button"
+												className={chipClass(g === form.grindSize)}
+												aria-pressed={g === form.grindSize}
+												onClick={() => setField("grindSize", g)}
+											>
+												{g}
+											</button>
+										))}
+										{grindSettings.length > 0 && (
+											<details className="w-full">
+												<summary className="min-h-11 cursor-pointer py-3 text-sm text-ink-soft">
+													Grind history
+												</summary>
+												<GrindHistoryStrip
+													settings={grindSettings}
+													selectedGrind={form.grindSize}
+													onPick={(g) => setField("grindSize", g)}
+												/>
+											</details>
+										)}
+									</div>
 								) : (
 									<>
 										<div className="flex flex-wrap gap-1.5">
@@ -1488,9 +1582,15 @@ export default function BrewLog() {
 						)}
 						<div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 border-t border-border bg-paper px-3 py-2 sm:bottom-0">
 							<div>
-								<p className="font-data text-xs text-ink-soft">
-									{methodLabel}
-									{machine && ` · ${machine.name}`}
+								<p className="text-xs text-ink-soft">
+									{method === "pour-over" ? (
+										<ChimeButton chime={chime} />
+									) : (
+										<>
+											{methodLabel}
+											{machine && ` · ${machine.name}`}
+										</>
+									)}
 								</p>
 								{(!machine || !form.beanId) && (
 									<p className="font-sans text-xs text-muted-foreground">
@@ -1502,11 +1602,19 @@ export default function BrewLog() {
 							</div>
 							<button
 								type="submit"
-								disabled={!setupReady || !form.beanId || !machine || isSaving}
-								className="key-frame key-frame-light hover-line h-12 shrink-0 rounded-xl bg-ink px-8 font-display text-lg italic text-paper shadow-card transition-colors hover:bg-ink/85 disabled:opacity-40 sm:flex-none"
+								disabled={
+									!setupReady ||
+									!form.beanId ||
+									!machine ||
+									isSaving ||
+									(method === "pour-over" &&
+										form.recipeId != null &&
+										!linkedRecipe)
+								}
+								className="key-frame key-frame-light hover-line h-12 shrink-0 rounded-xl bg-ink px-4 sm:px-8 font-display text-lg italic text-paper shadow-card transition-colors hover:bg-ink/85 disabled:opacity-40 sm:flex-none"
 							>
 								{method === "pour-over"
-									? "Start"
+									? `Start ${clockTime(guide.duration)}`
 									: isSaving
 										? "Saving…"
 										: `Save the ${noun}`}

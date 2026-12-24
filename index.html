@@ -6,9 +6,19 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <meta name="theme-color" content="#151413" />
         <title>coffyyy</title>
+        <style>
+            @keyframes reveal-recovery { to { visibility: visible } }
+            #opening { visibility: hidden; animation: reveal-recovery 0s 1.5s forwards }
+        </style>
     </head>
     <body>
-        <div id="root"></div>
+        <div id="root">
+            <section id="opening" style="max-width:28rem;margin:14vh auto;padding:1.5rem;font:1rem/1.5 system-ui">
+                <h1>Opening Coffyyy…</h1>
+                <p>If the journal doesn’t open, check your connection and allow site storage for Coffyyy.</p>
+                <a href="">Reload Coffyyy</a>
+            </section>
+        </div>
         <script type="module" src="/src/main.tsx"></script>
     </body>
 </html>

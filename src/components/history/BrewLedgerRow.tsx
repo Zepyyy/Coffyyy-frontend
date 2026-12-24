@@ -76,14 +76,14 @@ function ledgerColumns({ showMethod, showBean, brewerScoped }: LedgerLayout) {
 		"--ledger-cols": [
 			...lead,
 			...method,
-			brewerScoped ? "5rem" : "1.5rem",
-			"minmax(max-content,1fr)",
+			brewerScoped ? "5rem" : "2.5rem",
+			"minmax(0,1fr)",
 			...tail,
 		].join(" "),
 		"--ledger-cols-sm": [
 			showBean ? "minmax(0,13rem)" : "3.5rem",
 			...method,
-			brewerScoped ? "3.5rem" : "1.75rem",
+			brewerScoped ? "3.5rem" : "2.75rem",
 			brewerScoped ? "6.5rem" : "3.75rem",
 			"2.75rem",
 			...temp,
@@ -95,7 +95,7 @@ function ledgerColumns({ showMethod, showBean, brewerScoped }: LedgerLayout) {
 }
 
 const LEDGER_GRID =
-	"grid grid-cols-(--ledger-cols) items-center gap-x-1.5 px-3 sm:grid-cols-(--ledger-cols-sm) sm:gap-x-3 sm:px-4";
+	"grid grid-cols-(--ledger-cols) items-center gap-x-1 px-2 sm:grid-cols-(--ledger-cols-sm) sm:gap-x-2 lg:gap-x-3 sm:px-4";
 
 /** One quiet label row above a ledger; the only place the columns are named. */
 export function LedgerHeader(layout: LedgerLayout) {
@@ -252,7 +252,7 @@ export function BrewLedgerRow({
 				type="button"
 				onClick={() => setExpanded((e) => !e)}
 				aria-expanded={expanded}
-				className="col-span-full grid grid-cols-subgrid items-center gap-y-1.5 py-2.5 text-left sm:col-[1/-2]"
+				className="col-span-full grid grid-cols-subgrid min-h-11 items-center gap-y-1.5 py-2.5 text-left sm:col-[1/-2]"
 			>
 				{showBean ? (
 					<span className="col-span-full flex min-w-0 items-center gap-2 font-sans text-sm text-foreground sm:col-span-1">
@@ -298,7 +298,7 @@ export function BrewLedgerRow({
 				<span
 					className={cn(
 						methodInkClass(brew.method),
-						"method-ink whitespace-nowrap font-semibold",
+						"method-ink font-semibold [overflow-wrap:anywhere]",
 					)}
 				>
 					{(brewerScoped ? doseAndRatio : ratio) || "—"}
@@ -333,7 +333,7 @@ export function BrewLedgerRow({
 			</Link>
 
 			{expanded && (
-				<div className="rise col-span-full -mx-3 space-y-4 border-t border-line/40 bg-paper-sunken/40 px-3 py-4 font-sans text-sm text-foreground sm:-mx-4 sm:px-4">
+				<div className="rise col-span-full min-w-0 -mx-2 space-y-4 [overflow-wrap:anywhere] border-t border-line/40 bg-paper-sunken/40 px-3 py-4 font-sans text-sm text-foreground sm:-mx-4 sm:px-4">
 					<BrewFeedback brew={brew} bean={bean ?? null} bare />
 
 					{recipe && (
@@ -402,7 +402,7 @@ export function BrewLedgerRow({
 
 					<div className="flex justify-end">
 						{confirmDelete ? (
-							<div className="flex items-center gap-2">
+							<div className="flex flex-wrap items-center gap-2">
 								<span className="font-sans text-xs text-muted-foreground">
 									Delete this brew?
 								</span>
@@ -425,10 +425,10 @@ export function BrewLedgerRow({
 								</button>
 							</div>
 						) : (
-							<div className="flex items-center gap-1">
+							<div className="flex flex-wrap items-center justify-end gap-1">
 								<Link
 									to={`/log/brew?fromBrew=${brew.id}`}
-									className="tap inline-flex items-center gap-1.5 px-3 py-1.5 font-sans text-xs text-muted-foreground transition-colors hover:text-foreground"
+									className="tap inline-flex items-center gap-1 px-1.5 py-1.5 sm:px-3 font-sans text-xs text-muted-foreground transition-colors hover:text-foreground"
 								>
 									<Repeat className="size-3" />
 									Repeat
@@ -436,7 +436,7 @@ export function BrewLedgerRow({
 								{config.hasRecipes && (
 									<Link
 										to={`/recipes/new?fromBrew=${brew.id}`}
-										className="tap inline-flex items-center gap-1.5 px-3 py-1.5 font-sans text-xs text-muted-foreground transition-colors hover:text-foreground"
+										className="tap inline-flex items-center gap-1 px-1.5 py-1.5 sm:px-3 font-sans text-xs text-muted-foreground transition-colors hover:text-foreground"
 									>
 										<BookmarkPlus className="size-3" />
 										Save as recipe
@@ -445,7 +445,7 @@ export function BrewLedgerRow({
 								<button
 									type="button"
 									onClick={() => setConfirmDelete(true)}
-									className="tap inline-flex items-center gap-1.5 px-3 py-1.5 font-sans text-xs text-muted-foreground transition-colors hover:text-destructive"
+									className="tap inline-flex items-center gap-1 px-1.5 py-1.5 sm:px-3 font-sans text-xs text-muted-foreground transition-colors hover:text-destructive"
 								>
 									<Trash2 className="size-3" />
 									Delete

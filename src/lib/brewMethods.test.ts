@@ -36,7 +36,7 @@ describe("brewMethods", () => {
 	it("shows per-method extras", () => {
 		expect(methodConfig("pour-over")).toMatchObject({
 			label: "Pour-over",
-			brewWeight: { label: "Water", min: 150, max: 500, default: 250 },
+			brewWeight: { label: "Water", min: 150, max: 500, default: 220 },
 			time: { label: "Total time" },
 			ratioPresets: [15, 16, 17],
 			flow: false,

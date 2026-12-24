@@ -232,7 +232,7 @@ export default function BrewFeedback({
 			</div>
 
 			{!saved && (
-				<fieldset disabled={saving} className="space-y-5">
+				<fieldset disabled={saving} className="min-w-0 space-y-5">
 					<div className="space-y-1">
 						<p className="eyebrow">Overall rating</p>
 						<div
@@ -276,14 +276,14 @@ export default function BrewFeedback({
 					</div>
 
 					{/* The cup lands on the same compass the bean's stats use. */}
-					<div className="grid items-center gap-x-8 gap-y-4 border-t border-line/70 pt-5 sm:grid-cols-[13rem_minmax(0,1fr)]">
+					<div className="grid grid-cols-1 items-center gap-x-8 gap-y-4 border-t border-line/70 pt-5 sm:grid-cols-[13rem_minmax(0,1fr)]">
 						<TasteStrengthChart
 							ChartData={[]}
 							current={{
 								taste: taste.touched ? taste.value : null,
 								strength: strength.touched ? strength.value : null,
 							}}
-							className="mx-auto block w-44 sm:w-full"
+							className="mx-auto block w-44 max-w-full sm:w-full"
 						/>
 						<div className="space-y-4">
 							<div className="space-y-1">

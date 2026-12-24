@@ -15,13 +15,16 @@ const queryClient = new QueryClient({
 });
 
 export default function Providers({ children }: { children: React.ReactNode }) {
-	const [theme, setTheme] = useState<string>(
-		localStorage.getItem("theme") || "light",
-	);
+	const [theme, setTheme] = useState(() => {
+		try {
+			return localStorage.getItem("theme") === "dark" ? "dark" : "light";
+		} catch {
+			return "light";
+		}
+	});
 
 	function toggleTheme() {
 		setTheme(theme === "light" ? "dark" : "light");
-		localStorage.setItem("theme", theme === "light" ? "dark" : "light");
 	}
 
 	return (

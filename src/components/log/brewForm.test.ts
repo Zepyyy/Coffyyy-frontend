@@ -170,7 +170,7 @@ describe("toNewBrew", () => {
 			machineId: 2,
 			date,
 			beanWeight: 15,
-			brewWeight: 250,
+			brewWeight: 220,
 			grindSize: methodConfig("pour-over").grind.default,
 			extractionTime: "",
 			waterTemp: 93,

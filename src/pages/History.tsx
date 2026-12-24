@@ -113,7 +113,9 @@ function StoryStrip({ brews }: { brews: Brews[] | undefined }) {
 			data-grain-quiet
 		>
 			<span>{brews.length} brews</span>
-			<span>{beans} beans</span>
+			<span>
+				{beans} {beans === 1 ? "bean" : "beans"}
+			</span>
 			{average != null && <span>{average.toFixed(1)}★ avg</span>}
 		</p>
 	);
@@ -336,7 +338,7 @@ export default function History() {
 						<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60" />
 						<input
 							className="h-11 w-full min-w-0 rounded-lg border border-line-strong bg-paper-raised pl-9 pr-3 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
-							placeholder="Search beans, brewers, recipes or notes"
+							placeholder="Search brews…"
 							value={search}
 							onChange={(e) => setSearch(e.target.value)}
 							aria-label="Search brews by bean, brewer, recipe or notes"

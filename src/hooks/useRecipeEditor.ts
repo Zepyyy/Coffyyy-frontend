@@ -10,13 +10,13 @@ import { useAllBeans } from "@/hooks/api/useBeans";
 import { methodConfig } from "@/lib/brewMethods";
 import {
 	autoPlan,
-	cueTimes,
 	type PlanKind,
 	type PourStep,
 	poursFromSteps,
 	stepsFromPours,
 	totalSeconds,
 } from "@/lib/pourPlan";
+import { pourGuide } from "@/lib/pourSchedule";
 import { ratioHistory, ratioVerdict, sweetSpot } from "@/lib/ratioHistory";
 import { type RecipeFormState, switchRecipeMethod } from "@/lib/recipeForm";
 import { parseExtractionTime } from "@/lib/utils";
@@ -28,23 +28,25 @@ import type { RecipeMethod } from "@/types/RecipeTypes";
  */
 export function withAutoPlan(form: RecipeFormState): RecipeFormState {
 	if (form.method !== "pour-over" || form.pours?.length) return form;
-	const steps = autoPlan("classic", form.beanWeight, form.brewWeight);
-	const had = parseExtractionTime(form.extractionTime);
-	const lastCue = cueTimes(steps).at(-1) ?? 0;
+	const { steps, duration } = pourGuide(
+		form.brewWeight,
+		undefined,
+		parseExtractionTime(form.extractionTime),
+	);
 	return {
 		...form,
-		pours: poursFromSteps(steps, form.brewWeight),
-		extractionTime:
-			had != null && had > lastCue + 10
-				? String(had)
-				: String(totalSeconds(steps)),
+		pours: steps.map(({ atSeconds, grams }) => ({
+			atSeconds,
+			fraction: grams / form.brewWeight,
+		})),
+		extractionTime: String(duration),
 	};
 }
 
 export function useRecipeEditor(initial: RecipeFormState) {
 	const [form, setForm] = useState(() => withAutoPlan(initial));
 	const [planKind, setPlanKind] = useState<PlanKind | null>(
-		initial.method === "pour-over" && !initial.pours?.length ? "classic" : null,
+		initial.method === "pour-over" && !initial.pours?.length ? "three" : null,
 	);
 
 	const beans = useAllBeans();
@@ -100,7 +102,7 @@ export function useRecipeEditor(initial: RecipeFormState) {
 		planKind,
 		set,
 		setMethod: (method: RecipeMethod) => {
-			setPlanKind(method === "pour-over" ? "classic" : null);
+			setPlanKind(method === "pour-over" ? "three" : null);
 			setForm((f) => withAutoPlan(switchRecipeMethod(f, method)));
 		},
 		/** Keeps the ratio: the water follows the dose. */

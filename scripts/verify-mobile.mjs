@@ -125,6 +125,52 @@ try {
 		]);
 	});
 
+	// Open the actual feedback panel. Closed rows alone miss intrinsic grid overflow.
+	for (const width of [320, 390, 640]) {
+		await page.setViewportSize({ width, height: 740 });
+		for (const route of [
+			"/history",
+			"/history?view=timeline",
+			"/history?brewer=201",
+			"/beans/101?method=espresso",
+		]) {
+			await page.goto(BASE + route);
+			const row = page.locator("article").filter({ hasText: "12" }).last();
+			await row.locator("button[aria-expanded]").first().tap({ timeout: 5000 });
+			await row.getByRole("slider").first().waitFor();
+			const fits = await row.evaluate((el, width) => {
+				const controls = el.querySelectorAll("button, input, svg[role=img], a");
+				return (
+					document.documentElement.scrollWidth <= width &&
+					[...controls].every((control) => {
+						const box = control.getBoundingClientRect();
+						return box.left >= 0 && box.right <= width;
+					})
+				);
+			}, width);
+			if (!fits) throw Error(`Expanded brew exceeds ${width}px on ${route}`);
+		}
+	}
+	for (const route of [
+		"/home?bean=101&method=pour-over",
+		"/beans/101?method=pour-over",
+	]) {
+		await page.setViewportSize({ width: 320, height: 740 });
+		await page.goto(BASE + route);
+		await page
+			.getByText("Rate a few brews to see which grind tastes best.")
+			.waitFor({ timeout: 4000 });
+		await page.getByRole("button", { name: "Espresso", exact: true }).tap();
+		await page
+			.getByRole("img", { name: /Average rating by grind/ })
+			.waitFor({ timeout: 3000 });
+		if (await page.evaluate(() => document.documentElement.scrollWidth > 320))
+			throw Error("Bean stats overflow");
+		await page.getByRole("button", { name: "Pour-over", exact: true }).tap();
+		await page
+			.getByText("Rate a few brews to see which grind tastes best.")
+			.waitFor({ timeout: 4000 });
+	}
 	const rows = [];
 	for (const width of [320, 360, 390, 430, 640, 768, 1280]) {
 		await page.setViewportSize({ width, height: 844 });
@@ -141,6 +187,8 @@ try {
 			"/log/bean",
 			"/log/machine",
 			"/log/recipe",
+			"/recipes/new?starter=v60",
+			"/recipes",
 		]) {
 			await page.goto(BASE + route);
 			await page.waitForTimeout(600);

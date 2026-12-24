@@ -7,7 +7,8 @@ export interface BrewSession {
 	bean: string;
 	brewer: string;
 	steps: { atSeconds: number; grams: number }[];
-	step: number;
+	duration?: number;
+	recipeName?: string;
 	useStarter: boolean;
 	entryKey: string;
 	actuals?: { seconds: string; water: string; temperature: string };

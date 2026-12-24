@@ -25,7 +25,7 @@ export default function RecipeCard({
 	stats?: RecipeBrewStats;
 }) {
 	return (
-		<div className="hover-line relative flex h-full w-full flex-col rounded-xl border border-line bg-paper-raised shadow-card">
+		<div className="hover-line relative flex min-w-0 [overflow-wrap:anywhere] h-full w-full flex-col rounded-xl border border-line bg-paper-raised shadow-card">
 			<MethodStamp
 				method={recipe.method}
 				size="sm"
@@ -74,19 +74,19 @@ export default function RecipeCard({
 				)}
 			</article>
 
-			<div className="mt-auto flex items-center justify-between gap-2 px-5 pb-3">
+			<div className="mt-auto flex flex-wrap items-center justify-between gap-2 px-4 pb-4">
 				<Link
 					to={`/recipes/${recipe.id}`}
-					className="inline-flex items-center gap-1.5 rounded-lg px-3 py-1 text-xs text-ink-faint transition-colors hover:text-foreground"
+					className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-3 py-1 text-sm text-ink-faint transition-colors hover:text-foreground"
 				>
 					<Pencil className="size-3" aria-hidden />
 					Edit
 				</Link>
 				<Link
 					to={`/log/brew?recipe=${recipe.id}`}
-					className="group inline-flex items-center gap-1.5 rounded-lg px-3 py-1 font-data text-[11px] uppercase tracking-[0.12em] text-foreground transition-colors hover:text-crema-deep"
+					className="group inline-flex min-h-11 items-center gap-2 bg-ink px-4 py-1 text-sm text-paper transition-colors hover:bg-ink/85"
 				>
-					Brew this
+					{recipe.method === "pour-over" ? "Open guide" : "Brew this"}
 					<ArrowRight
 						className="size-3.5 transition-transform duration-300 ease-soft group-hover:translate-x-1"
 						aria-hidden
