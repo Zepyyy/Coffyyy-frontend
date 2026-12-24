@@ -6,6 +6,28 @@
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <meta name="theme-color" content="#151413" />
         <title>coffyyy</title>
+        <script>
+            // A dropped entry download happens before React can handle errors.
+            // Failed module URLs stay failed in the browser's module map.
+            window.addEventListener("error", ({ target }) => {
+                if (!(target instanceof Element) ||
+                    !target.matches('script[type="module"][src], link[rel="stylesheet"]')) return;
+                const attr = target.tagName === "SCRIPT" ? "src" : "href";
+                const url = new URL(target[attr]);
+                if (url.origin !== location.origin || !url.pathname.startsWith("/assets/index-")) return;
+                const attempt = Number(url.searchParams.get("retry")) + 1;
+                if (![1, 2].includes(attempt)) return;
+                url.searchParams.set("retry", attempt);
+                setTimeout(() => {
+                    const retry = document.createElement(target.localName);
+                    for (const { name, value } of target.attributes) {
+                        if (name !== attr) retry.setAttribute(name, value);
+                    }
+                    retry[attr] = url.href;
+                    target.replaceWith(retry);
+                }, attempt * 400);
+            }, true);
+        </script>
         <style>
             @keyframes reveal-recovery { to { visibility: visible } }
             #opening { visibility: hidden; animation: reveal-recovery 0s 1.5s forwards }

@@ -19,7 +19,15 @@ export default function Panorama({
 	const moving = animated ?? !reduced;
 	return (
 		<div aria-hidden="true" className={`panorama panorama--${scene}`}>
-			<img src={prints[scene]} alt="" fetchPriority="high" />
+			<img
+				src={prints[scene]}
+				alt=""
+				fetchPriority="high"
+				onError={({ currentTarget: image }) => {
+					if (!image.src.includes("?retry"))
+						image.src = `${prints[scene]}?retry`;
+				}}
+			/>
 			{moving && (
 				<div className="weather" key={scene}>
 					{Array.from({ length: scene === "rain" ? 64 : 25 }, (_, i) => (

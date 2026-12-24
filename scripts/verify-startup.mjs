@@ -4,6 +4,45 @@ import { chromium } from "playwright";
 const browser = await chromium.launch();
 const base = process.env.BASE_URL ?? "http://127.0.0.1:5183";
 try {
+	// Vite emits the entry module and stylesheet as separate tags in production.
+	const probe = await browser.newPage();
+	const html = await (await probe.request.get(base)).text();
+	await probe.close();
+	if (html.includes('src="/assets/index-')) {
+		const page = await browser.newPage();
+		const attempts = new Map();
+		await page.route(
+			(url) =>
+				/^\/assets\/(index-.*\.(js|css)|canopy-.*\.webp)$/.test(url.pathname),
+			(route) => {
+				const path = new URL(route.request().url()).pathname;
+				const count = (attempts.get(path) ?? 0) + 1;
+				attempts.set(path, count);
+				return count === 1 ? route.abort("connectionreset") : route.continue();
+			},
+		);
+		await page.goto(base);
+		await page.waitForFunction(
+			() => {
+				const scene = document.querySelector(".panorama--canopy");
+				return (
+					scene?.querySelector("img")?.naturalWidth > 0 &&
+					getComputedStyle(scene).position === "absolute"
+				);
+			},
+			undefined,
+			{ timeout: 5000 },
+		);
+		assert.deepEqual([...attempts.values()], [2, 2, 2]);
+		assert.equal(
+			await page.evaluate(
+				() => performance.getEntriesByType("navigation")[0].type,
+			),
+			"navigate",
+		);
+		await page.close();
+		console.log("Recovered interrupted startup downloads without reloading");
+	}
 	for (const width of [320, 390, 768, 1440]) {
 		const page = await browser.newPage({
 			viewport: { width, height: 800 },
