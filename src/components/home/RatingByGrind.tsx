@@ -35,9 +35,11 @@ export default function RatingByGrind({ points }: { points: Point[] }) {
 
 	if (columns.length === 0) {
 		return (
-			<p className="font-sans text-sm text-ink-soft">
-				Rate a few brews to see which grind tastes best.
-			</p>
+			<div ref={box} className="w-full">
+				<p className="font-sans text-sm text-ink-soft">
+					Rate a few brews to see which grind tastes best.
+				</p>
+			</div>
 		);
 	}
 
@@ -45,10 +47,11 @@ export default function RatingByGrind({ points }: { points: Point[] }) {
 	const top = 22;
 	const bottom = height - 26;
 	const left = 18;
-	const right = Math.max(width, 200) - 6;
+	const right = Math.max(left, width - 10);
 	const y = (rating: number) => bottom - (rating / 5) * (bottom - top);
 	const step = (right - left) / columns.length;
 	const x = (i: number) => left + step * (i + 0.5);
+	const stride = Math.ceil(32 / step);
 	const best = Math.max(...columns.map((c) => c.average));
 	const summary = columns
 		.map((c) => `grind ${c.grind}: ${c.average.toFixed(1)} of 5`)
@@ -109,28 +112,32 @@ export default function RatingByGrind({ points }: { points: Point[] }) {
 								r={4.2}
 								className="fill-crema-deep dark:fill-crema"
 							/>
-							<text
-								x={x(i)}
-								y={y(column.average) - 9}
-								textAnchor="middle"
-								fontSize={10}
-								className={
-									column.average === best
-										? "fill-foreground font-data font-semibold"
-										: "fill-ink-soft font-data"
-								}
-							>
-								{column.average.toFixed(1)}
-							</text>
-							<text
-								x={x(i)}
-								y={height - 8}
-								textAnchor="middle"
-								fontSize={11}
-								className="fill-ink-soft font-data"
-							>
-								{column.grind}
-							</text>
+							{i % stride === 0 && (
+								<>
+									<text
+										x={x(i)}
+										y={y(column.average) - 9}
+										textAnchor="middle"
+										fontSize={10}
+										className={
+											column.average === best
+												? "fill-foreground font-data font-semibold"
+												: "fill-ink-soft font-data"
+										}
+									>
+										{column.average.toFixed(1)}
+									</text>
+									<text
+										x={x(i)}
+										y={height - 8}
+										textAnchor="middle"
+										fontSize={11}
+										className="fill-ink-soft font-data"
+									>
+										{column.grind}
+									</text>
+								</>
+							)}
 						</g>
 					))}
 				</svg>

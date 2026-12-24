@@ -94,7 +94,7 @@ export default function BestBrewPanel({
 							<span />
 						)}
 						<Link
-							to={`/log/brew?bean=${bean.id}`}
+							to={`/log/brew?bean=${bean.id}&method=${insights.method}`}
 							className="font-data text-[10px] uppercase tracking-[0.14em] text-ink-faint transition-colors hover:text-foreground"
 						>
 							<span className="word-link">Brew this →</span>

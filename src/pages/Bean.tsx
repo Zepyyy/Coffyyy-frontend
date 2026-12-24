@@ -114,7 +114,9 @@ export default function Bean() {
 					<div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-t border-line/70 pt-4">
 						<BeanVerdictPicker beanId={bean.id} status={bean.status} />
 						<Button asChild variant="ink" className="shrink-0">
-							<Link to={`/log/brew?bean=${beanId}`}>
+							<Link
+								to={`/log/brew?bean=${beanId}${method ? `&method=${method}` : ""}`}
+							>
 								Log a brew with this bean
 							</Link>
 						</Button>
@@ -162,7 +164,11 @@ export default function Bean() {
 							Log your first brew with this bean.
 						</p>
 						<Button asChild variant="ink" className="mt-2">
-							<Link to={`/log/brew?bean=${beanId}`}>Log a brew</Link>
+							<Link
+								to={`/log/brew?bean=${beanId}${method ? `&method=${method}` : ""}`}
+							>
+								Log a brew
+							</Link>
 						</Button>
 					</div>
 				)}
