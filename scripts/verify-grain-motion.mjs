@@ -176,6 +176,27 @@ if (
 		const errors = [];
 		page.on("pageerror", (error) => errors.push(error.message));
 		await page.goto(`${base}/home`);
+		await page.locator(".panorama--canopy img").waitFor();
+		assert.equal(await page.locator(".weather").count(), 0);
+		await page.getByRole("button", { name: "Settings" }).click();
+		await page.getByRole("radio", { name: "Kyoto rain" }).click();
+		await page.locator(".panorama--rain img").waitFor();
+		await page.getByRole("switch", { name: /Motion/ }).click();
+		await page.locator(".weather i").first().waitFor({ state: "attached" });
+		await page.reload();
+		await page
+			.locator(".panorama--rain .weather")
+			.waitFor({ state: "attached" });
+		assert.ok(
+			await page
+				.locator(".weather i")
+				.first()
+				.evaluate((el) => el.getAnimations().length),
+		);
+		await page.getByRole("button", { name: "Settings" }).click();
+		await page.getByRole("switch", { name: /Motion/ }).click();
+		await page.getByRole("radio", { name: "Coffee branch" }).click();
+		await page.keyboard.press("Escape");
 		await page.waitForFunction(() => window.__grain);
 		await page.evaluate(() => document.fonts.ready);
 		await page.waitForTimeout(1000);

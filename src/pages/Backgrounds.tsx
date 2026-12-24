@@ -1,9 +1,11 @@
 import { Link, useNavigate, useSearchParams } from "react-router";
+import Panorama from "@/components/grain/Panorama";
 import GrainField from "@/components/grain/GrainField";
 import { pageMotion } from "@/components/grain/motion";
 import { SCENES } from "@/components/grain/scenes";
 import {
 	BACKGROUNDS,
+	isPanorama,
 	LIVING_COFFEE_BACKGROUND,
 } from "@/components/grain/creatures";
 import LivingCoffeeBranch from "@/components/grain/LivingCoffeeBranch";
@@ -83,7 +85,12 @@ export default function Backgrounds() {
 				className="background-studies__stage"
 				aria-label={`${selected.name} background preview`}
 			>
-				{selected.id === LIVING_COFFEE_BACKGROUND ? (
+				{isPanorama(selected.id) ? (
+					<Panorama
+						scene={selected.id}
+						animated={requestedMotion ?? undefined}
+					/>
+				) : selected.id === LIVING_COFFEE_BACKGROUND ? (
 					<LivingCoffeeBranch
 						print={printFor(prefs, selected.id)}
 						animated={requestedMotion ?? undefined}

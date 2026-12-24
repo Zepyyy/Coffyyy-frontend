@@ -12,6 +12,12 @@ try {
 	await page.getByRole("button", { name: "Reset with demo data" }).click();
 	await page.getByRole("button", { name: "Confirm", exact: true }).click();
 	await page.waitForTimeout(500);
+	await page.goto(base + "/home");
+	await page.locator(".journal-cover img").evaluate((img) => img.decode());
+	// The canvas geometry and continuity checks exercise the original Coffee branch.
+	await page.evaluate(() =>
+		localStorage.setItem("coffyyy:grain", JSON.stringify({ scene: "cherry" })),
+	);
 	for (const [width, height] of [
 		[1024, 768],
 		[1280, 720],

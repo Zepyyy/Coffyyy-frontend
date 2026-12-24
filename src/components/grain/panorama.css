@@ -1,0 +1,164 @@
+.panorama {
+	position: absolute;
+	inset: 0;
+	pointer-events: none;
+	overflow: hidden;
+	background: #071f27;
+}
+
+.panorama img {
+	width: 100%;
+	height: 100%;
+	object-fit: cover;
+	object-position: 76% 48%;
+}
+
+.panorama--rain img {
+	object-position: 78% 53%;
+}
+
+.weather i {
+	position: absolute;
+	opacity: 0;
+	width: 3px;
+	height: 3px;
+	border-radius: 50%;
+	background: #ffeda3;
+	box-shadow: 0 0 5px 2px #ffc55c80, 0 0 14px 5px #ffae3244;
+	animation: firefly ease-in-out infinite;
+}
+
+/* The weather layer only mounts when playback is enabled. Explicit Play
+   also works under the global reduced-motion stylesheet. */
+.panorama .weather i {
+	animation-duration: var(--drift) !important;
+	animation-iteration-count: infinite !important;
+}
+
+@keyframes firefly {
+	0% { transform: translate(-15px, 42px) }
+	30% { opacity: .8 }
+	50% { transform: translate(10px, 5px); opacity: .2 }
+	65% { opacity: .65 }
+	100% { transform: translate(-6px, -52px) }
+}
+
+.panorama--rain .weather {
+	position: absolute;
+	inset: 0 0 32% 32%;
+	overflow: hidden;
+}
+
+.panorama--rain i {
+	width: 1px;
+	height: 19px;
+	background: linear-gradient(transparent, #d6ecff);
+	box-shadow: none;
+	animation: rainfall linear infinite;
+}
+
+@keyframes rainfall {
+	from { transform: translate(7px,-95px) rotate(4deg) }
+	35% { opacity: .58 }
+	to { transform: translate(-10px,140px) rotate(4deg) }
+}
+
+.journal-margins {
+	position: absolute;
+	inset: 0 0 auto;
+	height: min(100%, 48rem);
+	mask-image: linear-gradient(black, transparent);
+	opacity: .48;
+}
+
+.journal-margins::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	--edge: max((100% - 61rem) / 2, 18.75vw - 5rem, 2.5rem);
+	background: linear-gradient(to right, transparent, var(--paper) var(--edge),
+		var(--paper) calc(100% - var(--edge)), transparent);
+}
+
+.journal-cover {
+	position: relative;
+	isolation: isolate;
+	margin: -1.5rem calc(-1 * max(1rem,env(safe-area-inset-right))) 2rem calc(-1 * max(1rem,env(safe-area-inset-left)));
+	padding: 0 max(1rem,env(safe-area-inset-right)) 0 max(1rem,env(safe-area-inset-left));
+	color: #fffaf0;
+}
+
+.journal-cover .panorama { z-index: -1 }
+.journal-cover .panorama::after {
+	content: "";
+	position: absolute;
+	inset: 0;
+	background: linear-gradient(90deg, #041116a6 0%, #04111688 32%, transparent 64%);
+}
+
+.cover-copy {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	justify-content: center;
+	min-height: clamp(18rem, 25vw, 29rem);
+	padding-block: 2rem;
+	text-shadow: 0 1px 10px #0006;
+}
+
+.cover-copy h1 {
+	font: italic 400 clamp(2.35rem,4.4vw,4.75rem)/1.07 var(--font-display);
+	letter-spacing: -.045em;
+	margin-block: .4rem;
+}
+
+.cover-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: .5rem 1.4rem;
+	margin-top: 1.7rem;
+	text-shadow: none;
+}
+
+.cover-actions a {
+	display: inline-flex;
+	min-height: 3rem;
+	align-items: center;
+	gap: .65rem;
+	font-size: .95rem;
+	font-weight: 550;
+}
+.cover-actions a:first-child {
+	background: #fffaf0;
+	color: #132825;
+	padding-inline: 1.1rem;
+}
+.cover-actions a:first-child:hover { background: #ffe0af }
+.cover-actions a + a { border-bottom: 1px solid #fff9 }
+.cover-actions a + a:hover { border-color: white }
+.cover-actions a:focus-visible { outline: 2px solid white; outline-offset: 4px }
+
+@media (max-width: 639px) {
+	.journal-margins { display: none }
+	.journal-cover { margin-bottom: 1.5rem }
+	.cover-copy {
+		justify-content: flex-end;
+		padding-block: 8.5rem 1.25rem;
+		min-height: clamp(20rem, 83vw, 24rem);
+	}
+	.cover-copy h1 { font-size: clamp(2.1rem,9.7vw,3rem) }
+	.cover-actions { margin-top: 1.1rem; gap: .85rem }
+	.cover-actions a { font-size: .875rem; gap: .4rem }
+	.cover-actions a:first-child { padding-inline: .8rem }
+	.journal-cover .panorama::after {
+		background: linear-gradient(0deg,#031014f5, #031014ae 44%, transparent 72%);
+	}
+	.journal-cover .panorama img { height: 83%; object-position: 83% center }
+	.journal-cover .panorama--rain img { height: 67%; object-position: 87% center }
+	.journal-cover .panorama--rain { background: #1d1310 }
+	.journal-cover .panorama--rain .weather { inset: 0 0 56% }
+	.journal-cover .panorama--rain::after {
+		background: linear-gradient(0deg,#160f0c 33%,#160f0c99 46%, transparent 68%);
+	}
+}

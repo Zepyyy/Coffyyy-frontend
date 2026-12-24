@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import {
 	BACKGROUNDS,
+	isPanorama,
 	LIVING_COFFEE_BACKGROUND,
 } from "@/components/grain/creatures";
 import { pageMotion } from "@/components/grain/motion";
@@ -22,7 +23,7 @@ const TOOLS = [
 ];
 
 const row =
-	"flex w-full items-center justify-between px-3 py-2.5 text-left font-data text-xs text-ink-soft transition-colors hover:bg-paper-sunken hover:text-foreground sm:py-2";
+	"flex w-full items-center justify-between min-h-11 sm:min-h-0 px-3 py-2.5 text-left font-data text-xs text-ink-soft transition-colors hover:bg-paper-sunken hover:text-foreground sm:py-2";
 
 /** Settings: the Home background, then the workshop pages. */
 export default function ToolsMenu() {
@@ -92,7 +93,7 @@ export default function ToolsMenu() {
 					sideOffset={12}
 					collisionPadding={16}
 					aria-label="Settings"
-					className="z-50 max-h-[calc(100svh-6rem)] w-52 overflow-y-auto border border-line bg-paper-raised p-1.5 shadow-lift outline-none motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in-0 motion-safe:data-[state=open]:slide-in-from-top-1"
+					className="z-50 max-h-[calc(100svh-6rem)] w-56 overflow-y-auto border border-line bg-paper-raised p-1.5 shadow-lift outline-none motion-safe:data-[state=open]:animate-in motion-safe:data-[state=open]:fade-in-0 motion-safe:data-[state=open]:slide-in-from-top-1"
 				>
 					<p className="px-3 pb-1 pt-2 font-data text-[10px] uppercase tracking-[0.16em] text-ink-faint">
 						Background
@@ -127,15 +128,17 @@ export default function ToolsMenu() {
 						Motion
 						<span>{motion ? "on" : "off"}</span>
 					</button>
-					<button
-						type="button"
-						onClick={() => setPrint(shown, otherPrint)}
-						aria-label={`Grain: ${print}. Switch to ${otherPrint}.`}
-						className={row}
-					>
-						Grain
-						<span>{print}</span>
-					</button>
+					{!isPanorama(shown) && (
+						<button
+							type="button"
+							onClick={() => setPrint(shown, otherPrint)}
+							aria-label={`Grain: ${print}. Switch to ${otherPrint}.`}
+							className={row}
+						>
+							Grain
+							<span>{print}</span>
+						</button>
+					)}
 					<nav className="mt-1 flex flex-col border-t border-line pt-1">
 						{TOOLS.map(({ to, label }) => (
 							<Link

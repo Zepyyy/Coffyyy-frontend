@@ -1,7 +1,13 @@
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { LIVING_COFFEE_BACKGROUND } from "@/components/grain/creatures";
+import Panorama from "@/components/grain/Panorama";
+import MethodEngraving from "@/components/method/MethodEngraving";
+import { useRecipes } from "@/hooks/api/useRecipes";
+import {
+	isPanorama,
+	LIVING_COFFEE_BACKGROUND,
+} from "@/components/grain/creatures";
 import LivingCoffeeBranch from "@/components/grain/LivingCoffeeBranch";
 import { useActiveBackground } from "@/components/grain/useActiveBackground";
 import { printFor } from "@/components/grain/useGrainPrefs";
@@ -184,96 +190,171 @@ export default function Home() {
 		setDismissedBrewIds((ids) => (ids.includes(id) ? ids : [...ids, id]));
 	}
 
+	const recipes = useRecipes();
+	const lastUse = recentBrews.find(
+		(b) => b.recipeId && (!beanParam || b.beanId === beanParam),
+	);
+	const lastRecipe = recipes.find(
+		(r) =>
+			r.id === lastUse?.recipeId &&
+			(!beanParam || !r.beanId || r.beanId === beanParam),
+	);
+	const beanQuery = beanParam ? `&bean=${beanParam}` : "";
+	const recipeBean = beanParam ?? lastUse?.beanId;
+	const pourLink = `/log/brew?method=pour-over${beanQuery}`;
 	const now = new Date();
 	const background = useActiveBackground();
 	const showCoffeeBranch = background.id === LIVING_COFFEE_BACKGROUND;
 
 	return (
-		<JournalPage className="space-y-8 sm:space-y-10">
-			{/* The journal opens by talking to you */}
-			<section
-				className="rise flex flex-col gap-5 pt-2 sm:pt-0 xl:flex-row xl:items-end xl:justify-between sm:gap-8"
-				data-coffee-branch-hero={showCoffeeBranch || undefined}
-			>
-				<div className="min-w-0">
-					<p className="eyebrow" data-grain-quiet>
-						{now.toLocaleDateString(undefined, {
-							weekday: "long",
-							month: "long",
-							day: "numeric",
-						})}
-					</p>
-					<h1
-						data-grain-quiet
-						className="mt-1 text-balance font-display text-[clamp(2.5rem,11.5vw,3.25rem)] italic leading-[1.02] tracking-tight text-foreground sm:text-5xl lg:text-6xl"
+		<>
+			{isPanorama(background.id) && (
+				<section className="journal-cover">
+					<Panorama scene={background.id} animated={background.animated} />
+					<div className="journal-page cover-copy">
+						<p className="text-sm">
+							{now.toLocaleDateString(undefined, {
+								weekday: "long",
+								month: "long",
+								day: "numeric",
+							})}
+						</p>
+						<h1>{greetingForHour(now.getHours())}</h1>
+						<p className="text-sm">{dailyLine(recentBrews, allBeans.length)}</p>
+						<div className="cover-actions">
+							<Link to={pourLink}>
+								<MethodEngraving method="pour-over" className="size-6" />
+								Pour-over guide
+							</Link>
+							<Link
+								className="censer-key !text-inherit"
+								to={beanParam ? `/log/brew?bean=${beanParam}` : "/log/brew"}
+							>
+								Log a brew <ArrowRight className="size-4" />
+							</Link>
+						</div>
+					</div>
+				</section>
+			)}
+			<JournalPage className="space-y-8 sm:space-y-10">
+				{/* The journal opens by talking to you */}
+				{!isPanorama(background.id) && (
+					<section
+						className="rise flex flex-col gap-5 pt-2 sm:pt-0 xl:flex-row xl:items-end xl:justify-between sm:gap-8"
+						data-coffee-branch-hero={showCoffeeBranch || undefined}
 					>
-						{greetingForHour(now.getHours())}
-					</h1>
-					<p className="mt-3 font-sans text-sm text-ink-soft" data-grain-quiet>
-						{dailyLine(recentBrews, allBeans.length)}
-					</p>
-				</div>
-				{/* The censer, softened: the page's own paper, the house accent as
+						<div className="min-w-0">
+							<p className="eyebrow" data-grain-quiet>
+								{now.toLocaleDateString(undefined, {
+									weekday: "long",
+									month: "long",
+									day: "numeric",
+								})}
+							</p>
+							<h1
+								data-grain-quiet
+								className="mt-1 text-balance font-display text-[clamp(2.5rem,11.5vw,3.25rem)] italic leading-[1.02] tracking-tight text-foreground sm:text-5xl lg:text-6xl"
+							>
+								{greetingForHour(now.getHours())}
+							</h1>
+							<p
+								className="mt-3 font-sans text-sm text-ink-soft"
+								data-grain-quiet
+							>
+								{dailyLine(recentBrews, allBeans.length)}
+							</p>
+						</div>
+						{/* The censer, softened: the page's own paper, the house accent as
 				    the one warm light, with the original cup's own steam. */}
-				<Link
-					to={beanParam ? `/log/brew?bean=${beanParam}` : "/log/brew"}
-					className="censer-key key-line grain-glass group relative flex w-full shrink-0 items-center gap-4 overflow-hidden border border-line-strong px-5 py-4 active:translate-y-px xl:w-[22rem] sm:px-7"
-				>
-					<span aria-hidden className="censer-halo" />
-					<SteamCup className="relative z-10 size-12 shrink-0 text-crema" />
-					<span className="relative z-10 font-display text-[1.75rem] italic leading-none tracking-tight">
-						Log a brew
-					</span>
-					<ArrowRight className="relative z-10 ml-auto size-5 text-ink-faint transition-all duration-300 ease-soft group-hover:translate-x-1 group-hover:text-ink" />
-				</Link>
-				{showCoffeeBranch && (
-					<LivingCoffeeBranch
-						print={printFor(background.prefs, background.id)}
-						animated={background.animated}
-					/>
+						<Link
+							to={beanParam ? `/log/brew?bean=${beanParam}` : "/log/brew"}
+							className="censer-key key-line grain-glass group relative flex w-full shrink-0 items-center gap-4 overflow-hidden border border-line-strong px-5 py-4 active:translate-y-px xl:w-[22rem] sm:px-7"
+						>
+							<span aria-hidden className="censer-halo" />
+							<SteamCup className="relative z-10 size-12 shrink-0 text-crema" />
+							<span className="relative z-10 font-display text-[1.75rem] italic leading-none tracking-tight">
+								Log a brew
+							</span>
+							<ArrowRight className="relative z-10 ml-auto size-5 text-ink-faint transition-all duration-300 ease-soft group-hover:translate-x-1 group-hover:text-ink" />
+						</Link>
+						{showCoffeeBranch && (
+							<LivingCoffeeBranch
+								print={printFor(background.prefs, background.id)}
+								animated={background.animated}
+							/>
+						)}
+					</section>
 				)}
-			</section>
+				{(!isPanorama(background.id) || lastRecipe) && (
+					<div
+						className="-mt-3 flex flex-wrap items-center justify-between gap-x-6 border-b border-line pb-2 text-sm"
+						data-grain-quiet
+					>
+						{!isPanorama(background.id) && (
+							<Link
+								className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4"
+								to={pourLink}
+							>
+								Pour-over guide <ArrowRight className="size-4" />
+							</Link>
+						)}
+						{lastRecipe && (
+							<Link
+								className="inline-flex min-h-11 min-w-0 items-center gap-2 [overflow-wrap:anywhere] hover:underline underline-offset-4"
+								to={`/log/brew?recipe=${lastRecipe.id}${recipeBean ? `&bean=${recipeBean}` : ""}`}
+							>
+								<MethodEngraving
+									method={lastRecipe.method}
+									className="size-6 shrink-0 text-ink-soft"
+								/>{" "}
+								Brew {lastRecipe.name} again{" "}
+								<ArrowRight className="size-4 shrink-0" />
+							</Link>
+						)}
+					</div>
+				)}
 
-			{/* Taste feedback for the latest brew that still needs notes */}
-			{pendingRating && (
-				<div
-					className="rise"
-					style={{ "--rise-delay": "120ms" } as React.CSSProperties}
-				>
-					<PendingTasting
-						key={pendingRating.id}
-						brew={pendingRating}
-						bean={
-							pendingRating.beanId != null
-								? (beanMap.get(pendingRating.beanId) ?? null)
-								: null
-						}
-						onSaved={() => dismissFeedback(pendingRating.id)}
-						onDismiss={() => dismissFeedback(pendingRating.id)}
-					/>
-				</div>
-			)}
+				{/* Taste feedback for the latest brew that still needs notes */}
+				{pendingRating && (
+					<div
+						className="rise"
+						style={{ "--rise-delay": "120ms" } as React.CSSProperties}
+					>
+						<PendingTasting
+							key={pendingRating.id}
+							brew={pendingRating}
+							bean={
+								pendingRating.beanId != null
+									? (beanMap.get(pendingRating.beanId) ?? null)
+									: null
+							}
+							onSaved={() => dismissFeedback(pendingRating.id)}
+							onDismiss={() => dismissFeedback(pendingRating.id)}
+						/>
+					</div>
+				)}
 
-			{/* Bean selection + panel */}
-			{allBeans.length > 0 && <BeanSection allBeans={allBeans} />}
+				{/* Bean selection + panel */}
+				{allBeans.length > 0 && <BeanSection allBeans={allBeans} />}
 
-			{/* Empty state */}
-			{isEmpty && (
-				<div
-					className="rise rounded-xl border border-dashed border-line-strong bg-paper-raised/60 p-12 text-center space-y-3"
-					style={{ "--rise-delay": "160ms" } as React.CSSProperties}
-				>
-					<p className="font-display text-2xl italic text-foreground/70">
-						No beans yet
-					</p>
-					<p className="font-sans text-sm text-ink-soft">
-						Add your first bean — the story starts there.
-					</p>
-					<Button asChild variant="ink" className="mt-2">
-						<Link to="/log/bean">Add a bean</Link>
-					</Button>
-				</div>
-			)}
-		</JournalPage>
+				{/* Empty state */}
+				{isEmpty && (
+					<div
+						className="rise rounded-xl border border-dashed border-line-strong bg-paper-raised/60 p-12 text-center space-y-3"
+						style={{ "--rise-delay": "160ms" } as React.CSSProperties}
+					>
+						<p className="font-display text-2xl italic text-foreground/70">
+							No beans yet
+						</p>
+						<p className="font-sans text-sm text-ink-soft">
+							Add your first bean — the story starts there.
+						</p>
+						<Button asChild variant="ink" className="mt-2">
+							<Link to="/log/bean">Add a bean</Link>
+						</Button>
+					</div>
+				)}
+			</JournalPage>
+		</>
 	);
 }

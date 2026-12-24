@@ -1,20 +1,15 @@
 import { useSearchParams } from "react-router";
-import { DEFAULT_BACKGROUND } from "./creatures";
+import { BACKGROUNDS } from "./creatures";
 import { pageMotion } from "./motion";
-import { SCENES } from "./scenes";
 import { useGrainPrefs } from "./useGrainPrefs";
 
 export function useActiveBackground() {
 	const [params] = useSearchParams();
 	const prefs = useGrainPrefs();
 	const trial = params.get("grain");
-	const preview = trial !== null && Object.hasOwn(SCENES, trial);
-	const saved = Object.hasOwn(SCENES, prefs.scene)
-		? prefs.scene
-		: DEFAULT_BACKGROUND;
-
+	const preview = trial !== null && BACKGROUNDS.some(({ id }) => id === trial);
 	return {
-		id: preview ? trial : saved,
+		id: preview ? trial : prefs.scene,
 		prefs,
 		animated:
 			pageMotion(

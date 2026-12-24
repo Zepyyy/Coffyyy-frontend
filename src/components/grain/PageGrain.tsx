@@ -1,5 +1,6 @@
 import { useLocation } from "react-router";
-import { DEFAULT_BACKGROUND, LIVING_COFFEE_BACKGROUND } from "./creatures";
+import { isPanorama, LIVING_COFFEE_BACKGROUND } from "./creatures";
+import Panorama from "./Panorama";
 import GrainField from "./GrainField";
 import { SCENES } from "./scenes";
 import { useActiveBackground } from "./useActiveBackground";
@@ -10,10 +11,19 @@ export default function PageGrain() {
 	const { pathname } = useLocation();
 	const { id, prefs, animated } = useActiveBackground();
 	const isLivingCoffee = id === LIVING_COFFEE_BACKGROUND;
-	if (isLivingCoffee && (pathname === "/home" || pathname === "/home/"))
+	if (
+		(isLivingCoffee || isPanorama(id)) &&
+		(pathname === "/home" || pathname === "/home/")
+	)
 		return null;
 
-	const scene = isLivingCoffee ? DEFAULT_BACKGROUND : id;
+	if (isPanorama(id))
+		return (
+			<div className="journal-margins">
+				<Panorama scene={id} animated={animated} />
+			</div>
+		);
+	const scene = isLivingCoffee ? "cherry" : id;
 	return (
 		<GrainField
 			scene={SCENES[scene]}

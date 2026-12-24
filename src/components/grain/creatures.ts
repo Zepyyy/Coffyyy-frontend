@@ -11,7 +11,14 @@ export type Background = {
 
 export const LIVING_COFFEE_BACKGROUND = "living-coffee";
 
+export type PanoramaId = "canopy" | "rain";
+export function isPanorama(id: string): id is PanoramaId {
+	return id === "canopy" || id === "rain";
+}
+
 export const BACKGROUNDS: readonly Background[] = [
+	{ id: "canopy", name: "Cloud forest" },
+	{ id: "rain", name: "Kyoto rain" },
 	{ id: "cherry", name: "Coffee branch" },
 	{ id: LIVING_COFFEE_BACKGROUND, name: "Living Coffee" },
 	{ id: "bloom", name: "Bloom" },
@@ -21,4 +28,4 @@ export const BACKGROUNDS: readonly Background[] = [
 ];
 
 /** First visit, and any saved pick that no longer exists. */
-export const DEFAULT_BACKGROUND = "cherry";
+export const DEFAULT_BACKGROUND = "canopy";
