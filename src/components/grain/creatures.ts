@@ -9,8 +9,11 @@ export type Background = {
 	print?: "fine" | "coarse";
 };
 
+export const LIVING_COFFEE_BACKGROUND = "living-coffee";
+
 export const BACKGROUNDS: readonly Background[] = [
 	{ id: "cherry", name: "Coffee branch" },
+	{ id: LIVING_COFFEE_BACKGROUND, name: "Living Coffee" },
 	{ id: "bloom", name: "Bloom" },
 	{ id: "dandelion", name: "Dandelion" },
 	{ id: "moonflower", name: "Passionflower" },

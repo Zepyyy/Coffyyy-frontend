@@ -2,7 +2,10 @@ import { Check, Settings2 } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
-import { BACKGROUNDS } from "@/components/grain/creatures";
+import {
+	BACKGROUNDS,
+	LIVING_COFFEE_BACKGROUND,
+} from "@/components/grain/creatures";
 import { pageMotion } from "@/components/grain/motion";
 import {
 	printFor,
@@ -38,11 +41,17 @@ export default function ToolsMenu() {
 	// A lingering ?grain= from the lab would otherwise outrank this choice.
 	function pick(scene: string) {
 		setGrainPrefs({ scene });
-		if (params.has("grain") || params.has("motion")) {
+		if (
+			params.has("grain") ||
+			params.has("motion") ||
+			params.get("variant") === LIVING_COFFEE_BACKGROUND
+		) {
 			setParams(
 				(current) => {
 					const next = new URLSearchParams(current);
 					next.delete("grain");
+					if (next.get("variant") === LIVING_COFFEE_BACKGROUND)
+						next.delete("variant");
 					next.delete("motion");
 					return next;
 				},

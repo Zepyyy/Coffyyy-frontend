@@ -1,6 +1,10 @@
 import { ArrowRight } from "lucide-react";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { LIVING_COFFEE_BACKGROUND } from "@/components/grain/creatures";
+import LivingCoffeeBranch from "@/components/grain/LivingCoffeeBranch";
+import { useActiveBackground } from "@/components/grain/useActiveBackground";
+import { printFor } from "@/components/grain/useGrainPrefs";
 import JournalPage from "@/components/layout/JournalPage";
 import BeanSelectorCard from "@/components/home/BeanSelectorCard";
 import BestBrewPanel from "@/components/home/BestBrewPanel";
@@ -181,11 +185,16 @@ export default function Home() {
 	}
 
 	const now = new Date();
+	const background = useActiveBackground();
+	const showCoffeeBranch = background.id === LIVING_COFFEE_BACKGROUND;
 
 	return (
 		<JournalPage className="space-y-8 sm:space-y-10">
 			{/* The journal opens by talking to you */}
-			<section className="rise flex flex-col gap-5 pt-2 sm:pt-0 xl:flex-row xl:items-end xl:justify-between sm:gap-8">
+			<section
+				className="rise flex flex-col gap-5 pt-2 sm:pt-0 xl:flex-row xl:items-end xl:justify-between sm:gap-8"
+				data-coffee-branch-hero={showCoffeeBranch || undefined}
+			>
 				<div className="min-w-0">
 					<p className="eyebrow" data-grain-quiet>
 						{now.toLocaleDateString(undefined, {
@@ -217,6 +226,12 @@ export default function Home() {
 					</span>
 					<ArrowRight className="relative z-10 ml-auto size-5 text-ink-faint transition-all duration-300 ease-soft group-hover:translate-x-1 group-hover:text-ink" />
 				</Link>
+				{showCoffeeBranch && (
+					<LivingCoffeeBranch
+						print={printFor(background.prefs, background.id)}
+						animated={background.animated}
+					/>
+				)}
 			</section>
 
 			{/* Taste feedback for the latest brew that still needs notes */}
