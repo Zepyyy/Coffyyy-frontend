@@ -47,6 +47,18 @@ branch is the same craft at page scale.
 - Candidates, one at a time and only when asked: empty states, a "Love it"
   verdict, the best brew of a set.
 
+## The espresso shot, in the order it happens
+
+Ask for a number only once it exists. Before: one instruction, grind, dose.
+During: a clock and a Stop button. After: the weight in the cup, the time and
+what the pour looked like. Then the taste.
+
+- Never carry an old shot's time, yield or flow into a new one. Blank is honest.
+- One voice for "what next": `lib/espresso.ts`. Home, the plan, the saved shot
+  and the bean page all show its sentence.
+- Answers are words a beginner can match to the cup, never a bare scale.
+- Phones brew; larger screens are where broader stats will go.
+
 ## Library counter (approved 2026-11-29)
 
 Bags and brewers stand on the journal paper on one hairline counter line,
@@ -63,8 +75,8 @@ counter is always reserved. The bean page shows the same bag on the same line.
 - Method: its ink (engravings, stamps, the ratio).
 - Taste and rating: crema (stars, the taste compass, rating by grind).
 
-Settings read as one aligned table, columns named once (Last / Aim for on
-Home; Last / Average / Best on the bean page). Taste is always the compass,
+Settings read as one aligned table, columns named once (Last / Best for
+espresso and Last / Aim for otherwise on Home; Last / Average / Best on the bean page). Taste is always the compass,
 from the ledger's tiny mark to the stats and the feedback card. Pages open
 with `PageTitle`: the page name in italic Fraunces, no tagline.
 

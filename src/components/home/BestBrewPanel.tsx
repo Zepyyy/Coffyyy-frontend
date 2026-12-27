@@ -1,5 +1,6 @@
 import { CheckCircle } from "lucide-react";
 import { Link } from "react-router";
+import { Button } from "@/components/ui/button";
 import { methodConfig } from "@/lib/brewMethods";
 import type { Beans } from "@/types/BeanTypes";
 import type { BeanBrewInsights, BrewMethod } from "@/types/BrewTypes";
@@ -7,6 +8,7 @@ import BeanHeader from "./BeanHeader";
 import BrewSettingsTable from "./BrewSettingsTable";
 import MethodSwitch from "./MethodSwitch";
 import RatingByGrind from "./RatingByGrind";
+import ShotAdviceNote from "./ShotAdviceNote";
 import { rowFromBrew, rowFromSummary, type SettingsRow } from "./settingsRows";
 import TasteStrengthChart from "./TasteStrengthChart";
 
@@ -41,6 +43,8 @@ export default function BestBrewPanel({
 }) {
 	const config = methodConfig(insights.method);
 	const lastBrew = insights._lastBrew;
+	const espresso = insights.method === "espresso";
+	const brewLink = `/log/brew?bean=${bean.id}&method=${insights.method}`;
 	const showSwitch = onMethodChange && insights.methods.length > 1;
 	const rows: SettingsRow[] = [];
 	if ((withLastBrew || detailed) && lastBrew)
@@ -51,7 +55,8 @@ export default function BestBrewPanel({
 	} else if (withLastBrew) {
 		rows.push(
 			rowFromSummary(
-				insights.best ? "Aim for" : "Average",
+				// Espresso's advice already says what to aim for.
+				insights.best ? (espresso ? "Best" : "Aim for") : "Average",
 				insights.target,
 				true,
 			),
@@ -77,6 +82,17 @@ export default function BestBrewPanel({
 				</div>
 			)}
 
+			{espresso && (
+				<div className="flex flex-col gap-4 border-b border-line/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+					<ShotAdviceNote beanId={bean.id} />
+					{!detailed && (
+						<Button asChild variant="ink" className="h-12 shrink-0">
+							<Link to={brewLink}>Pull a shot</Link>
+						</Button>
+					)}
+				</div>
+			)}
+
 			{rows.length > 0 && (
 				<div className="border-b border-line/70 px-5 py-4">
 					<BrewSettingsTable
@@ -84,22 +100,26 @@ export default function BestBrewPanel({
 						rows={rows}
 						withRating={detailed}
 					/>
-					<div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
-						{insights._dialIn.isDialedIn ? (
-							<span className="method-ink inline-flex items-center gap-1.5 font-data text-[10px] uppercase tracking-[0.14em]">
-								<CheckCircle className="size-3" aria-hidden />
-								Dialed in
-							</span>
-						) : (
-							<span />
-						)}
-						<Link
-							to={`/log/brew?bean=${bean.id}&method=${insights.method}`}
-							className="font-data text-[10px] uppercase tracking-[0.14em] text-ink-faint transition-colors hover:text-foreground"
-						>
-							<span className="word-link">Brew this →</span>
-						</Link>
-					</div>
+					{(insights._dialIn.isDialedIn || !espresso) && (
+						<div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1">
+							{insights._dialIn.isDialedIn ? (
+								<span className="method-ink inline-flex items-center gap-1.5 font-data text-[10px] uppercase tracking-[0.14em]">
+									<CheckCircle className="size-3" aria-hidden />
+									Dialed in
+								</span>
+							) : (
+								<span />
+							)}
+							{!espresso && (
+								<Link
+									to={brewLink}
+									className="inline-flex min-h-11 items-center font-data text-[11px] uppercase tracking-[0.14em] text-ink-faint transition-colors hover:text-foreground"
+								>
+									<span className="word-link">Brew this →</span>
+								</Link>
+							)}
+						</div>
+					)}
 				</div>
 			)}
 

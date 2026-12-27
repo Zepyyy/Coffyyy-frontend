@@ -9,16 +9,22 @@ import {
 	type BrewSession,
 } from "@/components/log/brewSession";
 import { clockTime, pourGuide, V60_STARTER_POURS } from "@/lib/pourSchedule";
-import { ArrowRight, ChevronDown, Plus, RotateCcw, Search } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { chipClass, inputClass } from "@/components/log/formStyles";
+import ShotPlan from "@/components/log/ShotPlan";
+import ShotResultForm from "@/components/log/ShotResultForm";
+import ShotTimer from "@/components/log/ShotTimer";
 import {
-	createSearchParams,
-	Link,
-	useNavigate,
-	useSearchParams,
-} from "react-router";
+	openShot,
+	readShotSession,
+	type ShotSession,
+	shotActuals,
+	stopShot,
+	storeShotSession,
+} from "@/components/log/shotSession";
+import { ChevronDown, Plus, RotateCcw, Search } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { createSearchParams, Link, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
-import SteamCup from "@/components/ui/SteamCup";
 import BeanSelectorCard from "@/components/home/BeanSelectorCard";
 import Dial from "@/components/log/Dial";
 import PourOverRatioInput from "@/components/log/PourOverRatioInput";
@@ -31,7 +37,8 @@ import {
 	readBrewSelection,
 	rememberBrewSelection,
 } from "@/components/log/brewSelection";
-import BrewFeedback from "@/components/feedback/BrewFeedback";
+import RecipeChips from "@/components/log/RecipeChips";
+import SavedBrew from "@/components/log/SavedBrew";
 import { addBrew, restoreBrewSession, saveBrewSession } from "@/lib/data";
 import { randomId } from "@/lib/randomId";
 import {
@@ -39,10 +46,10 @@ import {
 	useBrewSuggestions,
 	useBrewSetupHistory,
 	useGrindSettingsForBean,
+	useShotAdvice,
 } from "@/hooks/api/useBrews";
 import { useRecipesForMethod } from "@/hooks/api/useRecipes";
 import { useRepeatSource } from "@/hooks/api/useRepeatSource";
-import { DEFAULT_FLOW } from "@/lib/defaults";
 import { recipeLine } from "@/lib/brewFormat";
 import {
 	BREW_METHODS,
@@ -62,6 +69,7 @@ import {
 	repeatNotices,
 	repeatStart,
 	toNewBrew,
+	withDose,
 } from "@/components/log/brewForm";
 import {
 	clampWeight,
@@ -80,17 +88,6 @@ const INITIAL: BrewLogForm = {
 	recipeId: undefined,
 	...methodDefaults("espresso"),
 };
-
-const chipClass = (active: boolean) =>
-	cn(
-		"opt-frame min-h-11 border px-3 py-1.5 font-data text-xs transition-colors",
-		active
-			? "border-primary bg-primary/10 text-primary-800 dark:text-primary-200"
-			: "border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground",
-	);
-
-const inputClass =
-	"rounded-lg border border-line-strong bg-paper-raised px-3 py-2.5 sm:py-1.5 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60";
 
 /** A positive integer search param, else undefined. */
 function idParam(raw: string | null): number | undefined {
@@ -127,61 +124,27 @@ function RecipeSegment({
 	);
 }
 
-/**
- * A next step after saving, spoken in the ledger's voice: a hairline row
- * with the action in italic serif and the promise in mono. Hover draws the
- * crema underline (the nav's stroke) and slides the arrow.
- */
-function NextStepRow({
-	label,
-	hint,
-	onClick,
-}: {
-	label: string;
-	hint: string;
-	onClick: () => void;
-}) {
-	return (
-		<button
-			type="button"
-			onClick={onClick}
-			className="group relative flex w-full items-center justify-between gap-3 border-t border-line py-3.5 text-left"
-		>
-			<span className="font-display text-lg italic tracking-tight text-ink-soft transition-colors group-hover:text-foreground">
-				{label}
-			</span>
-			<span className="flex items-center gap-2 font-data text-[10px] uppercase tracking-[0.14em] text-ink-faint transition-colors group-hover:text-foreground">
-				{hint}
-				<ArrowRight
-					className="size-3.5 transition-transform duration-300 ease-soft group-hover:translate-x-1"
-					aria-hidden
-				/>
-			</span>
-			<span
-				aria-hidden
-				className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-crema transition-transform duration-300 ease-soft group-hover:scale-x-100"
-			/>
-		</button>
-	);
-}
-
 export default function BrewLog() {
 	const [form, setForm] = useState<BrewLogForm>(INITIAL);
 	const [method, setMethod] = useState<BrewMethod>("espresso");
 	const [entryPreference] = useState(readBrewSelection);
 	const chime = usePourChime();
 	const [session, setSession] = useState(readSession);
+	const [shot, setShot] = useState(readShotSession);
 	const [starterKey, setStarterKey] = useState<string | null>(null);
 	const savingLock = useRef(false);
 	function updateSession(next: BrewSession | null) {
 		storeSession(next);
 		setSession(next);
 	}
+	function updateShot(next: ShotSession | null) {
+		storeShotSession(next);
+		setShot(next);
+	}
+	const brewing = session ?? shot;
 	const [isSaving, setIsSaving] = useState(false);
 	const [saveError, setSaveError] = useState("");
 	const [savedBrew, setSavedBrew] = useState<Brews | null>(null);
-	const [feedbackOpen, setFeedbackOpen] = useState(false);
-	const [feedbackSaved, setFeedbackSaved] = useState(false);
 	const [beanSearch, setBeanSearch] = useState("");
 	const [notesOpen, setNotesOpen] = useState(false);
 	const [brewerOpen, setBrewerOpen] = useState(false);
@@ -190,7 +153,6 @@ export default function BrewLog() {
 	const beanToggle = useRef<HTMLButtonElement>(null);
 	const [prefill, setPrefill] = useState<{
 		date: Date;
-		flow?: string | null;
 		overallRating?: number | null;
 	} | null>(null);
 	const [repeat, setRepeat] = useState<{
@@ -200,7 +162,6 @@ export default function BrewLog() {
 	const [notices, setNotices] = useState<string[]>([]);
 
 	const [searchParams] = useSearchParams();
-	const navigate = useNavigate();
 
 	const suggestions = useBrewSuggestions();
 	const compatibleBrewers = suggestions.machine.filter(
@@ -217,6 +178,7 @@ export default function BrewLog() {
 	const noun = config.method === "espresso" ? "shot" : "brew";
 
 	const setupHistory = useBrewSetupHistory(form.beanId, method);
+	const advice = useShotAdvice(method === "espresso" ? form.beanId : undefined);
 	const grindSettings = useGrindSettingsForBean(form.beanId, method);
 	const recipes = useRecipesForMethod(
 		config.hasRecipes ? method : undefined,
@@ -246,8 +208,15 @@ export default function BrewLog() {
 	const sourceLoading = fromBrewParam != null && source === undefined;
 	const startKey = `${beanParam}|${recipeParam}|${rawFromBrew}|${rawMethod}|${brewerParam}|${resuming}`;
 	const [hydratedStart, setHydratedStart] = useState<string | null>(null);
+	// The link asked for something other than the brew still open.
 	const pendingExplicitEntry = Boolean(
-		session && session.entryKey !== startKey && (recipeParam || fromBrewParam),
+		brewing &&
+			brewing.entryKey !== startKey &&
+			(recipeParam ||
+				fromBrewParam ||
+				(!session &&
+					((beanParam && beanParam !== shot?.form.beanId) ||
+						(isBrewMethod(rawMethod) && rawMethod !== "espresso")))),
 	);
 	const machineFromEntry = suggestions.machine.find(
 		(m) => m.id === brewerParam,
@@ -258,7 +227,7 @@ export default function BrewLog() {
 	}, [resuming, machineFromEntry?.method, machineFromEntry?.localId]);
 	const setupReady = hydratedStart === startKey;
 	useEffect(() => {
-		if (session || sourceLoading || !start || setupReady) return;
+		if (brewing || sourceLoading || !start || setupReady) return;
 		setHydratedStart(startKey);
 		appliedPrefill.current = null;
 		setPrefill(null);
@@ -318,7 +287,7 @@ export default function BrewLog() {
 		start,
 		source,
 		sourceLoading,
-		session,
+		brewing,
 		setupReady,
 		startKey,
 		rawFromBrew,
@@ -330,13 +299,21 @@ export default function BrewLog() {
 	const prefillKey = `${form.beanId}:${method}`;
 	const appliedPrefill = useRef<string | null>(null);
 	useEffect(() => {
-		if (
-			!setupReady ||
-			session ||
-			!form.beanId ||
-			setupHistory?.key !== prefillKey
-		)
+		if (!setupReady || brewing || !form.beanId) return;
+		if (method === "espresso") {
+			if (advice == null || appliedPrefill.current === prefillKey) return;
+			// Wait for the followed recipe: it may leave the grind to the bean.
+			if (!repeat && form.recipeId != null && !linkedRecipe) return;
+			appliedPrefill.current = prefillKey;
+			if (repeat) return;
+			const { grind, beanWeight, brewWeight } = advice;
+			if (!linkedRecipe)
+				setForm((f) => ({ ...f, grindSize: grind, beanWeight, brewWeight }));
+			else if (linkedRecipe.grindSize == null)
+				setForm((f) => ({ ...f, grindSize: grind }));
 			return;
+		}
+		if (setupHistory?.key !== prefillKey) return;
 		if (appliedPrefill.current === prefillKey) return;
 		appliedPrefill.current = prefillKey;
 		if (repeat) return;
@@ -366,7 +343,6 @@ export default function BrewLog() {
 		setForm((f) => ({ ...f, ...dialsFromBrew(brew, method), notes: f.notes }));
 		setPrefill({
 			date: new Date(brew.date),
-			flow: config.flow ? brew.flow : null,
 			overallRating: brew.overallRating,
 		});
 	}, [
@@ -377,9 +353,9 @@ export default function BrewLog() {
 		form.recipeId,
 		repeat,
 		method,
-		config.flow,
+		advice,
 		setupReady,
-		session,
+		brewing,
 	]);
 
 	const [selectedBeanId, setSelectedBeanId] = useState<number | null>(null);
@@ -403,6 +379,8 @@ export default function BrewLog() {
 			keepManualSetup();
 		}
 		setForm((f) => {
+			if (method === "espresso" && field === "beanWeight")
+				return withDose(f, value as number);
 			const next = { ...f, [field]: value };
 			if (method === "pour-over" && field === "beanWeight") {
 				const ratio = f.targetRatio ?? measureRatio(f.beanWeight, f.brewWeight);
@@ -466,6 +444,8 @@ export default function BrewLog() {
 		if (beanId === form.beanId) return;
 		appliedPrefill.current = null;
 		setPrefill(null);
+		// Another bean's shot says nothing about this one.
+		if (method === "espresso" && form.beanId != null) setRepeat(null);
 		setNotices((items) =>
 			items.filter((text) => !text.includes("bean is gone")),
 		);
@@ -506,16 +486,35 @@ export default function BrewLog() {
 			});
 			return;
 		}
-		if (!recipe || !method) {
-			setField("recipeId", undefined);
+		if (!recipe) {
+			followAdvice();
 			return;
 		}
+		setRepeat(null);
 		setForm((f) => ({
 			...f,
 			recipeId: recipe.id,
 			...dialsFromRecipe(recipe, f, method),
 		}));
 		setPrefill(null);
+	}
+
+	/** Set the grinder to what the bean's own shots suggest. */
+	function followAdvice() {
+		if (!advice) return;
+		appliedPrefill.current = prefillKey;
+		setRepeat(null);
+		setNotices([]);
+		setForm((f) => ({
+			...f,
+			grindSize: advice.grind,
+			beanWeight: advice.beanWeight,
+			brewWeight: advice.brewWeight,
+			recipeId: undefined,
+			extractionTime: "",
+			flow: "",
+			notes: "",
+		}));
 	}
 
 	function startFresh() {
@@ -549,33 +548,61 @@ export default function BrewLog() {
 		linkedRecipe?.pours ?? (starterActive ? V60_STARTER_POURS : undefined),
 		parseExtractionTime(linkedRecipe?.extractionTime),
 	);
+	/** Stable references for a brew in progress; null when a row is gone. */
+	function brewIdentity() {
+		const beanLocalId = selectedBean?.localId;
+		const machineLocalId = machine?.localId;
+		const recipeLocalId = linkedRecipe?.localId;
+		if (
+			!beanLocalId ||
+			!machineLocalId ||
+			(form.recipeId != null && !recipeLocalId)
+		) {
+			setSaveError(
+				"The brew setup is unavailable. Check the bean, brewer and recipe.",
+			);
+			return null;
+		}
+		setSaveError("");
+		return {
+			attemptId: randomId(),
+			beanLocalId,
+			machineLocalId,
+			recipeLocalId,
+		};
+	}
+
+	function startShot(timed: boolean) {
+		if (!setupReady || !form.beanId || !machine) return;
+		const identity = brewIdentity();
+		if (!identity) return;
+		updateShot(
+			openShot(
+				{
+					identity,
+					entryKey: startKey,
+					form: { ...form, machineId: machine.id, beanId: form.beanId },
+					bean: selectedBean?.name ?? "Bean",
+					brewer: machine.name,
+				},
+				timed,
+				Date.now(),
+			),
+		);
+		window.scrollTo(0, 0);
+	}
+
 	function handleSubmit(e: React.FormEvent) {
 		e.preventDefault();
 		if (!setupReady || !form.beanId || !machine) return;
-		if (method === "pour-over") {
-			const beanLocalId = selectedBean?.localId;
-			const machineLocalId = machine.localId;
-			const recipeLocalId = linkedRecipe?.localId;
-			if (
-				!beanLocalId ||
-				!machineLocalId ||
-				(form.recipeId != null && !recipeLocalId)
-			) {
-				setSaveError(
-					"The brew setup is unavailable. Check the bean, brewer and recipe.",
-				);
-				return;
-			}
-			setSaveError("");
+		if (method === "espresso") startShot(true);
+		else if (method === "pour-over") {
+			const identity = brewIdentity();
+			if (!identity) return;
 			keepManualSetup();
 			if (chime.enabled) chime.ring();
 			updateSession({
-				identity: {
-					attemptId: randomId(),
-					beanLocalId,
-					machineLocalId,
-					recipeLocalId,
-				},
+				identity,
 				useStarter: starterActive,
 				entryKey: startKey,
 				startedAt: Date.now(),
@@ -598,10 +625,15 @@ export default function BrewLog() {
 		setIsSaving(true);
 		setSaveError("");
 		try {
-			const brew = toNewBrew(actual, brewMethod, new Date());
+			const brew = toNewBrew(
+				actual,
+				brewMethod,
+				// A shot saved later still belongs to the moment it was pulled.
+				!session && shot ? new Date(shot.openedAt) : new Date(),
+			);
 			if (session?.useStarter) brew.starterPours = true;
-			const result = session
-				? await saveBrewSession(brew, session.identity)
+			const result = brewing
+				? await saveBrewSession(brew, brewing.identity, brewMethod)
 				: await addBrew(brew, brewMethod);
 			if (result instanceof Error) setSaveError(result.message);
 			else {
@@ -620,12 +652,12 @@ export default function BrewLog() {
 				});
 				rememberBrewSelection(
 					saved.method,
-					session?.identity.machineLocalId ?? machine?.localId,
+					brewing?.identity.machineLocalId ?? machine?.localId,
 				);
 				setSavedBrew(saved);
-				updateSession(null);
-				setFeedbackOpen(false);
-				setFeedbackSaved(false);
+				if (session) updateSession(null);
+				else updateShot(null);
+				setSaveError("");
 				window.scrollTo(0, 0);
 			}
 		} finally {
@@ -635,25 +667,27 @@ export default function BrewLog() {
 	}
 
 	async function cancelSession() {
-		if (!session || savingLock.current) return;
+		if (!brewing || savingLock.current) return;
 		savingLock.current = true;
 		setIsSaving(true);
+		const close = () => (session ? updateSession(null) : updateShot(null));
 		try {
 			if (pendingExplicitEntry) {
 				setHydratedStart(null);
 				setStarterKey(null);
 				setSaveError("");
-				updateSession(null);
+				close();
 				return;
 			}
-			const refs = await restoreBrewSession(session.identity);
-			const restoredKey = `${refs.beanId}:pour-over`;
+			const brewMethod = session ? "pour-over" : "espresso";
+			const refs = await restoreBrewSession(brewing.identity, brewMethod);
+			const restoredKey = `${refs.beanId}:${brewMethod}`;
 			appliedPrefill.current = restoredKey;
-			setStarterKey(session.useStarter ? restoredKey : null);
+			setStarterKey(session?.useStarter ? restoredKey : null);
 			setHydratedStart(startKey);
-			setMethod("pour-over");
-			setForm({ ...session.form, ...refs });
-			updateSession(null);
+			setMethod(brewMethod);
+			setForm({ ...brewing.form, ...refs });
+			close();
 			setSaveError("");
 		} catch (error) {
 			setSaveError(error instanceof Error ? error.message : String(error));
@@ -665,17 +699,19 @@ export default function BrewLog() {
 
 	function logAnother() {
 		setSavedBrew(null);
-		setFeedbackOpen(false);
-		setFeedbackSaved(false);
 		setRepeat(null);
 		setNotices([]);
+		setPrefill(null);
+		if (method === "espresso" && advice) {
+			followAdvice();
+			return;
+		}
 		setForm((f) => ({
 			...f,
 			flow: "",
 			extractionTime: "",
 			notes: linkedRecipe?.notes ?? "",
 		}));
-		setPrefill(null);
 	}
 
 	const setBeanWeight = (value: number) => {
@@ -743,14 +779,57 @@ export default function BrewLog() {
 		<p className="font-sans text-xs text-muted-foreground">
 			Started from your last {noun} of this bean ·{" "}
 			{formatRelativeDay(prefill.date)}
-			{prefill.flow ? ` · ${prefill.flow.toLowerCase()}` : ""}
 			{prefill.overallRating != null ? ` · ${prefill.overallRating}★` : ""}
 		</p>
 	);
 
-	const startNote = repeatNote || (method !== "pour-over" && prefillNote);
+	const startNote =
+		method !== "espresso" &&
+		(repeatNote || (method !== "pour-over" && prefillNote));
+	const plan = repeat
+		? {
+				headline: `Same as ${formatRelativeDay(repeat.brew.date).toLowerCase()}`,
+				reason: `Repeating your shot: ${recipeLine(repeat.brew)}${
+					repeat.brew.overallRating != null
+						? ` · ${repeat.brew.overallRating}★`
+						: ""
+				}`,
+				grind: repeat.brew.grindSize ?? form.grindSize,
+			}
+		: linkedRecipe
+			? {
+					headline: linkedRecipe.name,
+					reason:
+						linkedRecipe.notes ||
+						(formatExtractionTime(linkedRecipe.extractionTime)
+							? `Your recipe, made for ${formatExtractionTime(linkedRecipe.extractionTime)}.`
+							: "Your recipe."),
+					grind: linkedRecipe.grindSize ?? form.grindSize,
+				}
+			: advice;
 
-	if (!setupReady && !session && !savedBrew)
+	// Never start from placeholder numbers: wait for the plan to land.
+	const shotReady =
+		plan != null &&
+		(form.recipeId == null || linkedRecipe != null) &&
+		// A recipe without a grind takes it from the bean's advice.
+		(repeat != null || linkedRecipe?.grindSize != null || advice != null) &&
+		form.beanWeight > 0;
+	const recipeChips = (
+		<RecipeChips
+			method={method}
+			recipes={recipes}
+			selectedId={form.recipeId}
+			starterActive={starterActive}
+			onPick={pickRecipe}
+			onStarter={() => {
+				if (form.recipeId != null) pickRecipe(null);
+				setStarterKey(prefillKey);
+			}}
+		/>
+	);
+
+	if (!setupReady && !brewing && !savedBrew)
 		return (
 			<p role="status" className="mx-auto max-w-3xl text-sm text-ink-soft">
 				Preparing brew…
@@ -775,78 +854,47 @@ export default function BrewLog() {
 				error={saveError}
 			/>
 		);
-	// Success: the brew is logged. Taste notes come later, when there is
-	// something in the cup to judge.
-	if (savedBrew != null) {
-		return (
-			<div className="mx-auto w-full max-w-3xl">
-				<div className="rise space-y-5 rounded-xl border border-line bg-paper-raised p-4 shadow-card sm:p-8">
-					<div className="flex items-start justify-between gap-4">
-						<div>
-							<p className="eyebrow">{capitalize(noun)} logged</p>
-							<p className="mt-1 font-display text-3xl italic tracking-tight text-foreground/90">
-								{selectedBean?.name ?? "Brew"} in the book.
-							</p>
-						</div>
-						{/* The cup is still fresh: the censer's steaming cup, quietly
-						    looping while the entry sits in the ledger. */}
-						<SteamCup className="size-14 shrink-0 text-crema" />
-					</div>
-
-					{feedbackOpen && (
-						<BrewFeedback
-							brew={savedBrew}
-							bean={
-								form.beanId
-									? {
-											id: form.beanId,
-											name: selectedBean?.name,
-											status: selectedBean?.status,
-										}
-									: null
-							}
-							onSaved={() => setFeedbackSaved(true)}
-							onDismiss={() => setFeedbackOpen(false)}
-						/>
-					)}
-
-					<div className="space-y-5 pt-1">
-						<Button
-							variant="ink"
-							onClick={() => navigate("/home")}
-							className="group h-12 w-full gap-3 sm:w-auto sm:min-w-56"
-						>
-							Done
-							<ArrowRight className="size-4 transition-transform duration-300 ease-soft group-hover:translate-x-1" />
-						</Button>
-
-						<div className="border-b border-line">
-							{!feedbackOpen && (
-								<NextStepRow
-									label={feedbackSaved ? "Edit taste notes" : "Add taste notes"}
-									hint={feedbackSaved ? "saved" : "after tasting"}
-									onClick={() => setFeedbackOpen(true)}
-								/>
-							)}
-							{method === "pour-over" && !savedBrew.recipeId && (
-								<Link
-									className="flex min-h-12 items-center justify-between border-t border-line text-sm"
-									to={`/recipes/new?fromBrew=${savedBrew.id}`}
-								>
-									Save as recipe <ArrowRight className="size-4" />
-								</Link>
-							)}
-							<NextStepRow
-								label={`Log another ${noun}`}
-								hint="same bean"
-								onClick={logAnother}
-							/>
-						</div>
-					</div>
-				</div>
-			</div>
+	if (shot) {
+		const cancel = {
+			onCancel: () => void cancelSession(),
+			cancelLabel: pendingExplicitEntry
+				? "Drop this shot and open the other"
+				: "Cancel this shot",
+			busy: isSaving,
+			error: saveError,
+		};
+		return shot.result ? (
+			<ShotResultForm
+				key={shot.identity.attemptId}
+				session={shot}
+				result={shot.result}
+				onChange={(result) => updateShot({ ...shot, result })}
+				onSave={() => {
+					const actual = shotActuals(shot);
+					if (actual) void saveBrew(actual, "espresso");
+				}}
+				{...cancel}
+			/>
+		) : (
+			<ShotTimer
+				session={shot}
+				onStop={() => {
+					updateShot(stopShot(shot, Date.now()));
+					window.scrollTo(0, 0);
+				}}
+				{...cancel}
+			/>
 		);
 	}
+	if (savedBrew != null)
+		return (
+			<SavedBrew
+				brew={savedBrew}
+				bean={selectedBean}
+				advice={savedBrew.method === "espresso" ? advice : null}
+				onAnother={logAnother}
+			/>
+		);
 
 	return (
 		<div className="mx-auto w-full">
@@ -857,44 +905,46 @@ export default function BrewLog() {
 					</PageTitle>
 
 					{/* Live recipe line — fills in as the brew is dialed */}
-					<div className="relative rounded-xl border border-line bg-paper-raised p-4 pr-14 space-y-2 shadow-card">
-						<MethodStamp
-							method={method}
-							size="sm"
-							tilt
-							className="absolute -top-2 right-3"
-						/>
-						<p className="font-data text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
-							{linkedRecipe ? `Following ${linkedRecipe.name}` : "The recipe"}
-						</p>
-						<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
-							<RecipeSegment label="grind" value={String(form.grindSize)} />
-							<RecipeSegment label="dose" value={`${form.beanWeight}g`} />
-							<RecipeSegment
-								label={config.brewWeight.label.toLowerCase()}
-								value={`${form.brewWeight}g`}
+					{method !== "espresso" && (
+						<div className="relative rounded-xl border border-line bg-paper-raised p-4 pr-14 space-y-2 shadow-card">
+							<MethodStamp
+								method={method}
+								size="sm"
+								tilt
+								className="absolute -top-2 right-3"
 							/>
-							<RecipeSegment
-								label="ratio"
-								value={ratio ?? "—"}
-								muted={!ratio}
-							/>
-							{method !== "pour-over" && (
+							<p className="font-data text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
+								{linkedRecipe ? `Following ${linkedRecipe.name}` : "The recipe"}
+							</p>
+							<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
+								<RecipeSegment label="grind" value={String(form.grindSize)} />
+								<RecipeSegment label="dose" value={`${form.beanWeight}g`} />
 								<RecipeSegment
-									label={config.time.label.toLowerCase()}
-									value={
-										timeSeconds != null
-											? (formatExtractionTime(timeSeconds) ?? "—")
-											: "—"
-									}
-									muted={timeSeconds == null}
+									label={config.brewWeight.label.toLowerCase()}
+									value={`${form.brewWeight}g`}
 								/>
-							)}
-							{config.heat && (
-								<RecipeSegment label="heat" value={form.heat ?? "—"} />
-							)}
+								<RecipeSegment
+									label="ratio"
+									value={ratio ?? "—"}
+									muted={!ratio}
+								/>
+								{method !== "pour-over" && (
+									<RecipeSegment
+										label={config.time.label.toLowerCase()}
+										value={
+											timeSeconds != null
+												? (formatExtractionTime(timeSeconds) ?? "—")
+												: "—"
+										}
+										muted={timeSeconds == null}
+									/>
+								)}
+								{config.heat && (
+									<RecipeSegment label="heat" value={form.heat ?? "—"} />
+								)}
+							</div>
 						</div>
-					</div>
+					)}
 
 					{startNote && (
 						<div className="space-y-1.5">
@@ -914,7 +964,12 @@ export default function BrewLog() {
 					)}
 				</aside>
 
-				<section className="min-w-0 mb-8 sm:border sm:border-line sm:bg-paper-raised sm:p-6 lg:p-8">
+				<section
+					className={cn(
+						"min-w-0 mb-8 sm:border sm:border-line sm:bg-paper-raised sm:p-6 lg:p-8",
+						method === "espresso" && "lg:max-w-3xl",
+					)}
+				>
 					<h1 className="mb-2 font-display text-3xl italic tracking-tight lg:hidden">
 						{method === "pour-over" ? "Pour-over guide" : `Log a ${noun}`}
 					</h1>
@@ -1138,439 +1193,359 @@ export default function BrewLog() {
 								)}
 							</section>
 						</div>
-						{/* 03 — The recipe */}
-						<section className="space-y-4 sm:space-y-6">
-							{setupReady && config.hasRecipes && (
+						{method === "espresso" ? (
+							<div className="space-y-3 pt-2">
+								{selectedBean && plan && (
+									<ShotPlan
+										headline={plan.headline}
+										reason={plan.reason}
+										grind={form.grindSize}
+										suggestedGrind={plan.grind}
+										dose={form.beanWeight}
+										doseRange={config.dose}
+										target={form.brewWeight}
+										onGrind={(grind) => setField("grindSize", grind)}
+										onDose={setBeanWeight}
+										onReset={
+											plan !== advice && advice ? followAdvice : undefined
+										}
+										resetLabel={`Use the suggestion: ${advice?.headline.toLowerCase()}`}
+									/>
+								)}
+								{selectedBean &&
+									(grindSettings.length > 0 || recipes.length > 0) && (
+										<details className="group border-b border-line">
+											<summary className="flex min-h-12 cursor-pointer list-none items-center justify-between gap-3 text-sm text-ink-soft hover:text-foreground [&::-webkit-details-marker]:hidden">
+												{recipes.length === 0
+													? "What you used before"
+													: grindSettings.length === 0
+														? "Your recipes"
+														: "What you used before, and recipes"}
+												<ChevronDown
+													className="size-4 shrink-0 group-open:rotate-180"
+													aria-hidden
+												/>
+											</summary>
+											<div className="space-y-3 pb-4">
+												<GrindHistoryStrip
+													settings={grindSettings}
+													selectedGrind={form.grindSize}
+													onPick={(grind) => setField("grindSize", grind)}
+												/>
+												{recipes.length > 0 && recipeChips}
+											</div>
+										</details>
+									)}
+							</div>
+						) : (
+							<section className="space-y-4 sm:space-y-6">
+								{method === "pour-over" && setupReady && recipeChips}
+								{method === "pour-over" && (
+									<PourPreview
+										guide={guide}
+										form={form}
+										recipe={linkedRecipe}
+										grindHint={grindHint}
+									/>
+								)}
+								{form.beanId && method === "moka" && (
+									<GrindHistoryStrip
+										settings={grindSettings}
+										selectedGrind={form.grindSize}
+										onPick={(grindSize) => setField("grindSize", grindSize)}
+									/>
+								)}
 								<div className="space-y-2">
-									<p className={method === "pour-over" ? "sr-only" : "eyebrow"}>
-										Recipe
-									</p>
-									<div className="flex flex-wrap gap-1.5">
-										<button
-											type="button"
-											onClick={() => pickRecipe(null)}
-											className={chipClass(
-												form.recipeId == null && !starterActive,
+									<div className="flex flex-wrap items-baseline justify-between gap-2">
+										<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+											Grind size
+										</p>
+									</div>
+									{method === "pour-over" ? (
+										<div className="flex flex-wrap items-center gap-2">
+											<input
+												type="number"
+												step="any"
+												required
+												aria-label="Custom grind size"
+												value={form.grindSize}
+												onChange={(e) =>
+													setField("grindSize", Number(e.target.value))
+												}
+												className="h-11 w-24 border border-line-strong bg-paper-raised px-3 font-data"
+											/>
+											{[...new Set([22, 23, suggestedGrind])].map((g) => (
+												<button
+													key={g}
+													type="button"
+													className={chipClass(g === form.grindSize)}
+													aria-pressed={g === form.grindSize}
+													onClick={() => setField("grindSize", g)}
+												>
+													{g}
+												</button>
+											))}
+											{grindSettings.length > 0 && (
+												<details className="w-full">
+													<summary className="min-h-11 cursor-pointer py-3 text-sm text-ink-soft">
+														Grind history
+													</summary>
+													<GrindHistoryStrip
+														settings={grindSettings}
+														selectedGrind={form.grindSize}
+														onPick={(g) => setField("grindSize", g)}
+													/>
+												</details>
 											)}
-											data-active={form.recipeId == null && !starterActive}
-											aria-pressed={form.recipeId == null && !starterActive}
-										>
-											{method === "pour-over" ? "Three pours" : "Free brew"}
-										</button>
-										{method === "pour-over" && (
-											<button
-												type="button"
-												aria-pressed={starterActive}
-												className={chipClass(starterActive)}
-												onClick={() => {
-													if (form.recipeId != null) pickRecipe(null);
-													setStarterKey(prefillKey);
-												}}
-											>
-												Four pours
-											</button>
-										)}
-										{recipes.map((recipe) => {
-											const active = form.recipeId === recipe.id;
+										</div>
+									) : (
+										<>
+											<div className="flex flex-wrap gap-1.5">
+												{config.grind.presets.map((lvl) => (
+													<button
+														key={lvl}
+														type="button"
+														onClick={() =>
+															setField(
+																"grindSize",
+																form.grindSize === lvl
+																	? config.grind.default
+																	: lvl,
+															)
+														}
+														className={cn(
+															"opt-key min-h-11 min-w-10 flex-1 py-2.5 font-data text-xs font-semibold transition-colors",
+															form.grindSize === lvl
+																? "text-primary-800 dark:text-primary-200 bg-primary/10"
+																: "text-muted-foreground hover:text-foreground",
+														)}
+														data-active={form.grindSize === lvl}
+														aria-pressed={form.grindSize === lvl}
+													>
+														{lvl}
+													</button>
+												))}
+												<input
+													type="number"
+													step="0.01"
+													className="h-11 w-24 shrink-0 rounded-lg border border-line-strong bg-paper-raised px-3 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
+													placeholder="Other"
+													value={
+														config.grind.presets.includes(form.grindSize)
+															? ""
+															: form.grindSize
+													}
+													onChange={(e) =>
+														setField("grindSize", Number(e.target.value))
+													}
+													aria-label="Custom grind size"
+												/>
+											</div>
+											<div className="relative h-px w-full bg-line-strong">
+												{Array.from({ length: 25 }, (_, i) => (
+													<span
+														key={i}
+														className="absolute top-0 h-1 w-px bg-line-strong"
+														style={{ left: `${(i / 24) * 100}%` }}
+													/>
+												))}
+											</div>
+											<div className="w-full flex items-center justify-between font-data text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+												<span>Finer</span>
+												<span className="hidden sm:inline">Fine</span>
+												<span>Medium</span>
+												<span className="hidden sm:inline">Coarse</span>
+												<span>Coarser</span>
+											</div>
+										</>
+									)}
+								</div>
+
+								<div className="grid grid-cols-[104px_minmax(0,1fr)_104px] items-start gap-x-1 border-y border-line py-5 sm:gap-x-8 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
+									<div className="flex flex-col items-center">
+										<p className="font-sans text-sm text-foreground">
+											Dose · g
+										</p>
+										<Dial
+											compact
+											helpers={false}
+											value={form.beanWeight}
+											onChange={setBeanWeight}
+											onEdit={keepManualSetup}
+											min={config.dose.min}
+											max={config.dose.max}
+											label="Dose (ground coffee) dial"
+										/>
+									</div>
+									{ratioValue && (
+										<div className="flex min-w-0 select-none flex-col items-center self-center gap-2">
+											{method === "pour-over" ? (
+												<PourOverRatioInput
+													key={prefillKey}
+													value={ratioValue}
+													onChange={setRatio}
+													onEdit={keepManualSetup}
+												/>
+											) : (
+												<div
+													className="flex flex-col items-center gap-2"
+													aria-live="polite"
+													aria-label={`Ratio 1 to ${ratioValue}`}
+												>
+													<span className="font-data text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
+														ratio
+													</span>
+													<span className="font-display text-xl min-[360px]:text-3xl sm:text-5xl italic font-normal leading-none text-primary-700/90 dark:text-primary-200/90">
+														1<span className="mx-1 text-primary/40">:</span>
+														{ratioValue}
+													</span>
+													<div
+														key={ratioValue}
+														aria-hidden="true"
+														className="measure-relation h-px w-12 bg-crema/60"
+													/>
+												</div>
+											)}
+										</div>
+									)}
+									<div className="flex flex-col items-center">
+										<p className="font-sans text-sm text-foreground">
+											{config.brewWeight.label} · g
+										</p>
+										<Dial
+											compact
+											helpers={false}
+											value={form.brewWeight}
+											onChange={setBrewWeight}
+											onEdit={keepManualSetup}
+											min={waterMin}
+											max={waterMax}
+											step={brewWeightStep}
+											label={`${config.brewWeight.label} dial`}
+										/>
+									</div>
+								</div>
+
+								{config.ratioPresets.length > 0 && (
+									<div className="flex flex-wrap justify-center gap-1">
+										{config.ratioPresets.map((preset) => {
+											const active = ratioValue === String(preset);
 											return (
 												<button
-													key={recipe.id}
+													key={preset}
 													type="button"
-													onClick={() =>
-														pickRecipe(
-															active && method !== "pour-over" ? null : recipe,
-														)
-													}
+													onClick={() => setRatio(preset)}
 													className={cn(
 														chipClass(active),
-														"max-w-full break-words",
+														"min-h-11 min-w-14 px-3 py-1 text-xs",
 													)}
 													data-active={active}
 													aria-pressed={active}
+													aria-label={`Set ratio 1 to ${preset}`}
 												>
-													{recipe.name}
-													<span className="ml-1.5 text-ink-faint">
-														{formatRatio(recipe.beanWeight, recipe.brewWeight)}
-													</span>
+													1:{preset}
 												</button>
 											);
 										})}
 									</div>
-								</div>
-							)}
-							{method === "pour-over" && (
-								<PourPreview
-									guide={guide}
-									form={form}
-									recipe={linkedRecipe}
-									grindHint={grindHint}
-								/>
-							)}
-							{form.beanId && method !== "pour-over" && (
-								<GrindHistoryStrip
-									settings={grindSettings}
-									selectedGrind={form.grindSize}
-									onPick={(grindSize) => setField("grindSize", grindSize)}
-								/>
-							)}
-							<div className="space-y-2">
-								<div className="flex flex-wrap items-baseline justify-between gap-2">
-									<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-										Grind size
-									</p>
-								</div>
-								{method === "pour-over" ? (
-									<div className="flex flex-wrap items-center gap-2">
-										<input
-											type="number"
-											step="any"
-											required
-											aria-label="Custom grind size"
-											value={form.grindSize}
-											onChange={(e) =>
-												setField("grindSize", Number(e.target.value))
-											}
-											className="h-11 w-24 border border-line-strong bg-paper-raised px-3 font-data"
-										/>
-										{[...new Set([22, 23, suggestedGrind])].map((g) => (
-											<button
-												key={g}
-												type="button"
-												className={chipClass(g === form.grindSize)}
-												aria-pressed={g === form.grindSize}
-												onClick={() => setField("grindSize", g)}
-											>
-												{g}
-											</button>
-										))}
-										{grindSettings.length > 0 && (
-											<details className="w-full">
-												<summary className="min-h-11 cursor-pointer py-3 text-sm text-ink-soft">
-													Grind history
-												</summary>
-												<GrindHistoryStrip
-													settings={grindSettings}
-													selectedGrind={form.grindSize}
-													onPick={(g) => setField("grindSize", g)}
-												/>
-											</details>
-										)}
-									</div>
-								) : (
+								)}
+								{method !== "pour-over" && (
 									<>
-										<div className="flex flex-wrap gap-1.5">
-											{config.grind.presets.map((lvl) => (
-												<button
-													key={lvl}
-													type="button"
-													onClick={() =>
-														setField(
-															"grindSize",
-															form.grindSize === lvl
-																? config.grind.default
-																: lvl,
-														)
-													}
-													className={cn(
-														"opt-key min-h-11 min-w-10 flex-1 py-2.5 font-data text-xs font-semibold transition-colors",
-														form.grindSize === lvl
-															? "text-primary-800 dark:text-primary-200 bg-primary/10"
-															: "text-muted-foreground hover:text-foreground",
-													)}
-													data-active={form.grindSize === lvl}
-													aria-pressed={form.grindSize === lvl}
-												>
-													{lvl}
-												</button>
-											))}
-											<input
-												type="number"
-												step="0.01"
-												className="h-11 w-24 shrink-0 rounded-lg border border-line-strong bg-paper-raised px-3 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
-												placeholder="Other"
-												value={
-													config.grind.presets.includes(form.grindSize)
-														? ""
-														: form.grindSize
-												}
-												onChange={(e) =>
-													setField("grindSize", Number(e.target.value))
-												}
-												aria-label="Custom grind size"
-											/>
+										{" "}
+										<div className="grid gap-6 md:grid-cols-2">
+											<div className="space-y-2">
+												<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+													{config.time.label}
+												</p>
+												<div className="flex flex-wrap items-center gap-1.5">
+													{config.time.presets.map((t) => {
+														const active = timeSeconds === t;
+														return (
+															<button
+																key={t}
+																type="button"
+																onClick={() =>
+																	setField("extractionTime", String(t))
+																}
+																className={chipClass(active)}
+																data-active={active}
+																aria-pressed={active}
+															>
+																{formatExtractionTime(t)}
+															</button>
+														);
+													})}
+													<input
+														type="text"
+														inputMode="decimal"
+														className={cn(inputClass, "w-24")}
+														placeholder={
+															timeExample ? `e.g. ${timeExample}` : ""
+														}
+														value={form.extractionTime}
+														onChange={(e) =>
+															setField("extractionTime", e.target.value)
+														}
+														aria-label={`${config.time.label} in seconds`}
+													/>
+												</div>
+												<p className="font-sans text-xs text-muted-foreground">
+													Seconds, or 1:02 — whatever your scale shows.
+												</p>
+											</div>
+											{config.heat && (
+												<div className="space-y-2">
+													<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+														Heat
+													</p>
+													<div className="flex flex-wrap gap-1.5">
+														{config.heat.options.map((heat) => (
+															<button
+																key={heat}
+																type="button"
+																onClick={() => setField("heat", heat)}
+																className={chipClass(form.heat === heat)}
+																data-active={form.heat === heat}
+																aria-pressed={form.heat === heat}
+															>
+																{capitalize(heat)}
+															</button>
+														))}
+													</div>
+													<p className="font-sans text-xs text-muted-foreground">
+														The flame or plate under the pot.
+													</p>
+												</div>
+											)}
 										</div>
-										<div className="relative h-px w-full bg-line-strong">
-											{Array.from({ length: 25 }, (_, i) => (
-												<span
-													key={i}
-													className="absolute top-0 h-1 w-px bg-line-strong"
-													style={{ left: `${(i / 24) * 100}%` }}
+										{/* Notes: optional, folded away until asked for */}
+										{showNotes ? (
+											<div className="space-y-2">
+												<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+													Notes
+												</p>
+												<textarea
+													className={cn(inputClass, "min-h-20 w-full resize-y")}
+													placeholder="Pours, prep, anything worth remembering."
+													value={form.notes}
+													onChange={(e) => setField("notes", e.target.value)}
+													aria-label="Notes"
 												/>
-											))}
-										</div>
-										<div className="w-full flex items-center justify-between font-data text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-											<span>Finer</span>
-											<span className="hidden sm:inline">Fine</span>
-											<span>Medium</span>
-											<span className="hidden sm:inline">Coarse</span>
-											<span>Coarser</span>
-										</div>
+											</div>
+										) : (
+											<button
+												type="button"
+												onClick={() => setNotesOpen(true)}
+												className="tap tap-key gap-1.5 font-sans text-xs text-ink-soft transition-colors hover:text-foreground sm:min-h-0 sm:min-w-0 sm:border-0 sm:bg-transparent sm:p-0"
+											>
+												<Plus className="size-3" />
+												Add notes
+											</button>
+										)}
 									</>
 								)}
-							</div>
-
-							<div className="grid grid-cols-[104px_minmax(0,1fr)_104px] items-start gap-x-1 border-y border-line py-5 sm:gap-x-8 sm:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]">
-								<div className="flex flex-col items-center">
-									<p className="font-sans text-sm text-foreground">Dose · g</p>
-									<Dial
-										compact
-										helpers={false}
-										value={form.beanWeight}
-										onChange={setBeanWeight}
-										onEdit={keepManualSetup}
-										min={config.dose.min}
-										max={config.dose.max}
-										label="Dose (ground coffee) dial"
-									/>
-								</div>
-								{ratioValue && (
-									<div className="flex min-w-0 select-none flex-col items-center self-center gap-2">
-										{method === "pour-over" ? (
-											<PourOverRatioInput
-												key={prefillKey}
-												value={ratioValue}
-												onChange={setRatio}
-												onEdit={keepManualSetup}
-											/>
-										) : (
-											<div
-												className="flex flex-col items-center gap-2"
-												aria-live="polite"
-												aria-label={`Ratio 1 to ${ratioValue}`}
-											>
-												<span className="font-data text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-													ratio
-												</span>
-												<span className="font-display text-xl min-[360px]:text-3xl sm:text-5xl italic font-normal leading-none text-primary-700/90 dark:text-primary-200/90">
-													1<span className="mx-1 text-primary/40">:</span>
-													{ratioValue}
-												</span>
-												<div
-													key={ratioValue}
-													aria-hidden="true"
-													className="measure-relation h-px w-12 bg-crema/60"
-												/>
-											</div>
-										)}
-									</div>
-								)}
-								<div className="flex flex-col items-center">
-									<p className="font-sans text-sm text-foreground">
-										{config.brewWeight.label} · g
-									</p>
-									<Dial
-										compact
-										helpers={false}
-										value={form.brewWeight}
-										onChange={setBrewWeight}
-										onEdit={keepManualSetup}
-										min={waterMin}
-										max={waterMax}
-										step={brewWeightStep}
-										label={`${config.brewWeight.label} dial`}
-									/>
-								</div>
-							</div>
-
-							{config.ratioPresets.length > 0 && (
-								<div className="flex flex-wrap justify-center gap-1">
-									{config.ratioPresets.map((preset) => {
-										const active = ratioValue === String(preset);
-										return (
-											<button
-												key={preset}
-												type="button"
-												onClick={() => setRatio(preset)}
-												className={cn(
-													chipClass(active),
-													"min-h-11 min-w-14 px-3 py-1 text-xs",
-												)}
-												data-active={active}
-												aria-pressed={active}
-												aria-label={`Set ratio 1 to ${preset}`}
-											>
-												1:{preset}
-											</button>
-										);
-									})}
-								</div>
-							)}
-							{method !== "pour-over" && (
-								<>
-									{" "}
-									<div className="grid gap-6 md:grid-cols-2">
-										<div className="space-y-2">
-											<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-												{config.time.label}
-											</p>
-											<div className="flex flex-wrap items-center gap-1.5">
-												{config.time.presets.map((t) => {
-													const active = timeSeconds === t;
-													return (
-														<button
-															key={t}
-															type="button"
-															onClick={() =>
-																setField("extractionTime", String(t))
-															}
-															className={chipClass(active)}
-															data-active={active}
-															aria-pressed={active}
-														>
-															{formatExtractionTime(t)}
-														</button>
-													);
-												})}
-												<input
-													type="text"
-													inputMode="decimal"
-													className={cn(inputClass, "w-24")}
-													placeholder={timeExample ? `e.g. ${timeExample}` : ""}
-													value={form.extractionTime}
-													onChange={(e) =>
-														setField("extractionTime", e.target.value)
-													}
-													aria-label={`${config.time.label} in seconds`}
-												/>
-											</div>
-											<p className="font-sans text-xs text-muted-foreground">
-												Seconds, or 1:02 — whatever your scale shows.
-											</p>
-										</div>
-										{config.flow && (
-											<div className="space-y-2">
-												<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-													How did it flow?
-												</p>
-												<div className="flex flex-wrap gap-1.5">
-													{DEFAULT_FLOW.map((f) => (
-														<button
-															key={f}
-															type="button"
-															onClick={() =>
-																setField("flow", form.flow === f ? "" : f)
-															}
-															className={chipClass(form.flow === f)}
-															data-active={form.flow === f}
-															aria-pressed={form.flow === f}
-														>
-															{f}
-														</button>
-													))}
-												</div>
-												<p className="font-sans text-xs text-muted-foreground">
-													First read on the shot, before you taste it.
-												</p>
-											</div>
-										)}
-										{config.waterTemp && (
-											<div className="space-y-2">
-												<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-													Water temp
-												</p>
-												<div className="flex items-center gap-2">
-													<input
-														type="number"
-														inputMode="decimal"
-														min={config.waterTemp.min}
-														max={config.waterTemp.max}
-														step="1"
-														className={cn(inputClass, "w-24")}
-														value={form.waterTemp ?? ""}
-														onChange={(e) =>
-															setField(
-																"waterTemp",
-																e.target.value === ""
-																	? undefined
-																	: Number(e.target.value),
-															)
-														}
-														onBlur={() => {
-															const range = config.waterTemp;
-															if (!range || form.waterTemp == null) return;
-															setField(
-																"waterTemp",
-																clampWeight({
-																	value: form.waterTemp,
-																	min: range.min,
-																	max: range.max,
-																}),
-															);
-														}}
-														aria-label="Water temperature in °C"
-													/>
-													<span className="font-data text-xs text-muted-foreground">
-														°C
-													</span>
-												</div>
-												<p className="font-sans text-xs text-muted-foreground">
-													{config.waterTemp.min}–{config.waterTemp.max} °C, off
-													the kettle.
-												</p>
-											</div>
-										)}
-										{config.heat && (
-											<div className="space-y-2">
-												<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-													Heat
-												</p>
-												<div className="flex flex-wrap gap-1.5">
-													{config.heat.options.map((heat) => (
-														<button
-															key={heat}
-															type="button"
-															onClick={() => setField("heat", heat)}
-															className={chipClass(form.heat === heat)}
-															data-active={form.heat === heat}
-															aria-pressed={form.heat === heat}
-														>
-															{capitalize(heat)}
-														</button>
-													))}
-												</div>
-												<p className="font-sans text-xs text-muted-foreground">
-													The flame or plate under the pot.
-												</p>
-											</div>
-										)}
-									</div>
-									{/* Notes: optional, folded away until asked for */}
-									{showNotes ? (
-										<div className="space-y-2">
-											<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-												Notes
-											</p>
-											<textarea
-												className={cn(inputClass, "min-h-20 w-full resize-y")}
-												placeholder="Pours, prep, anything worth remembering."
-												value={form.notes}
-												onChange={(e) => setField("notes", e.target.value)}
-												aria-label="Notes"
-											/>
-										</div>
-									) : (
-										<button
-											type="button"
-											onClick={() => setNotesOpen(true)}
-											className="tap tap-key gap-1.5 font-sans text-xs text-ink-soft transition-colors hover:text-foreground sm:min-h-0 sm:min-w-0 sm:border-0 sm:bg-transparent sm:p-0"
-										>
-											<Plus className="size-3" />
-											Add notes
-										</button>
-									)}
-								</>
-							)}
-						</section>
+							</section>
+						)}
 
 						{saveError && (
 							<p
@@ -1582,8 +1557,20 @@ export default function BrewLog() {
 						)}
 						<div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 border-t border-border bg-paper px-3 py-2 sm:bottom-0">
 							<div>
-								<p className="text-xs text-ink-soft">
-									{method === "pour-over" ? (
+								<div className="text-xs text-ink-soft">
+									{method === "espresso" ? (
+										machine &&
+										form.beanId && (
+											<button
+												type="button"
+												onClick={() => startShot(false)}
+												disabled={!shotReady}
+												className="min-h-11 text-left text-sm underline underline-offset-4 hover:text-foreground disabled:opacity-40"
+											>
+												Already pulled it
+											</button>
+										)
+									) : method === "pour-over" ? (
 										<ChimeButton chime={chime} />
 									) : (
 										<>
@@ -1591,7 +1578,7 @@ export default function BrewLog() {
 											{machine && ` · ${machine.name}`}
 										</>
 									)}
-								</p>
+								</div>
 								{(!machine || !form.beanId) && (
 									<p className="font-sans text-xs text-muted-foreground">
 										{!machine
@@ -1607,6 +1594,7 @@ export default function BrewLog() {
 									!form.beanId ||
 									!machine ||
 									isSaving ||
+									(method === "espresso" && !shotReady) ||
 									(method === "pour-over" &&
 										form.recipeId != null &&
 										!linkedRecipe)
@@ -1615,9 +1603,11 @@ export default function BrewLog() {
 							>
 								{method === "pour-over"
 									? `Start ${clockTime(guide.duration)}`
-									: isSaving
-										? "Saving…"
-										: `Save the ${noun}`}
+									: method === "espresso"
+										? "Start the shot"
+										: isSaving
+											? "Saving…"
+											: `Save the ${noun}`}
 							</button>
 						</div>
 					</form>

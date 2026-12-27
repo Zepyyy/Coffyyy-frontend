@@ -92,3 +92,18 @@ export const useGrindSettingsForBean = (
 		) ?? []
 	);
 };
+
+/**
+ * Dial-in advice for the bean's next espresso, tagged with the bean it answers
+ * so callers can ignore a stale result. Undefined while loading.
+ */
+export const useShotAdvice = (beanId: number | undefined) => {
+	const result = useLiveQuery(
+		async () => ({
+			beanId,
+			advice: await brewStatsApi.getShotAdvice(beanId),
+		}),
+		[beanId],
+	);
+	return result?.beanId === beanId ? result?.advice : undefined;
+};

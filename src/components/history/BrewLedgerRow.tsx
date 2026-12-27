@@ -8,6 +8,7 @@ import {
 	formatRecipeDelta,
 	strengthLabel,
 	tasteLabel,
+	flowLabel,
 } from "@/lib/brewFormat";
 import { formatRatio, methodConfig } from "@/lib/brewMethods";
 import { MethodIcon } from "@/components/method/MethodMarks";
@@ -363,7 +364,7 @@ export function BrewLedgerRow({
 									: null,
 							],
 							[config.time.label, time],
-							["Flow", config.flow ? (brew.flow ?? null) : null],
+							["Flow", config.flow ? flowLabel(brew.flow) : null],
 							["Water temp", temp],
 							["Heat", heat],
 							["Method", showMethod ? config.label : null],

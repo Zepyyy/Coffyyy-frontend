@@ -14,6 +14,7 @@ export {
 	getBeanFilters,
 	getBeanSuggestions,
 } from "./api/beans";
+export { getBeanPicks } from "./api/beanPicks";
 export {
 	getRecentBrews,
 	getLatestUnratedBrew,
@@ -25,6 +26,7 @@ export {
 	getBrewsForBeanId,
 	getBrewSuggestions,
 	getGrindSettingsForBean,
+	getShotAdvice,
 	getLastUsedMachineId,
 	getBrewFormStart,
 } from "./api/brews";
@@ -82,6 +84,7 @@ export {
 	updateBeanByName,
 	updateBrewById,
 	updateBrewByName,
+	updateHeldBrew,
 	updateMachineById,
 	updateRecipeById,
 } from "../db/crud/update";

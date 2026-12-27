@@ -1,128 +1,82 @@
 import { Star } from "lucide-react";
 import { useState } from "react";
 import BeanVerdictPicker from "@/components/feedback/BeanVerdictPicker";
+import {
+	nearestOption,
+	RATING_ENDS,
+	RATING_WORDS,
+	STRENGTH_OPTIONS,
+	TASTE_OPTIONS,
+	tasteDirection,
+	type TastingOption,
+} from "@/components/feedback/tastingScale";
 import TasteStrengthChart from "@/components/home/TasteStrengthChart";
 import { Button } from "@/components/ui/button";
 import { methodConfig } from "@/lib/brewMethods";
-import { updateBrewById } from "@/lib/data";
+import { updateHeldBrew } from "@/lib/data";
 import { cn } from "@/lib/utils";
 import type { Beans } from "@/types/BeanTypes";
 import type { Brews } from "@/types/BrewTypes";
 
-const TASTE_HINT: Record<string, string> = {
-	"-5": "Very sour. Go finer and extract longer.",
-	"-4": "Sour. Go finer or let it run a bit longer.",
-	"-3": "Slightly sour. Nudge the grind finer.",
-	"-2": "A touch sour. Close to dialed in.",
-	"-1": "Almost there. Tiny grind tweak.",
-	"0": "Balanced. Taste is on target.",
-	"1": "Almost there. Tiny grind tweak.",
-	"2": "A touch bitter. Close to dialed in.",
-	"3": "Slightly bitter. Nudge the grind coarser.",
-	"4": "Bitter. Go coarser or shorten the {brew}.",
-	"5": "Very bitter. Go coarser and shorten the {brew}.",
-};
-
-const STRENGTH_HINT: Record<string, string> = {
-	"-5": "Very weak. Increase dose or decrease {yield}.",
-	"-4": "Weak. Increase dose or cut {yield} a bit.",
-	"-3": "Slightly weak. Tighten the ratio.",
-	"-2": "A touch weak. Strength is close.",
-	"-1": "Almost there. Small ratio tweak.",
-	"0": "Balanced. Strength is on target.",
-	"1": "Almost there. Small ratio tweak.",
-	"2": "A touch strong. Loosen the ratio slightly.",
-	"3": "Slightly strong. Decrease dose or increase {yield}.",
-	"4": "Strong. Back off the dose or push more {yield}.",
-	"5": "Very strong. Decrease dose and increase {yield}.",
-};
-
-/** Fills a hint's {brew}/{yield} slots with the method's own words. */
-function methodHint(template: string, method: Brews["method"]): string {
-	const config = methodConfig(method);
-	return template
-		.replace("{brew}", config.method === "espresso" ? "shot" : "brew")
-		.replace("{yield}", config.brewWeight.label.toLowerCase());
-}
-
-/**
- * A -5..5 axis rendered as an instrument gauge: the crema fill measures the
- * deviation from balanced (the center), not progress from the left.
- */
-function AxisSlider({
-	value,
-	touched,
-	onChange,
-	leftLabel,
-	centerLabel,
-	rightLabel,
-	hint,
-}: {
-	value: number;
+type Answer = {
+	/** The stored score, or the tapped word's; null = unknown. */
+	value: number | null;
+	/** Only a tap makes an answer worth writing back. */
 	touched: boolean;
-	onChange: (value: number) => void;
-	leftLabel: string;
-	centerLabel: string;
-	rightLabel: string;
-	hint: string;
-}) {
-	const centerPct = 50;
-	const thumbPct = ((value + 5) / 10) * 100;
-	const from = Math.min(centerPct, thumbPct);
-	const to = Math.max(centerPct, thumbPct);
+};
 
+/** One question about the cup, answered with a word. Tapping it again clears. */
+function WordScale({
+	label,
+	options,
+	answer,
+	onChange,
+	className,
+}: {
+	label: string;
+	options: readonly TastingOption[];
+	answer: Answer;
+	onChange: (answer: Answer) => void;
+	className?: string;
+}) {
+	const selected = nearestOption(options, answer.value);
 	return (
-		<div className="space-y-1">
-			<div className="space-y-0">
-				<input
-					type="range"
-					min={-5}
-					max={5}
-					step={1}
-					value={value}
-					onChange={(event) => onChange(Number(event.target.value))}
-					aria-label={`${leftLabel} to ${rightLabel}`}
-					aria-valuetext={touched ? hint : "Not rated"}
-					className="h-11 w-full cursor-pointer appearance-none bg-transparent focus:outline-none [&::-moz-range-thumb]:size-4 [&::-moz-range-thumb]:rounded-full [&::-moz-range-thumb]:border-2 [&::-moz-range-thumb]:border-crema [&::-moz-range-thumb]:bg-paper-raised [&::-moz-range-thumb]:shadow-sm [&::-webkit-slider-thumb]:size-4 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:border-2 [&::-webkit-slider-thumb]:border-crema [&::-webkit-slider-thumb]:bg-paper-raised [&::-webkit-slider-thumb]:shadow-[0_1px_4px_oklch(0.33_0.03_50/0.3)] [&::-webkit-slider-thumb]:transition-transform [&::-webkit-slider-thumb]:hover:scale-110"
-					style={{
-						// The crema fill measures deviation from balanced, so it is
-						// zero-width at center — a permanent hairline rail keeps the
-						// gauge readable at rest.
-						background: `linear-gradient(to right, transparent ${from}%, var(--color-crema) ${from}%, var(--color-crema) ${to}%, transparent ${to}%) center / 100% 2px no-repeat, linear-gradient(var(--color-line-strong), var(--color-line-strong)) center / 1px 14px no-repeat, repeating-linear-gradient(to right, var(--color-line-strong) 0 1px, transparent 1px 10%) center / calc(100% + 1px) 7px no-repeat, linear-gradient(var(--color-line-strong), var(--color-line-strong)) center / 100% 1px no-repeat`,
-					}}
-				/>
-				<div className="-mt-2 flex items-center justify-between font-data text-[10px] uppercase tracking-[0.14em] text-ink-faint select-none">
-					<span>{leftLabel}</span>
+		<div
+			role="group"
+			aria-label={label}
+			className={cn("grid gap-0.5 min-[380px]:gap-1", className)}
+		>
+			{options.map((option) => {
+				const active = option === selected;
+				return (
 					<button
+						key={option.label}
 						type="button"
-						onClick={() => onChange(0)}
-						aria-label={`Mark ${leftLabel.toLowerCase()} to ${rightLabel.toLowerCase()} as balanced`}
-						aria-pressed={touched && value === 0}
-						className="min-h-11 px-2 text-crema-deep transition-colors hover:text-foreground active:translate-y-px"
+						onClick={() =>
+							onChange({ value: active ? null : option.value, touched: true })
+						}
+						aria-pressed={active}
+						data-active={active}
+						className={cn(
+							"opt-frame flex min-h-12 min-w-0 items-center justify-center border px-0.5 text-center font-sans text-xs leading-tight transition-colors [overflow-wrap:normal] min-[380px]:text-[13px]",
+							active
+								? "border-primary bg-primary/10 text-primary-800 dark:text-primary-200"
+								: "border-line-strong bg-paper-raised text-ink-soft hover:border-primary/40 hover:text-foreground",
+						)}
 					>
-						{centerLabel}
+						{option.label}
 					</button>
-					<span>{rightLabel}</span>
-				</div>
-			</div>
-			<p
-				className={cn(
-					"min-h-4 text-center font-sans text-xs",
-					touched ? "text-ink-soft" : "text-ink-faint",
-				)}
-			>
-				{touched ? hint : "Not rated"}
-			</p>
+				);
+			})}
 		</div>
 	);
 }
 
-type AxisState = { value: number; touched: boolean };
-
 /**
- * Post-taste feedback for one brew: an optional overall rating, the taste and
- * strength axes, and the bean verdict (saved on the bean). Untouched axes
- * are left out, so a quick save never invents "balanced" data.
+ * Post-taste feedback for one brew, asked in the order you notice things: how
+ * it tasted, how strong it was, then the stars, and the bean verdict (saved on
+ * the bean). Unanswered questions are left out, so a quick save never invents
+ * "balanced" data and an old in-between score survives until it is changed.
  */
 export default function BrewFeedback({
 	brew,
@@ -141,22 +95,24 @@ export default function BrewFeedback({
 	bare?: boolean;
 }) {
 	const [overallRating, setOverallRating] = useState(brew.overallRating ?? 0);
-	const [taste, setTaste] = useState<AxisState>({
-		value: brew.tasteScore ?? 0,
-		touched: brew.tasteScore != null,
+	const [taste, setTaste] = useState<Answer>({
+		value: brew.tasteScore ?? null,
+		touched: false,
 	});
-	const [strength, setStrength] = useState<AxisState>({
-		value: brew.strengthScore ?? 0,
-		touched: brew.strengthScore != null,
+	const [strength, setStrength] = useState<Answer>({
+		value: brew.strengthScore ?? null,
+		touched: false,
 	});
 	const [saving, setSaving] = useState(false);
 	const [saved, setSaved] = useState(false);
 	const [saveError, setSaveError] = useState<string | null>(null);
 	const hasFeedback =
 		overallRating > 0 ||
-		taste.touched ||
-		strength.touched ||
-		brew.overallRating != null;
+		taste.value != null ||
+		strength.value != null ||
+		brew.overallRating != null ||
+		brew.tasteScore != null ||
+		brew.strengthScore != null;
 
 	const date = new Date(brew.date).toLocaleDateString(undefined, {
 		month: "short",
@@ -167,8 +123,12 @@ export default function BrewFeedback({
 
 	const specs = [
 		brew.grindSize != null ? `grind ${brew.grindSize}` : null,
-		brew.beanWeight ? `${brew.beanWeight}g` : null,
-		brew.brewWeight ? `→ ${brew.brewWeight}g` : null,
+		[
+			brew.beanWeight ? `${brew.beanWeight}g` : null,
+			brew.brewWeight ? `${brew.brewWeight}g` : null,
+		]
+			.filter(Boolean)
+			.join(" → "),
 	]
 		.filter(Boolean)
 		.join(" · ");
@@ -182,11 +142,9 @@ export default function BrewFeedback({
 			const payload: Partial<Brews> = {};
 			if (overallRating > 0) payload.overallRating = overallRating;
 			else if (brew.overallRating != null) payload.overallRating = undefined;
-			if (taste.touched || brew.tasteScore != null)
-				payload.tasteScore = taste.value;
-			if (strength.touched || brew.strengthScore != null)
-				payload.strengthScore = strength.value;
-			if ((await updateBrewById(payload, brew.id)) !== 1) {
+			if (taste.touched) payload.tasteScore = taste.value ?? undefined;
+			if (strength.touched) payload.strengthScore = strength.value ?? undefined;
+			if ((await updateHeldBrew(payload, brew)) !== 1) {
 				throw new Error("Brew no longer exists");
 			}
 		} catch {
@@ -233,7 +191,49 @@ export default function BrewFeedback({
 
 			{!saved && (
 				<fieldset disabled={saving} className="min-w-0 space-y-5">
-					<div className="space-y-1">
+					{/* Two questions, and the compass drawing the answer beside them. */}
+					<div className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-x-3 gap-y-4 sm:grid-cols-[minmax(0,1fr)_12rem] sm:items-start sm:gap-x-8">
+						<div className="space-y-2 max-sm:col-span-2">
+							<p className="eyebrow">Taste</p>
+							<WordScale
+								label="Taste"
+								options={TASTE_OPTIONS}
+								answer={taste}
+								onChange={setTaste}
+								className="grid-cols-[1fr_1fr_1.4fr_1fr_1fr]"
+							/>
+							<p className="font-sans text-xs leading-snug text-ink-soft">
+								Sour is sharp like lemon, on the sides of the tongue. Bitter is
+								dry and burnt, and stays at the back.
+							</p>
+							{/* The line is held open so answering never moves the next row. */}
+							{methodConfig(brew.method).method !== "espresso" && (
+								<p
+									aria-live="polite"
+									className="min-h-5 font-sans text-[13px] text-foreground"
+								>
+									{tasteDirection(taste.value, brew.method)}
+								</p>
+							)}
+						</div>
+						<TasteStrengthChart
+							ChartData={[]}
+							current={{ taste: taste.value, strength: strength.value }}
+							className="block w-36 max-sm:order-1 max-sm:-mx-6 max-sm:-my-4 max-sm:[&_path]:[vector-effect:non-scaling-stroke] max-sm:[&_text]:hidden sm:row-span-2 sm:w-full sm:self-center"
+						/>
+						<div className="space-y-2">
+							<p className="eyebrow">Strength</p>
+							<WordScale
+								label="Strength"
+								options={STRENGTH_OPTIONS}
+								answer={strength}
+								onChange={setStrength}
+								className="grid-cols-3"
+							/>
+						</div>
+					</div>
+
+					<div className="border-t border-line/70 pt-4">
 						<p className="eyebrow">Overall rating</p>
 						<div
 							className="flex flex-wrap items-center"
@@ -263,6 +263,19 @@ export default function BrewFeedback({
 									</button>
 								);
 							})}
+						</div>
+						<div className="flex min-h-11 items-center gap-2">
+							<p
+								aria-live="polite"
+								className={cn(
+									"font-sans text-[13px]",
+									overallRating > 0 ? "text-foreground" : "text-ink-faint",
+								)}
+							>
+								{overallRating > 0
+									? RATING_WORDS[overallRating - 1]
+									: RATING_ENDS}
+							</p>
 							{overallRating > 0 && (
 								<button
 									type="button"
@@ -272,44 +285,6 @@ export default function BrewFeedback({
 									Clear
 								</button>
 							)}
-						</div>
-					</div>
-
-					{/* The cup lands on the same compass the bean's stats use. */}
-					<div className="grid grid-cols-1 items-center gap-x-8 gap-y-4 border-t border-line/70 pt-5 sm:grid-cols-[13rem_minmax(0,1fr)]">
-						<TasteStrengthChart
-							ChartData={[]}
-							current={{
-								taste: taste.touched ? taste.value : null,
-								strength: strength.touched ? strength.value : null,
-							}}
-							className="mx-auto block w-44 max-w-full sm:w-full"
-						/>
-						<div className="space-y-4">
-							<div className="space-y-1">
-								<p className="eyebrow">Taste</p>
-								<AxisSlider
-									value={taste.value}
-									touched={taste.touched}
-									onChange={(value) => setTaste({ value, touched: true })}
-									leftLabel="Sour"
-									centerLabel="Balanced"
-									rightLabel="Bitter"
-									hint={methodHint(TASTE_HINT[taste.value], brew.method)}
-								/>
-							</div>
-							<div className="space-y-1">
-								<p className="eyebrow">Strength</p>
-								<AxisSlider
-									value={strength.value}
-									touched={strength.touched}
-									onChange={(value) => setStrength({ value, touched: true })}
-									leftLabel="Weak"
-									centerLabel="Balanced"
-									rightLabel="Strong"
-									hint={methodHint(STRENGTH_HINT[strength.value], brew.method)}
-								/>
-							</div>
 						</div>
 					</div>
 

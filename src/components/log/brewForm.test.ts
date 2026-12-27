@@ -14,6 +14,7 @@ import {
 	repeatNotices,
 	repeatStart,
 	toNewBrew,
+	withDose,
 } from "./brewForm";
 
 function brew(overrides: Partial<Brews>): Brews {
@@ -62,7 +63,7 @@ describe("methodDefaults", () => {
 });
 
 describe("dialsFromBrew", () => {
-	it("picks up the brew's dials, time normalised to seconds", () => {
+	it("picks up the settings and leaves what was observed behind", () => {
 		const dials = dialsFromBrew(
 			brew({ extractionTime: "0:28", flow: "Even" }),
 			"espresso",
@@ -71,17 +72,24 @@ describe("dialsFromBrew", () => {
 			grindSize: 11,
 			beanWeight: 18,
 			brewWeight: 40,
-			extractionTime: "28",
-			flow: "Even",
+			extractionTime: "",
+			flow: "",
 			notes: "",
 		});
 	});
 
 	it("only carries extras the method shows", () => {
 		const moka = dialsFromBrew(
-			brew({ method: "moka", brewWeight: 100, flow: "Even", heat: "low" }),
+			brew({
+				method: "moka",
+				brewWeight: 100,
+				flow: "Even",
+				heat: "low",
+				extractionTime: "240",
+			}),
 			"moka",
 		);
+		expect(moka.extractionTime).toBe("");
 		expect(moka.flow).toBe("");
 		expect(moka.heat).toBe("low");
 		expect(moka.waterTemp).toBeUndefined();
@@ -148,6 +156,16 @@ describe("brewWeightForRatio", () => {
 		expect(brewWeightForRatio(24, 2.5, "espresso")).toBe(
 			methodConfig("espresso").brewWeight.max,
 		);
+	});
+});
+
+describe("withDose", () => {
+	it("moves the target with the dose", () => {
+		const dials = methodDefaults("espresso");
+		expect(withDose(dials, 17.5)).toMatchObject({
+			beanWeight: 17.5,
+			brewWeight: 35,
+		});
 	});
 });
 

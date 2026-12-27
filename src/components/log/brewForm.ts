@@ -3,7 +3,7 @@
  * from the last brew or a recipe, and the save payload. Every number comes
  * from the method config.
  */
-import { type BrewMethod, methodConfig } from "@/lib/brewMethods";
+import { type BrewMethod, methodConfig, ratioValue } from "@/lib/brewMethods";
 import { clampWeight, parseExtractionTime } from "@/lib/utils";
 import type { BrewHeat, Brews, NewBrew } from "@/types/BrewTypes";
 import type { Recipes } from "@/types/RecipeTypes";
@@ -75,8 +75,9 @@ export function methodDefaults(method: BrewMethod): BrewDials {
 }
 
 /**
- * Dials picked up from a previous brew of the same method. Weights are
- * clamped to the method's dial range; notes stay with the old brew.
+ * Settings picked up from a previous brew of the same method. Weights are
+ * clamped to the method's dial range. What was observed (time, flow) and
+ * noted stays with the old brew: carrying it over would log it as new fact.
  */
 export function dialsFromBrew(brew: Brews, method: BrewMethod): BrewDials {
 	const config = methodConfig(method);
@@ -86,26 +87,20 @@ export function dialsFromBrew(brew: Brews, method: BrewMethod): BrewDials {
 		beanWeight: clampDose(brew.beanWeight ?? base.beanWeight, method),
 		brewWeight: clampBrewWeight(brew.brewWeight ?? base.brewWeight, method),
 		targetRatio: undefined,
-		extractionTime: secondsText(brew.extractionTime),
-		flow: config.flow ? (brew.flow ?? "") : "",
+		extractionTime: "",
+		flow: "",
 		waterTemp: clampWaterTemp(brew.waterTemp, method),
 		heat: config.heat ? (brew.heat ?? config.heat.default) : undefined,
 		notes: "",
 	};
 }
 
-/**
- * Dials for repeating a brew: its settings, with this attempt's time, flow
- * and notes left blank to observe afresh.
- */
+/** Dials for repeating a brew; pour-over water keeps its exact weight. */
 export function dialsForRepeat(brew: Brews, method: BrewMethod): BrewDials {
 	return {
 		...dialsFromBrew(brew, method),
 		...(method === "pour-over" &&
 			brew.brewWeight > 0 && { brewWeight: brew.brewWeight }),
-		extractionTime: "",
-		flow: "",
-		notes: "",
 	};
 }
 
@@ -197,6 +192,16 @@ export function brewWeightForRatio(
 	return method === "pour-over"
 		? Math.max(0.1, round1(beanWeight * ratio))
 		: clampBrewWeight(beanWeight * ratio, method);
+}
+
+/** A new dose, with the target weight moved along to hold the ratio. */
+export function withDose<T extends BrewDials>(dials: T, beanWeight: number): T {
+	const ratio = ratioValue(dials.beanWeight, dials.brewWeight);
+	return {
+		...dials,
+		beanWeight,
+		brewWeight: ratio == null ? dials.brewWeight : round1(beanWeight * ratio),
+	};
 }
 
 /**

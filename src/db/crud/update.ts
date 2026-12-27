@@ -1,6 +1,6 @@
 import { pourScheduleError } from "@/lib/pourSchedule";
 import type { Beans } from "@/types/BeanTypes";
-import type { BrewChanges } from "@/types/BrewTypes";
+import type { BrewChanges, Brews } from "@/types/BrewTypes";
 import type { Machines } from "@/types/MachineTypes";
 import type { RecipeChanges } from "@/types/RecipeTypes";
 import { db } from "../db";
@@ -22,6 +22,22 @@ async function updateBrewByName(brew: BrewChanges, name: string) {
 /** Method is immutable and recipe links go through linkBrewToRecipe. */
 async function updateBrewById(brew: BrewChanges, id: number) {
 	return db.Brews.update(id, brew);
+}
+
+/**
+ * Updates a brew held on screen. A sync can replace local rows and their keys
+ * meanwhile, so the stable ID decides and the key is only a fallback.
+ */
+async function updateHeldBrew(
+	changes: BrewChanges,
+	held: Pick<Brews, "id" | "localId">,
+) {
+	return db.transaction("rw", db.Brews, async () => {
+		const current = held.localId
+			? await db.Brews.where("localId").equals(held.localId).first()
+			: undefined;
+		return updateBrewById(changes, current?.id ?? held.id);
+	});
 }
 
 /** A Brewer's method is locked once it has brews; changing it then throws. */
@@ -83,6 +99,7 @@ export {
 	updateBeanByName,
 	updateBrewById,
 	updateBrewByName,
+	updateHeldBrew,
 	updateMachineById,
 	updateRecipeById,
 };

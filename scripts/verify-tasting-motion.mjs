@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 const base = process.env.BASE_URL ?? "http://127.0.0.1:5183";
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+	executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
+});
 try {
 	const page = await browser.newPage({
 		viewport: { width: 390, height: 920 },
@@ -68,7 +70,8 @@ try {
 		exact: true,
 	});
 	const balanced = page.getByRole("button", {
-		name: "Mark sour to bitter as balanced",
+		name: "Balanced",
+		exact: true,
 	});
 	const fold = page.getByRole("button", { name: "Fold away", exact: true });
 	const activeMotion = () =>
@@ -173,6 +176,7 @@ try {
 	});
 	await page
 		.getByText("Focus bean 29", { exact: true })
+		.last()
 		.waitFor({ state: "attached" });
 	await page.setViewportSize({ width: 390, height: 600 });
 	await add.click();
@@ -256,9 +260,55 @@ try {
 		undefined,
 		"retry does not invent untouched strength",
 	);
+
+	// Old in-between scores show their nearest word and survive an unrelated
+	// save; tapping the shown word clears it back to unknown.
+	await page.evaluate(async () => {
+		const { db } = await import("/src/db/db.ts");
+		await db.Beans.update(101, { name: "Moonwalk" });
+		await db.Brews.update(401, { tasteScore: -3, strengthScore: 5 });
+	});
+	await page.goto(base + "/history?view=timeline");
+	await page.setViewportSize({ width: 320, height: 720 });
+	const row = page.locator("article > button[aria-expanded]").first();
+	await row.click();
+	assert.ok(
+		await page.evaluate(
+			() =>
+				document.documentElement.scrollWidth <=
+				document.documentElement.clientWidth,
+		),
+		"history editor fits 320",
+	);
+	const taste = page.getByRole("group", { name: "Taste", exact: true });
+	const strength = page.getByRole("group", { name: "Strength", exact: true });
+	const pressed = (scope, name) =>
+		scope
+			.getByRole("button", { name, exact: true })
+			.getAttribute("aria-pressed");
+	assert.equal(await pressed(taste, "Sour"), "true");
+	assert.equal(await pressed(strength, "Heavy"), "true");
+	for (const scope of [taste, strength])
+		for (const chip of await scope.getByRole("button").all()) {
+			const box = await chip.boundingBox();
+			assert.ok(box.width >= 44 && box.height >= 44, "chips are tappable");
+		}
+	await page.getByRole("button", { name: "Rate 5 out of 5" }).click();
+	await page.getByText("Best I’ve made", { exact: true }).waitFor();
+	await strength.getByRole("button", { name: "Heavy", exact: true }).click();
+	assert.equal(await pressed(strength, "Heavy"), "false");
+	await page.getByRole("button", { name: "Save notes", exact: true }).click();
+	await page.getByText("Notes saved", { exact: true }).waitFor();
+	const edited = await page.evaluate(async () => {
+		const { db } = await import("/src/db/db.ts");
+		return db.Brews.get(401);
+	});
+	assert.equal(edited.overallRating, 5);
+	assert.equal(edited.tasteScore, -3, "untouched old score is kept");
+	assert.equal(edited.strengthScore, undefined, "cleared score is unknown");
 	assert.deepEqual(errors, []);
 	console.log(
-		"PASS: continuity open/fold, preserved drafts, delayed failure/retry, in-flight guard, reduce, interrupted reversal, long-shelf focus recovery, long names320/390/1280; no page errors.",
+		"PASS: continuity open/fold, preserved drafts, delayed failure/retry, in-flight guard, reduce, interrupted reversal, long-shelf focus recovery, long names320/390/1280, old scores kept, answers cleared; no page errors.",
 	);
 } finally {
 	await browser.close();

@@ -269,22 +269,28 @@ try {
 		.waitFor();
 	assert.equal(
 		await page
-			.getByRole("button", { name: "12", exact: true })
-			.getAttribute("data-active"),
-		"true",
+			.getByRole("textbox", { name: "Grind", exact: true })
+			.inputValue(),
+		"12",
 	);
+	await page
+		.getByRole("button", { name: "Already pulled it", exact: true })
+		.click();
 	assert.equal(
-		await page.getByRole("textbox", { name: "Time in seconds" }).inputValue(),
+		await page
+			.getByRole("textbox", { name: "Shot time in seconds" })
+			.inputValue(),
 		"",
 	);
+	await page
+		.getByRole("textbox", { name: "Weight in the cup in grams" })
+		.fill("36");
 	await page
 		.getByRole("button", { name: "Save the shot", exact: true })
 		.click();
 	await page
-		.getByRole("button", { name: "Add taste notes", exact: false })
-		.click();
-	await page
-		.getByRole("button", { name: "Mark sour to bitter as balanced" })
+		.getByRole("group", { name: "Taste", exact: true })
+		.getByRole("button", { name: "Balanced", exact: true })
 		.click();
 	await page.getByRole("button", { name: "Save notes", exact: true }).click();
 	await page.getByText("Notes saved", { exact: true }).waitFor();

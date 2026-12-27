@@ -1,5 +1,6 @@
 import { db } from "@/db/db";
 import { BREW_METHODS, methodConfig } from "@/lib/brewMethods";
+import { flowLabel } from "@/lib/brewFormat";
 import { formatExtractionTime, parseExtractionTime } from "@/lib/utils";
 import type {
 	BeanBrewInsights,
@@ -130,7 +131,7 @@ export function buildParameterSummary(
 				? null
 				: formatExtractionTime(Math.round(averageExtractionSeconds)),
 		_flow: config.flow
-			? (mostCommon(brews.map((brew) => brew.flow)) ?? "—")
+			? (mostCommon(brews.map((brew) => flowLabel(brew.flow))) ?? "—")
 			: null,
 		waterTemp: config.waterTemp
 			? average(brews.map((brew) => brew.waterTemp ?? null))

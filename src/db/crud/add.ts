@@ -72,14 +72,17 @@ async function sessionReferences(identity: BrewSessionIdentity) {
 }
 
 /** Resolve the setup's current local keys when returning from the timer. */
-async function restoreBrewSession(identity: BrewSessionIdentity) {
+async function restoreBrewSession(
+	identity: BrewSessionIdentity,
+	method: Machines["method"] = "pour-over",
+) {
 	return db.transaction("r", [db.Beans, db.Machines, db.Recipes], async () => {
 		const { bean, machine, recipe } = await sessionReferences(identity);
 		return {
 			beanId: bean?.id,
-			machineId: machine?.method === "pour-over" ? machine.id : undefined,
+			machineId: machine?.method === method ? machine.id : undefined,
 			recipeId:
-				recipe?.method === "pour-over" &&
+				recipe?.method === method &&
 				(recipe.beanId == null || recipe.beanId === bean?.id)
 					? recipe.id
 					: undefined,
@@ -91,6 +94,7 @@ async function restoreBrewSession(identity: BrewSessionIdentity) {
 async function saveBrewSession(
 	brew: NewBrew,
 	identity: BrewSessionIdentity,
+	method: Machines["method"] = "pour-over",
 ): Promise<Brews | Error> {
 	try {
 		return await db.transaction(
@@ -116,7 +120,7 @@ async function saveBrewSession(
 						machineId: machine.id,
 						recipeId: recipe?.id,
 					},
-					"pour-over",
+					method,
 					identity.attemptId,
 				);
 			},
