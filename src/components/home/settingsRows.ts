@@ -1,3 +1,4 @@
+import { flowLabel } from "@/lib/brewFormat";
 import { methodConfig } from "@/lib/brewMethods";
 import { formatExtractionTime } from "@/lib/utils";
 import type { BeanBrewParameterSummary, Brews } from "@/types/BrewTypes";
@@ -28,7 +29,7 @@ export function rowFromBrew(label: string, brew: Brews): SettingsRow {
 				: null,
 		time: formatExtractionTime(brew.extractionTime),
 		extra: config.flow
-			? (brew.flow?.toLowerCase() ?? null)
+			? (flowLabel(brew.flow)?.toLowerCase() ?? null)
 			: config.waterTemp
 				? brew.waterTemp == null
 					? null

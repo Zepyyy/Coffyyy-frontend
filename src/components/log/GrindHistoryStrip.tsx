@@ -1,5 +1,5 @@
 import { cn, formatExtractionTime, formatRelativeDay } from "@/lib/utils";
-import { flowClass } from "@/lib/brewFormat";
+import { flowClass, flowLabel } from "@/lib/brewFormat";
 import type { GrindSettingSummary } from "@/lib/data";
 
 /**
@@ -26,7 +26,7 @@ export default function GrindHistoryStrip({
 			<div className="flex flex-wrap gap-1.5">
 				{settings.map(({ grindSize, lastBrew, shotCount }) => {
 					const active = grindSize === selectedGrind;
-					const flow = lastBrew.flow;
+					const flow = flowLabel(lastBrew.flow);
 					const time = formatExtractionTime(lastBrew.extractionTime);
 					return (
 						<button

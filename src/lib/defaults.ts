@@ -16,11 +16,12 @@ export const DEFAULT_DOMINANT_NOTES: Array<Beans["dominantNote"]> = [
 	"Spices",
 	"Sweet",
 ];
+/** What you can see a shot do. Older brews may hold other words; see `flowLabel`. */
 export const DEFAULT_FLOW: Array<string> = [
 	"Perfect",
-	"Even",
-	"Uneven",
-	"Struggling",
+	"Too fast",
+	"Too slow",
+	"One-sided",
 ];
 export const DEFAULT_OVERALL_RATING: Array<string> = [
 	"Excellent",

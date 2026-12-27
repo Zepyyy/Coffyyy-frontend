@@ -49,7 +49,7 @@ const CONFIG: Record<BrewMethod, BrewMethodConfig> = {
 		label: "Espresso",
 		dose: { min: 12, max: 24, default: 18 },
 		brewWeight: { label: "Yield", min: 12, max: 48, default: 36 },
-		grind: { default: 12, presets: range(8, 20) },
+		grind: { default: 12, presets: range(1, 20) },
 		ratioPresets: [1.5, 2, 2.5],
 		time: { label: "Time", presets: [25, 28, 30, 32, 36] },
 		flow: true,

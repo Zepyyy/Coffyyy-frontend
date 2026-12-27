@@ -1,5 +1,6 @@
 import type { Beans } from "@/types/BeanTypes";
 import { methodConfig } from "@/lib/brewMethods";
+import { DEFAULT_FLOW } from "@/lib/defaults";
 import { randomId } from "@/lib/randomId";
 import type { BrewMethod, Brews } from "@/types/BrewTypes";
 import type { Machines } from "@/types/MachineTypes";
@@ -117,7 +118,6 @@ const MACHINE_SPECS: Array<{
 	},
 ];
 const HEATS = ["low", "medium", "medium", "high"] as const;
-const FLOWS = ["Perfect", "Even", "Uneven", "Struggling"];
 
 function randomInt(min: number, max: number) {
 	return Math.floor(Math.random() * (max - min + 1)) + min;
@@ -199,7 +199,7 @@ function brewValues(method: BrewMethod) {
 		grindSize: randomInt(8, 18),
 		beanWeight: randomInt(17, 21),
 		brewWeight: randomInt(30, 46),
-		flow: pick(FLOWS),
+		flow: pick(DEFAULT_FLOW),
 		extractionTime: `${randomInt(25, 40)}s`,
 	};
 }

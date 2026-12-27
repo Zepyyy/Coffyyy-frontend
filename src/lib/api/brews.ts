@@ -1,5 +1,6 @@
 import { BREW_METHODS } from "@/lib/brewMethods";
 import { db } from "@/db/db";
+import { adviseShot, type ShotAdvice } from "@/lib/espresso";
 import type { BeanCardProps } from "@/types/BeanTypes";
 import type { BrewMethod, BrewSuggestions, Brews } from "@/types/BrewTypes";
 import type { MachineCardProps } from "@/types/MachineTypes";
@@ -132,6 +133,20 @@ export async function getLastUsedMachineId(
 	const brews = await db.Brews.orderBy("date").reverse().toArray();
 	const last = brews.find((b) => b.machineId != null && ids.has(b.machineId));
 	return last?.machineId ?? machines[0].id;
+}
+
+/** What to set for the next espresso of one bean; null without a bean. */
+export async function getShotAdvice(
+	beanId: number | undefined,
+): Promise<ShotAdvice | null> {
+	if (!beanId) return null;
+	const shots = (await db.Brews.orderBy("date").reverse().toArray()).filter(
+		(brew) => brew.method === "espresso",
+	);
+	return adviseShot(
+		shots.filter((brew) => brew.beanId === beanId),
+		shots[0],
+	);
 }
 
 export type BrewFormStart = {

@@ -28,6 +28,8 @@ describe("brewMethods", () => {
 		});
 		expect(espresso.brewWeight.label).toBe("Yield");
 		expect(espresso.time.presets).toEqual([25, 28, 30, 32, 36]);
+		// A shot that gushes at 8 needs somewhere finer to go.
+		expect(Math.min(...espresso.grind.presets)).toBeLessThan(8);
 		expect(espresso.flow).toBe(true);
 		expect(espresso.waterTemp).toBeNull();
 		expect(espresso.heat).toBeNull();

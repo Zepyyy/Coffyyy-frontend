@@ -21,15 +21,28 @@ export function scoreClass(value: number | undefined | null): string {
 	return value < 0 ? "text-tag-teal-500" : "text-tag-orange-500";
 }
 
+/** Words the flow question used before, and what they meant. */
+const FLOW_RENAMES: Record<string, string> = {
+	struggling: "Too slow",
+	uneven: "One-sided",
+};
+
 /**
- * Extraction behavior color: how the shot ran, independent of how it
- * tasted. Struggling means the puck choked up; uneven means channeling.
+ * A shot's flow in today's words. Stored brews keep what was logged; reading
+ * through here keeps old and new shots in one vocabulary.
  */
+export function flowLabel(flow: string | undefined | null): string | null {
+	if (!flow) return null;
+	return FLOW_RENAMES[flow.toLowerCase()] ?? flow;
+}
+
+/** Color for how the shot ran, independent of how it tasted. */
 export function flowClass(flow: string | undefined | null): string {
-	if (!flow) return "text-muted-foreground";
-	const normalized = flow.toLowerCase();
-	if (normalized === "struggling") return "text-destructive";
-	if (normalized === "uneven") return "text-tag-orange-500";
+	const normalized = flowLabel(flow)?.toLowerCase();
+	if (!normalized) return "text-muted-foreground";
+	if (normalized === "too slow") return "text-destructive";
+	if (normalized === "too fast" || normalized === "one-sided")
+		return "text-tag-orange-500";
 	if (normalized === "perfect" || normalized === "even") return "text-primary";
 	return "text-foreground/80";
 }
@@ -75,7 +88,8 @@ export function methodExtras(
 ): string[] {
 	const config = methodConfig(brew.method);
 	const extras: string[] = [];
-	if (config.flow && brew.flow) extras.push(brew.flow.toLowerCase());
+	const flow = config.flow ? flowLabel(brew.flow) : null;
+	if (flow) extras.push(flow.toLowerCase());
 	if (config.waterTemp && brew.waterTemp != null)
 		extras.push(`${brew.waterTemp}°C`);
 	if (config.heat && brew.heat) extras.push(`${brew.heat} heat`);

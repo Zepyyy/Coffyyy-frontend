@@ -3,33 +3,10 @@ import type { BrewLogForm } from "./brewForm";
 import { Button } from "@/components/ui/button";
 
 import type { BrewSession } from "./brewSession";
+import { useKeepAwake } from "./useKeepAwake";
 import type { usePourChime } from "./usePourChime";
 import ChimeButton from "./ChimeButton";
 import { clockTime, pourGuide, pourProgress } from "@/lib/pourSchedule";
-function useKeepAwake(active: boolean) {
-	useEffect(() => {
-		if (!active || !navigator.wakeLock) return;
-		let disposed = false;
-		let lock: WakeLockSentinel | undefined;
-		async function acquire() {
-			if (document.hidden || (lock && !lock.released)) return;
-			try {
-				const next = await navigator.wakeLock.request("screen");
-				if (disposed || document.hidden) void next.release();
-				else lock = next;
-			} catch {
-				/* Battery saver and browser policies can decline. */
-			}
-		}
-		void acquire();
-		document.addEventListener("visibilitychange", acquire);
-		return () => {
-			disposed = true;
-			document.removeEventListener("visibilitychange", acquire);
-			void lock?.release();
-		};
-	}, [active]);
-}
 
 export default function V60Timer({
 	chime,
