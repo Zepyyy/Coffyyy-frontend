@@ -25,6 +25,28 @@ export default defineConfig({
 			},
 		},
 	},
+	build: {
+		// One stylesheet keeps the cascade in source order across chunks.
+		cssCodeSplit: false,
+		rollupOptions: {
+			output: {
+				// Keep each download small: dropped connections cut off large files,
+				// and a retry only has to fetch the files that failed.
+				manualChunks(id) {
+					if (id.includes("/src/components/grain/scenes/")) return "scenes";
+					if (/\/src\/(components|pages)\/log\//.test(id)) return "log";
+					if (!id.includes("/node_modules/")) return;
+					if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id))
+						return "react";
+					return /\/node_modules\/(axios|dexie|dexie-react-hooks|react-router|@tanstack)\//.test(
+						id,
+					)
+						? "data"
+						: "ui";
+				},
+			},
+		},
+	},
 	resolve: {
 		alias: {
 			"@": path.resolve(__dirname, "./src"),
