@@ -12,14 +12,19 @@ try {
 		const page = await browser.newPage();
 		const attempts = new Map();
 		await page.route(
-			(url) =>
-				/^\/assets\/(index-.*\.(js|css)|canopy-.*\.webp)$/.test(url.pathname),
+			(url) => /^\/assets\/.*\.(js|css)$/.test(url.pathname),
 			(route) => {
-				const path = new URL(route.request().url()).pathname;
-				const count = (attempts.get(path) ?? 0) + 1;
-				attempts.set(path, count);
-				return count === 1 ? route.abort("connectionreset") : route.continue();
+				const url = route.request().url();
+				const count = (attempts.get(url) ?? 0) + 1;
+				attempts.set(url, count);
+				return count <= 2 ? route.abort("connectionreset") : route.continue();
 			},
+		);
+		let canopyRequests = 0;
+		await page.route(/\/assets\/canopy-.*\.webp/, (route) =>
+			++canopyRequests === 1
+				? route.abort("connectionreset")
+				: route.continue(),
 		);
 		await page.goto(base);
 		await page.waitForFunction(
@@ -31,9 +36,14 @@ try {
 				);
 			},
 			undefined,
-			{ timeout: 5000 },
+			{ timeout: 15000 },
 		);
-		assert.deepEqual([...attempts.values()], [2, 2, 2]);
+		assert.ok(attempts.size > 2, "startup code should be split");
+		for (const [url, count] of attempts) {
+			assert.equal(new URL(url).search, "", "a new URL runs the app twice");
+			assert.equal(count, 3, url);
+		}
+		assert.equal(canopyRequests, 2);
 		assert.equal(
 			await page.evaluate(
 				() => performance.getEntriesByType("navigation")[0].type,
