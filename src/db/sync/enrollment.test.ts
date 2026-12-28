@@ -64,6 +64,8 @@ describe("durable enrollment seam", () => {
 		expect(await claimAutoSync(15_000)).toBe(false);
 		await updateEnrollment({ lastAutoSyncAt: Date.now() - 15_001 });
 		expect(await claimAutoSync(15_000)).toBe(true);
+		await updateEnrollment({ lastAutoSyncAt: Date.now() + 3_600_000 });
+		expect(await claimAutoSync(15_000)).toBe(true);
 		await updateEnrollment({ paused: true, lastAutoSyncAt: 0 });
 		expect(await claimAutoSync(15_000)).toBe(false);
 	});

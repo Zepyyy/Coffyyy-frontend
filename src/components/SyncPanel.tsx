@@ -26,7 +26,7 @@ import { parseSyncCode } from "@/lib/syncLink";
 import { cn } from "@/lib/utils";
 
 function statusLabel(status: AuthStatus) {
-	return status === "active"
+	return status === "active" || status === "checking"
 		? "Cloud sync"
 		: status === "conflict"
 			? "Sync conflict"
@@ -49,7 +49,7 @@ function statusIcon(status: AuthStatus) {
 		<ShieldAlert className={className} size={18} />
 	) : status === "local" ? (
 		<CloudOff className={className} size={17} />
-	) : status === "loading" ? (
+	) : status === "loading" || status === "checking" ? (
 		<div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
 	) : (
 		<ShieldQuestionMark className={className} size={18} />
@@ -105,6 +105,11 @@ export default function SyncPanel() {
 	const fileInput = useRef<HTMLInputElement>(null);
 	const [codeVisible, setCodeVisible] = useState(false);
 	const [message, setMessage] = useState<string | null>(null);
+	/** Newest message wins: a success replaces the error shown before it. */
+	function say(text: string) {
+		auth.clearError();
+		setMessage(text);
+	}
 	const [pairCode, setPairCode] = useState("");
 	const [qrVisible, setQrVisible] = useState(false);
 	const [copied, setCopied] = useState(false);
@@ -116,7 +121,7 @@ export default function SyncPanel() {
 			window.setTimeout(() => setCopied(false), 1_800);
 		} catch {
 			setCodeVisible(true);
-			setMessage("Could not copy. Select the code and copy it yourself.");
+			say("Could not copy. Select the code and copy it yourself.");
 		}
 	}
 
@@ -143,51 +148,41 @@ export default function SyncPanel() {
 			return;
 		try {
 			await importLocalSnapshot(await file.text());
-			setMessage(
+			say(
 				"Workspace restored. Changes save automatically when sync is active.",
 			);
 		} catch {
-			setMessage(
-				"Could not restore this file. Choose a Coffyyy workspace backup.",
-			);
+			say("Could not restore this file. Choose a Coffyyy workspace backup.");
 		}
 	}
 
-	async function reconnect() {
+	/** A failure already shows as `auth.lastError`. */
+	async function run(action: () => Promise<unknown>, done?: string) {
+		setMessage(null);
 		try {
-			await auth.reconnect();
-			setMessage("Sync reconnected.");
+			await action();
+			if (done) say(done);
 		} catch {
-			setMessage("Reconnect failed. Sync is disconnected.");
+			/* shown through auth.lastError */
 		}
 	}
 
-	async function push() {
-		try {
-			await auth.pushLocal();
-			setMessage("Cloud snapshot replaced.");
-		} catch {
-			setMessage(
-				auth.status === "conflict"
-					? "Cloud changed. Choose Pull or Push again."
-					: "Push failed.",
-			);
-		}
-	}
-
-	async function pull() {
+	function push() {
 		if (
-			!window.confirm(
+			window.confirm(
+				"Replace the cloud journal with what is on this browser? Anything saved only in the cloud is lost on all your devices.",
+			)
+		)
+			void run(auth.pushLocal, "Cloud snapshot replaced.");
+	}
+
+	function pull() {
+		if (
+			window.confirm(
 				"Replace this browser's local workspace with the cloud snapshot?",
 			)
 		)
-			return;
-		try {
-			await auth.pullCloud();
-			setMessage("Cloud snapshot pulled.");
-		} catch {
-			setMessage("Pull failed.");
-		}
+			void run(auth.pullCloud, "Cloud snapshot pulled.");
 	}
 
 	const pastedCode = parseSyncCode(pairCode);
@@ -269,7 +264,7 @@ export default function SyncPanel() {
 						</div>
 						<div className="flex gap-2">
 							<input
-								id="sync-code"
+								aria-label="Sync code"
 								className="min-w-0 flex-1 rounded-lg border border-line-strong bg-paper-sunken px-3 py-2 font-data text-xs outline-none focus:ring-1 focus:ring-crema/60"
 								value={pairCode}
 								onChange={(event) => setPairCode(event.target.value)}
@@ -319,11 +314,11 @@ export default function SyncPanel() {
 									<Button
 										variant="outline"
 										disabled={auth.isBusy}
-										onClick={() => void pull()}
+										onClick={pull}
 									>
 										<CloudDownload /> Pull cloud
 									</Button>
-									<Button disabled={auth.isBusy} onClick={() => void push()}>
+									<Button disabled={auth.isBusy} onClick={push}>
 										<CloudUpload /> Push local
 									</Button>
 								</div>
@@ -331,7 +326,7 @@ export default function SyncPanel() {
 						) : auth.status === "disconnected" ? (
 							<Button
 								className="w-full"
-								onClick={() => void reconnect()}
+								onClick={() => void run(auth.reconnect)}
 								disabled={auth.isBusy}
 							>
 								Reconnect
@@ -348,11 +343,13 @@ export default function SyncPanel() {
 							<div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-paper-sunken p-3">
 								<div className="min-w-0">
 									<p className="font-data text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-										{auth.isBusy
-											? "Saving to cloud…"
-											: auth.hasPendingChanges
-												? "Saved on this browser"
-												: "Everything saved"}
+										{auth.status === "checking"
+											? "Checking the cloud…"
+											: auth.isBusy
+												? "Saving to cloud…"
+												: auth.hasPendingChanges
+													? "Saved on this browser"
+													: "Everything saved"}
 									</p>
 									<p className="mt-1 text-xs text-muted-foreground">
 										{auth.hasPendingChanges
@@ -364,7 +361,7 @@ export default function SyncPanel() {
 									variant="ghost"
 									size="sm"
 									disabled={auth.isBusy}
-									onClick={() => void reconnect()}
+									onClick={() => void run(auth.reconnect)}
 								>
 									<RefreshCcw /> Sync now
 								</Button>
@@ -424,9 +421,7 @@ export default function SyncPanel() {
 											onClick={() =>
 												void auth
 													.replaceSyncCode()
-													.catch(() =>
-														setMessage("Could not replace sync code."),
-													)
+													.catch(() => say("Could not replace sync code."))
 											}
 										>
 											<RefreshCcw />
@@ -477,11 +472,13 @@ export default function SyncPanel() {
 					/>
 				</div>
 
-				{(auth.lastError || message) && (
-					<p className="border-l-2 border-crema pl-3 text-xs text-ink-soft">
-						{auth.lastError ?? message}
-					</p>
-				)}
+				{/* Always mounted, so screen readers hear the text arrive. */}
+				<p
+					role="status"
+					className="border-l-2 border-crema pl-3 text-xs text-ink-soft empty:hidden"
+				>
+					{auth.lastError ?? message}
+				</p>
 			</div>
 		</section>
 	);

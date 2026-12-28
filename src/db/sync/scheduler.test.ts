@@ -110,6 +110,36 @@ describe("automatic sync scheduling", () => {
 		expect(run).toHaveBeenCalledTimes(4);
 	});
 
+	it("starts again on a return within the minute, or after a manual sync", async () => {
+		const run = vi.fn().mockRejectedValue(new Error("offline"));
+		const scheduler = createSyncScheduler({ canRun: () => true, run });
+		scheduler.wake();
+		await vi.advanceTimersByTimeAsync(2_000 + 30_000 + 60_000);
+		expect(run).toHaveBeenCalledTimes(3);
+		scheduler.wake();
+		await vi.advanceTimersByTimeAsync(15_000);
+		expect(run).toHaveBeenCalledTimes(4);
+		await vi.advanceTimersByTimeAsync(600_000);
+		expect(run).toHaveBeenCalledTimes(6);
+		run.mockResolvedValue(true);
+		scheduler.recovered();
+		scheduler.changed();
+		await vi.advanceTimersByTimeAsync(2_000);
+		expect(run).toHaveBeenCalledTimes(7);
+	});
+
+	it("does not retry an error that a retry cannot fix", async () => {
+		const run = vi.fn().mockRejectedValue(new Error("too large"));
+		const scheduler = createSyncScheduler({
+			canRun: () => true,
+			run,
+			isFinal: () => true,
+		});
+		scheduler.changed();
+		await vi.advanceTimersByTimeAsync(600_000);
+		expect(run).toHaveBeenCalledTimes(1);
+	});
+
 	it("retains queued work while paused, hidden, offline, or in conflict", async () => {
 		let allowed = false;
 		const run = vi.fn().mockResolvedValue(undefined);

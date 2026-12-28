@@ -7,6 +7,8 @@ const RETRY_DELAYS = [30_000, 60_000];
 export function createSyncScheduler(options: {
 	canRun: () => boolean;
 	run: (checkCloud: boolean) => Promise<void | boolean>;
+	/** Errors a retry cannot fix, such as a journal over the size limit. */
+	isFinal?: (error: unknown) => boolean;
 }) {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let pending = false;
@@ -17,14 +19,14 @@ export function createSyncScheduler(options: {
 	let nextAttempt = 0;
 	let lastCloudCheck = -Infinity;
 
+	const retriesStopped = () => failures > RETRY_DELAYS.length;
+
 	function schedule(delay = SYNC_DEBOUNCE_MS) {
 		clearTimeout(timer);
-		if (stopped || running || !pending || failures > RETRY_DELAYS.length)
-			return;
-		timer = setTimeout(
-			() => void flush(),
-			Math.max(delay, nextAttempt - Date.now()),
-		);
+		if (stopped || running || !pending || retriesStopped()) return;
+		// Capped, so a device clock that moves back cannot park the timer.
+		const wait = Math.min(nextAttempt - Date.now(), CLOUD_CHECK_COOLDOWN_MS);
+		timer = setTimeout(() => void flush(), Math.max(delay, wait));
 	}
 
 	async function flush() {
@@ -40,9 +42,10 @@ export function createSyncScheduler(options: {
 			const requested = await options.run(check);
 			if (requested === false) nextAttempt = previousAttempt;
 			failures = 0;
-		} catch {
+		} catch (error) {
 			pending = true;
 			checkCloud ||= check;
+			if (options.isFinal?.(error)) failures = RETRY_DELAYS.length;
 			const delay = RETRY_DELAYS[failures++];
 			if (delay !== undefined) nextAttempt = Date.now() + delay;
 		} finally {
@@ -62,7 +65,12 @@ export function createSyncScheduler(options: {
 			schedule();
 		},
 		wake() {
-			if (Date.now() - lastCloudCheck < CLOUD_CHECK_COOLDOWN_MS) {
+			const elapsed = Date.now() - lastCloudCheck;
+			if (
+				!retriesStopped() &&
+				elapsed >= 0 &&
+				elapsed < CLOUD_CHECK_COOLDOWN_MS
+			) {
 				schedule();
 				return;
 			}
@@ -72,6 +80,11 @@ export function createSyncScheduler(options: {
 			schedule();
 		},
 		resume: () => schedule(),
+		/** A manual sync worked: automatic saving may start again. */
+		recovered() {
+			failures = 0;
+			schedule();
+		},
 		stop() {
 			stopped = true;
 			clearTimeout(timer);

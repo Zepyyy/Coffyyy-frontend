@@ -165,6 +165,58 @@ describe("workspace snapshot seam", () => {
 		expect(brew[0].machineId).toBe(machine[0].id);
 	});
 
+	it("keeps the ids of known rows, so open pages survive a sync", async () => {
+		await replaceLocalSnapshot(withRecipe);
+		const before = await db.Brews.toArray();
+		const [bean] = await db.Beans.toArray();
+		const edited = structuredClone(withRecipe);
+		edited.beans[0].name = "Kenya";
+		edited.brews.shift();
+		edited.brews.push({
+			...snapshot.brews[0],
+			localId: "brew-3",
+			beanLocalId: "bean-1",
+		});
+
+		await replaceLocalSnapshot(edited);
+
+		expect(await db.Beans.toArray()).toEqual([{ ...bean, name: "Kenya" }]);
+		const after = await db.Brews.toArray();
+		expect(after.map((brew) => brew.localId)).toEqual(["brew-2", "brew-3"]);
+		expect(after[0]).toEqual(before[1]);
+		expect(after[1].beanId).toBe(bean.id);
+		expect(snapshotHash(await readLocalSnapshot())).toBe(snapshotHash(edited));
+	});
+
+	it("repairs text and missing numbers instead of blocking the journal", async () => {
+		const broken = structuredClone(snapshot);
+		const [brew] = broken.brews as unknown as Record<string, unknown>[];
+		brew.grindSize = "medium fine";
+		brew.beanWeight = "17,5";
+		brew.overallRating = null;
+		broken.brews.push({ ...snapshot.brews[0], localId: "brew-2" });
+		delete (broken.brews[1] as Partial<(typeof broken.brews)[0]>).grindSize;
+
+		await replaceLocalSnapshot(broken);
+
+		expect((await readLocalSnapshot()).brews).toMatchObject([
+			{ grindSize: 0, beanWeight: 17.5, notes: "Grind: medium fine" },
+			{ grindSize: 0 },
+		]);
+	});
+
+	it("rejects unreadable dates, and still exports a row that has one", async () => {
+		const broken = structuredClone(snapshot);
+		broken.brews[0].date = "yesterday";
+		await expect(replaceLocalSnapshot(broken)).rejects.toThrow("invalid dates");
+
+		await replaceLocalSnapshot(snapshot);
+		await db.Brews.toCollection().modify({ date: new Date(Number.NaN) });
+		expect((await readLocalSnapshot()).brews[0].date).toBe(
+			"1970-01-01T00:00:00.000Z",
+		);
+	});
+
 	it("deletes local records absent from the replacement", async () => {
 		await db.Beans.bulkAdd([
 			{ ...snapshot.beans[0], id: 1 },
@@ -387,6 +439,14 @@ describe("workspace snapshot seam", () => {
 			extractionTime: "172",
 		};
 
+		// Pairing with another journal and back gives every row a new Dexie id.
+		await replaceLocalSnapshot({
+			...withRecipe,
+			beans: [],
+			machines: [],
+			brews: [],
+			recipes: [],
+		});
 		await replaceLocalSnapshot(withRecipe);
 		const remapped = await restoreBrewSession(attempt);
 		expect(remapped.beanId).not.toBe(actual.beanId);

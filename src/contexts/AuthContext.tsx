@@ -14,7 +14,7 @@ import {
 	restoreSession,
 	retryAfterSessionExpiry,
 } from "@/lib/api/sessionRecovery";
-import { mergeSnapshots } from "@/db/sync/merge";
+import { isEmptySnapshot, planSync } from "@/db/sync/plan";
 import { createSyncScheduler, SYNC_COOLDOWN_MS } from "@/db/sync/scheduler";
 import { takeSyncCodeFromUrl } from "@/lib/syncLink";
 import {
@@ -28,6 +28,7 @@ import {
 } from "@/lib/api/workspace";
 import {
 	AuthContext,
+	JOURNAL_TOO_LARGE,
 	type AuthContextValue,
 	type AuthStatus,
 	type LinkState,
@@ -36,9 +37,29 @@ import {
 // Read at load, before the router's first redirect drops the hash.
 const linkedCode = takeSyncCodeFromUrl();
 
+const isTooLarge = (error: unknown) =>
+	error instanceof ApiError && error.status === 413;
+/** The server cannot read its own copy. Only a repair there helps. */
+const needsRepair = (error: unknown) =>
+	error instanceof ApiError &&
+	error.status === 409 &&
+	/needs repair/i.test(error.message);
+
 function errorMessage(error: unknown) {
-	return error instanceof Error ? error.message : "Sync request failed";
+	if (isTooLarge(error)) return JOURNAL_TOO_LARGE;
+	if (needsRepair(error))
+		return "The cloud copy needs repair. Your journal is safe in this browser.";
+	if (!(error instanceof ApiError))
+		return error instanceof Error ? error.message : "Sync request failed";
+	if (error.status === 409)
+		return "The cloud changed in the meantime. Try again.";
+	if (error.status === undefined || error.status >= 500)
+		return "Could not reach the cloud. Your journal is safe in this browser.";
+	return error.message;
 }
+
+/** Statuses that automatic sync may run from. */
+const SYNCING_STATUSES: AuthStatus[] = ["checking", "active", "disconnected"];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
 	const queryClient = useQueryClient();
@@ -90,6 +111,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			await updateEnrollment({
 				cloudVersion: remote.version,
 				conflictVersion: undefined,
+				sentHash: undefined,
 				lastSyncedHash: hash,
 				baseSnapshot: remote.snapshot,
 				lastSyncedAt: Date.now(),
@@ -105,10 +127,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	const pushSnapshot = useCallback(
 		async (expectedVersion: number, snapshot?: WorkspaceSnapshot) => {
 			const local = snapshot ?? (await readLocalSnapshot());
+			await updateEnrollment({ sentHash: snapshotHash(local) });
 			const response = await putWorkspaceSnapshot(local, expectedVersion);
 			await updateEnrollment({
 				cloudVersion: response.version,
 				conflictVersion: undefined,
+				sentHash: undefined,
 				lastSyncedHash: snapshotHash(response.snapshot),
 				baseSnapshot: response.snapshot,
 				lastSyncedAt: Date.now(),
@@ -122,25 +146,36 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		[broadcast, invalidate, setStatus],
 	);
 
-	// Both sides changed since the last sync: merge per entity and push, or
-	// surface a conflict when the same entity changed on both sides.
+	/** Makes this browser and the cloud equal, or surfaces a conflict. */
 	const reconcile = useCallback(
 		async (local: WorkspaceSnapshot, remote: WorkspaceResponse) => {
-			const base = (await getEnrollment())?.baseSnapshot;
-			const merged = base && mergeSnapshots(base, local, remote.snapshot);
-			if (!merged || merged.conflicts.length > 0) {
+			const current = await getEnrollment();
+			if (!current) return;
+			const plan = planSync(local, remote, current);
+			if (plan.action === "conflict") {
 				await updateEnrollment({ conflictVersion: remote.version });
 				setConflictSnapshot(remote.snapshot);
 				setStatus("conflict");
 				return;
 			}
-			if (!(await replaceLocalSnapshot(merged.snapshot, snapshotHash(local)))) {
+			if (plan.action === "pull") {
+				await syncRemote(remote, snapshotHash(local));
+				setStatus("active");
+				return;
+			}
+			if (
+				plan.action === "merge" &&
+				!(await replaceLocalSnapshot(plan.snapshot, snapshotHash(local)))
+			) {
 				scheduler.current?.changed();
 				return;
 			}
-			await pushSnapshot(remote.version, merged.snapshot);
+			await pushSnapshot(
+				remote.version,
+				plan.action === "merge" ? plan.snapshot : local,
+			);
 		},
-		[pushSnapshot, setStatus],
+		[pushSnapshot, setStatus, syncRemote],
 	);
 
 	const reconnect = useCallback(async () => {
@@ -153,22 +188,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			setLastError(null);
 			try {
 				const restore = () => restoreSession(current.syncCode, authApi);
-				const nextSession = await restore();
-				setSession(nextSession);
+				setSession(await restore());
 				const [local, remote] = await Promise.all([
 					readLocalSnapshot(),
 					retryAfterSessionExpiry(getWorkspaceSnapshot, restore),
 				]);
-				const localChanged = snapshotHash(local) !== current.lastSyncedHash;
-				const cloudChanged = remote.version !== current.cloudVersion;
-				if (localChanged && cloudChanged) {
-					await reconcile(local, remote);
-					return;
-				}
-				if (localChanged) await pushSnapshot(remote.version, local);
-				else if (cloudChanged) await syncRemote(remote, snapshotHash(local));
-				else await updateEnrollment({ lastSyncedAt: Date.now() });
-				setStatus("active");
+				await reconcile(local, remote);
+				scheduler.current?.recovered();
 			} catch (error) {
 				setStatus("disconnected");
 				setLastError(errorMessage(error));
@@ -183,7 +209,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		} finally {
 			reconnecting.current = null;
 		}
-	}, [pushSnapshot, reconcile, syncRemote, setBusy, setStatus]);
+	}, [reconcile, setBusy, setStatus]);
 
 	const enableSync = useCallback(async () => {
 		const existing = await getEnrollment();
@@ -204,7 +230,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			await pushSnapshot(0);
 			setStatus("active");
 		} catch (error) {
-			setStatus("disconnected");
+			// Nothing was created, for instance offline: still a local journal.
+			setStatus((await getEnrollment()) ? "disconnected" : "local");
 			setLastError(errorMessage(error));
 			throw error;
 		} finally {
@@ -225,14 +252,21 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 				if (sameWorkspace) {
 					// Same workspace, new code: keep local edits, sync them normally.
 					await updateEnrollment({ syncCode: code, paused: false });
-				} else
+				} else {
+					// The user agreed to replace today's local rows. Recording them as
+					// the base keeps that true if the first download fails: the next
+					// sync pulls, and keeps only what was logged since. Version -1
+					// matches no cloud copy, so nothing is pushed over it.
+					const replaced = await readLocalSnapshot();
 					await saveEnrollment({
 						workspaceId: result.workspaceId,
 						syncCode: code,
 						paused: false,
-						cloudVersion: 0,
-						lastSyncedHash: "",
+						cloudVersion: -1,
+						lastSyncedHash: snapshotHash(replaced),
+						baseSnapshot: replaced,
 					});
+				}
 				setEnrollment(await getEnrollment());
 				setSession(await authApi.getSession());
 				if (!sameWorkspace) {
@@ -294,7 +328,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 				async () => setSession(await restoreSession(current.syncCode, authApi)),
 			);
 		} catch (error) {
-			if (error instanceof ApiError && error.status === 409) {
+			if (
+				error instanceof ApiError &&
+				error.status === 409 &&
+				!needsRepair(error)
+			) {
 				try {
 					const remote = await getWorkspaceSnapshot();
 					await updateEnrollment({ conflictVersion: remote.version });
@@ -335,8 +373,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		setEnrollment(undefined);
 		setSession(null);
 		setConflictSnapshot(null);
+		setLastError(null);
 		setStatus("local");
-	}, [setStatus]);
+		setBusy(true);
+		try {
+			await authApi.logout();
+		} catch {
+			/* offline or already signed out: this browser forgot the code anyway */
+		} finally {
+			setBusy(false);
+		}
+	}, [setBusy, setStatus]);
 
 	const replaceSyncCode = useCallback(async () => {
 		const result = await authApi.rotateSyncCode();
@@ -357,8 +404,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 					return false;
 				const local = await readLocalSnapshot();
 				const dirty = snapshotHash(local) !== current.lastSyncedHash;
-				if (!dirty && !checkCloud && currentStatus.current !== "disconnected")
-					return false;
+				const connected = currentStatus.current === "active";
+				if (!dirty && !checkCloud && connected) return false;
 				if (!(await claimAutoSync(SYNC_COOLDOWN_MS))) {
 					scheduler.current?.defer(checkCloud);
 					return false;
@@ -367,13 +414,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 					busy.current ||
 					!navigator.onLine ||
 					document.visibilityState !== "visible" ||
-					(currentStatus.current !== "active" &&
-						currentStatus.current !== "disconnected")
+					!SYNCING_STATUSES.includes(currentStatus.current)
 				) {
 					scheduler.current?.defer(checkCloud);
 					return false;
 				}
-				if (currentStatus.current === "disconnected") {
+				if (currentStatus.current !== "active") {
 					await reconnect();
 					return true;
 				}
@@ -399,11 +445,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 						restore,
 					);
 					// Re-read after the request: the user may have saved another brew.
-					const latest = await readLocalSnapshot();
-					const hash = snapshotHash(latest);
-					if (hash !== current.lastSyncedHash) await reconcile(latest, remote);
-					else if (remote.version !== current.cloudVersion)
-						await syncRemote(remote, hash);
+					await reconcile(await readLocalSnapshot(), remote);
 					return true;
 				} catch (error) {
 					setStatus("disconnected");
@@ -425,7 +467,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 				);
 			} else return run();
 		},
-		[pushSnapshot, reconcile, reconnect, setBusy, syncRemote, setStatus],
+		[pushSnapshot, reconcile, reconnect, setBusy, setStatus],
 	);
 
 	useEffect(() => {
@@ -434,9 +476,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 				!busy.current &&
 				navigator.onLine &&
 				document.visibilityState === "visible" &&
-				(currentStatus.current === "active" ||
-					currentStatus.current === "disconnected"),
+				SYNCING_STATUSES.includes(currentStatus.current),
 			run: autoSync,
+			isFinal: (error) => isTooLarge(error) || needsRepair(error),
 		});
 		scheduler.current = next;
 		const subscription = liveQuery(async () => ({
@@ -454,10 +496,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 				else if (
 					current &&
 					!busy.current &&
+					// Resumed, paired or resolved in another tab.
 					(currentStatus.current === "paused" ||
-						currentStatus.current === "local")
+						currentStatus.current === "local" ||
+						currentStatus.current === "conflict")
 				) {
-					setStatus("disconnected");
+					setStatus("checking");
 					next.wake();
 				}
 				if (dirty) next.changed();
@@ -512,7 +556,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 				setStatus("conflict");
 				return;
 			}
-			setStatus("disconnected");
+			setStatus(navigator.onLine ? "checking" : "disconnected");
 			scheduler.current?.wake();
 		});
 		return () => {
@@ -529,14 +573,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 				readLocalSnapshot(),
 			]);
 			if (current?.syncCode === linkedCode) setLinkState(null);
-			else if (
-				current ||
-				local.beans.length ||
-				local.machines.length ||
-				local.brews.length ||
-				local.recipes.length
-			)
-				setLinkState("confirm");
+			else if (current || !isEmptySnapshot(local)) setLinkState("confirm");
 			else await connectLink();
 		})();
 	}, [connectLink]);
