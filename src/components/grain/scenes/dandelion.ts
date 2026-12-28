@@ -1,5 +1,15 @@
 import type { Scene } from "../engine";
 import { type Lanes, lanesFor } from "./margins";
+import {
+	type Ctx,
+	clamp,
+	ease,
+	hash as rnd,
+	mod,
+	type Rgb,
+	TAU,
+	tint,
+} from "./math";
 
 /**
  * A dandelion clock on its stem at the page edge, and the seeds it lets go.
@@ -16,22 +26,6 @@ import { type Lanes, lanesFor } from "./margins";
  * tilts with the drift and shows at every angle, from face-on ellipse to edge.
  */
 
-type Ctx = CanvasRenderingContext2D;
-type Rgb = [number, number, number];
-
-const TAU = Math.PI * 2;
-const mod = (x: number, n: number) => ((x % n) + n) % n;
-const ease = (x: number) => x * x * (3 - 2 * x);
-const clamp = (v: number, lo: number, hi: number) =>
-	v < lo ? lo : v > hi ? hi : v;
-const tint = (c: Rgb, a: number) => `rgb(${c[0]} ${c[1]} ${c[2]} / ${a})`;
-
-function rnd(n: number) {
-	let h = Math.imul(n | 0, 2654435761);
-	h = Math.imul(h ^ (h >>> 13), 1274126177);
-	return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
 const PALETTE = {
 	light: {
 		straw: [172, 152, 118],
@@ -47,8 +41,6 @@ const PALETTE = {
 	},
 } satisfies Record<string, Record<string, Rgb>>;
 type Pal = (typeof PALETTE)["light"];
-
-/* ------------------------------------------------------------------ data */
 
 const NF = 12;
 const LOOP = 160;
@@ -160,8 +152,6 @@ for (let i = 0; i < N; i++) {
 	});
 }
 
-/* ----------------------------------------------------------------- plants */
-
 type Plant = {
 	bx: number;
 	by: number;
@@ -253,9 +243,7 @@ function presence(p: Plant, i: number, t: number) {
 	return 1;
 }
 
-/* ------------------------------------------------------------- drawing */
-
-/** Add the filaments of one pappus to the current path. sel: 0 all, 1 far, 2 near. */
+/** Add the filaments of one pappus to the current path. */
 function filaments(
 	c: Ctx,
 	i: number,
@@ -264,28 +252,21 @@ function filaments(
 	fr: Float64Array,
 	o: number,
 	len: number,
-	sel: number,
 	every = 1,
 	a0 = 0,
 	a1 = 1,
 ) {
 	const ax = fr[o];
 	const ay = fr[o + 1];
-	const az = fr[o + 2];
 	const ux = fr[o + 3];
 	const uy = fr[o + 4];
-	const uz = fr[o + 5];
 	const vx = fr[o + 6];
 	const vy = fr[o + 7];
-	const vz = fr[o + 8];
 	for (let k = 0; k < NF; k += every) {
 		const f = (i * NF + k) * 4;
 		const ca = FIL[f];
 		const cu = FIL[f + 1];
 		const cv = FIL[f + 2];
-		const dz = ca * az + cu * uz + cv * vz;
-		if (sel === 1 && dz >= 0) continue;
-		if (sel === 2 && dz < 0) continue;
 		const l = len * FIL[f + 3];
 		const dx = ca * ax + cu * ux + cv * vx;
 		const dy = ca * ay + cu * uy + cv * vy;
@@ -298,15 +279,13 @@ const FR = new Float64Array(9 * 128);
 const AXY = new Float64Array(2 * 128);
 const PRES = new Float64Array(128);
 
-function drawPlant(c: Ctx, p: Plant, t: number, pal: Pal, alpha: number) {
+function drawPlant(c: Ctx, p: Plant, t: number, pal: Pal) {
 	const R = p.R;
 	const lea = lean(p, t);
 	const yaw = yawOf(p, t);
 	const nx = neckX(p);
-	const cx = nx;
 	const cy = centreY(p);
 	c.save();
-	c.globalAlpha = alpha;
 	c.lineCap = "round";
 	c.lineJoin = "round";
 
@@ -382,7 +361,7 @@ function drawPlant(c: Ctx, p: Plant, t: number, pal: Pal, alpha: number) {
 		PRES[i] = pr;
 		headFrame(i, yaw, 0, FR, i * 9);
 		const reach = R * (0.22 + 0.5 * pr);
-		AXY[i * 2] = cx + FR[i * 9] * reach;
+		AXY[i * 2] = nx + FR[i * 9] * reach;
 		AXY[i * 2 + 1] = cy + FR[i * 9 + 1] * reach;
 		if (FR[i * 9 + 2] > -0.25) {
 			seen++;
@@ -396,14 +375,14 @@ function drawPlant(c: Ctx, p: Plant, t: number, pal: Pal, alpha: number) {
 		if (near) {
 			// Receptacle: a pitted dome, plain where the seeds have gone.
 			c.beginPath();
-			c.arc(cx, cy, R * 0.23, 0, TAU);
+			c.arc(nx, cy, R * 0.23, 0, TAU);
 			c.fillStyle = tint(pal.umber, 0.08 + 0.3 * bare);
 			c.fill();
 			c.beginPath();
 			for (let i = 0; i < N; i++) {
 				if (PRES[i] > 0.5) continue;
 				if (FR[i * 9 + 2] < -0.5) continue;
-				const kx = cx + FR[i * 9] * R * 0.22;
+				const kx = nx + FR[i * 9] * R * 0.22;
 				const ky = cy + FR[i * 9 + 1] * R * 0.22;
 				c.moveTo(kx, ky);
 				c.lineTo(kx + 0.1, ky);
@@ -417,7 +396,7 @@ function drawPlant(c: Ctx, p: Plant, t: number, pal: Pal, alpha: number) {
 		for (let i = 0; i < N; i++) {
 			const o = i * 9;
 			if (PRES[i] < 0.03 || FR[o + 2] >= 0 !== near) continue;
-			c.moveTo(cx + FR[o] * R * 0.25, cy + FR[o + 1] * R * 0.25);
+			c.moveTo(nx + FR[o] * R * 0.25, cy + FR[o + 1] * R * 0.25);
 			c.lineTo(AXY[i * 2], AXY[i * 2 + 1]);
 		}
 		c.strokeStyle = near ? tint(pal.ink, 0.3) : tint(pal.straw, 0.34);
@@ -427,8 +406,8 @@ function drawPlant(c: Ctx, p: Plant, t: number, pal: Pal, alpha: number) {
 		for (let i = 0; i < N; i++) {
 			const o = i * 9;
 			if (PRES[i] < 0.03 || FR[o + 2] >= 0 !== near) continue;
-			c.moveTo(cx + FR[o] * R * 0.22, cy + FR[o + 1] * R * 0.22);
-			c.lineTo(cx + FR[o] * R * 0.34, cy + FR[o + 1] * R * 0.34);
+			c.moveTo(nx + FR[o] * R * 0.22, cy + FR[o + 1] * R * 0.22);
+			c.lineTo(nx + FR[o] * R * 0.34, cy + FR[o + 1] * R * 0.34);
 		}
 		c.strokeStyle = tint(pal.umber, near ? 0.5 : 0.35);
 		c.lineWidth = 2.6;
@@ -447,7 +426,6 @@ function drawPlant(c: Ctx, p: Plant, t: number, pal: Pal, alpha: number) {
 					FR,
 					o,
 					R * 0.32 * LV[i] * PRES[i] ** 1.5,
-					0,
 					FR[o + 2] > 0.7 ? 2 : 1,
 					part ? 0.5 : 0,
 					part ? 1 : 0.5,
@@ -466,17 +444,7 @@ function drawPlant(c: Ctx, p: Plant, t: number, pal: Pal, alpha: number) {
 			for (let i = 0; i < N; i++) {
 				const o = i * 9;
 				if (PRES[i] < 0.5 || FR[o + 2] < 0.15 || i % 2) continue;
-				filaments(
-					c,
-					i,
-					AXY[i * 2],
-					AXY[i * 2 + 1],
-					FR,
-					o,
-					R * 0.32 * LV[i],
-					0,
-					4,
-				);
+				filaments(c, i, AXY[i * 2], AXY[i * 2 + 1], FR, o, R * 0.32 * LV[i], 4);
 			}
 			c.strokeStyle = tint(pal.ink, 0.2);
 			c.lineWidth = 1.5;
@@ -485,8 +453,6 @@ function drawPlant(c: Ctx, p: Plant, t: number, pal: Pal, alpha: number) {
 	}
 	c.restore();
 }
-
-/* --------------------------------------------------------------- flight */
 
 const OUT = [0, 0];
 
@@ -759,8 +725,6 @@ function ambient(
 	);
 }
 
-/* ----------------------------------------------------------------- scene */
-
 function plants(W: number, H: number, L: Lanes): Plant[] {
 	const out: Plant[] = [];
 	if (W < 600) {
@@ -802,13 +766,13 @@ function plants(W: number, H: number, L: Lanes): Plant[] {
 	return out;
 }
 
-export const dandelion: Scene = ({ dither: c }, { t, W, H, anchors, dark }) => {
+export const dandelion: Scene = (c, { t, W, H, anchors, dark }) => {
 	const pal = dark ? PALETTE.dark : PALETTE.light;
 	const L = lanesFor(W, anchors.frame ?? anchors.content);
 	const list = plants(W, H, L);
 	const phone = W < 600;
 	for (const p of list) {
-		drawPlant(c, p, t, pal, 1);
+		drawPlant(c, p, t, pal);
 		for (let i = 0; i < N; i++)
 			if (GUST_OF[i] >= 0) flightOf(c, p, i, t, H, pal);
 	}

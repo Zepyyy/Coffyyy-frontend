@@ -1,7 +1,9 @@
 import { createContext, useContext } from "react";
-import type { ThemeContextType } from "@/types/default";
 
-export const ThemeContext = createContext<ThemeContextType | null>(null);
+export const ThemeContext = createContext<{
+	theme: string;
+	toggleTheme: () => void;
+} | null>(null);
 
 export const useTheme = () => {
 	const context = useContext(ThemeContext);

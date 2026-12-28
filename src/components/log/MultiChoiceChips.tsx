@@ -1,25 +1,25 @@
+import { useState } from "react";
 import { cn } from "@/lib/utils";
 
 export default function MultiChips({
 	suggestions,
 	selected,
 	onToggle,
-	customInput,
-	onCustomChange,
-	onCustomAdd,
 	placeholder,
 	requiredField,
 }: {
 	suggestions: string[];
 	selected: string[];
 	onToggle: (v: string) => void;
-	customInput: string;
-	onCustomChange: (v: string) => void;
-	onCustomAdd: () => void;
 	placeholder: string;
 	requiredField?: string;
 }) {
-	const pending = customInput.trim();
+	const [draft, setDraft] = useState("");
+	const pending = draft.trim();
+	function commit() {
+		if (pending && !selected.includes(pending)) onToggle(pending);
+		setDraft("");
+	}
 	const baseChips = [
 		...suggestions,
 		...selected.filter((s) => !suggestions.includes(s)),
@@ -44,7 +44,7 @@ export default function MultiChips({
 							<button
 								key={s}
 								type="button"
-								onClick={() => (isPending ? onCustomAdd() : onToggle(s))}
+								onClick={() => (isPending ? commit() : onToggle(s))}
 								className={cn(
 									"flex items-center gap-1.5 rounded-lg border px-3 py-2 font-sans text-xs sm:px-2.5 sm:py-1 font-medium transition-colors",
 									selected.includes(s)
@@ -71,17 +71,15 @@ export default function MultiChips({
 				<input
 					className="flex-1 rounded-lg border border-line-strong bg-paper-raised px-3 py-1.5 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
 					placeholder={placeholder}
-					value={customInput}
-					onChange={(e) => onCustomChange(e.target.value)}
+					value={draft}
+					onChange={(e) => setDraft(e.target.value)}
 					onKeyDown={(e) => {
 						if (e.key === "Enter" || e.key === ",") {
 							e.preventDefault();
-							onCustomAdd();
+							commit();
 						}
 					}}
-					onBlur={() => {
-						if (customInput.trim()) onCustomAdd();
-					}}
+					onBlur={commit}
 				/>
 			</div>
 			{requiredField && (

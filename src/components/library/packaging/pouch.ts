@@ -342,7 +342,6 @@ export function drawPouch(
 	canvas: HTMLCanvasElement,
 	surfaces: Material[],
 	angle: number,
-	groundShadow = true,
 ) {
 	const ctx = canvas.getContext("2d");
 	if (!ctx) return;
@@ -353,29 +352,27 @@ export function drawPouch(
 	ctx.translate(w * 0.5, h * 0.49);
 	ctx.scale(h * 0.66, h * 0.66);
 	// The shadow belongs at the foot of the object, on the same virtual surface.
-	if (groundShadow) {
-		ctx.save();
-		ctx.translate(0.065, 0.59);
-		ctx.scale(1, 0.17);
-		const shadow = ctx.createRadialGradient(0, 0, 0.07, 0, 0, 0.56);
-		shadow.addColorStop(0, "#1d1a13ab");
-		shadow.addColorStop(0.55, "#1a160f4e");
-		shadow.addColorStop(1, "#1a160f00");
-		ctx.fillStyle = shadow;
-		ctx.fillRect(-0.56, -0.56, 1.12, 1.12);
-		ctx.restore();
-		// Tight occlusion where the gusset meets the ledge.
-		ctx.save();
-		ctx.translate(0.025, 0.583);
-		ctx.scale(1, 0.055);
-		const contact = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.47);
-		contact.addColorStop(0, "#15110bb0");
-		contact.addColorStop(0.7, "#15110b55");
-		contact.addColorStop(1, "#15110b00");
-		ctx.fillStyle = contact;
-		ctx.fillRect(-0.47, -0.47, 0.94, 0.94);
-		ctx.restore();
-	}
+	ctx.save();
+	ctx.translate(0.065, 0.59);
+	ctx.scale(1, 0.17);
+	const shadow = ctx.createRadialGradient(0, 0, 0.07, 0, 0, 0.56);
+	shadow.addColorStop(0, "#1d1a13ab");
+	shadow.addColorStop(0.55, "#1a160f4e");
+	shadow.addColorStop(1, "#1a160f00");
+	ctx.fillStyle = shadow;
+	ctx.fillRect(-0.56, -0.56, 1.12, 1.12);
+	ctx.restore();
+	// Tight occlusion where the gusset meets the ledge.
+	ctx.save();
+	ctx.translate(0.025, 0.583);
+	ctx.scale(1, 0.055);
+	const contact = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.47);
+	contact.addColorStop(0, "#15110bb0");
+	contact.addColorStop(0.7, "#15110b55");
+	contact.addColorStop(1, "#15110b00");
+	ctx.fillStyle = contact;
+	ctx.fillRect(-0.47, -0.47, 0.94, 0.94);
+	ctx.restore();
 	for (const { face, artwork } of surfaces) {
 		const width = face === "front" || face === "back" ? 12 : 5;
 		const height = 14;

@@ -2,7 +2,6 @@ import axios, {
 	type AxiosError,
 	AxiosHeaders,
 	type AxiosInstance,
-	// type AxiosRequestConfig,
 } from "axios";
 import { getCsrfToken, setCsrfToken } from "./csrf";
 
@@ -42,12 +41,6 @@ export class ApiError extends Error {
 	}
 }
 
-// function isMutating(config: AxiosRequestConfig) {
-// 	return ["post", "put", "patch", "delete"].includes(
-// 		(config.method ?? "get").toLowerCase(),
-// 	);
-// }
-
 function normalizeError(error: AxiosError<unknown>) {
 	const data = error.response?.data;
 	const message =
@@ -73,13 +66,11 @@ api.interceptors.request.use((config) => {
 	config.baseURL = BACKENDS[readBackendEnv()];
 	config.headers = AxiosHeaders.from(config.headers);
 
-	// if (isMutating(config)) {
 	const csrfToken = getCsrfToken();
 
 	if (csrfToken) {
 		config.headers.set("X-CSRF-TOKEN", csrfToken);
 	}
-	// }
 
 	return config;
 });

@@ -7,6 +7,8 @@
  * All of it is a pure function of distance swum, so any moment can be redrawn.
  */
 
+import { resample, tangents } from "./math";
+
 export type Point = [number, number];
 
 export type Loop = {
@@ -42,28 +44,12 @@ export function buildLoop(points: Point[]): Loop {
 			dense.push([catmull(ax, bx, cx, dx, u), catmull(ay, by, cy, dy, u)]);
 		}
 	}
-	let length = 0;
-	const runs = new Float32Array(dense.length + 1);
-	for (let i = 0; i < dense.length; i++) {
-		const [x0, y0] = dense[i];
-		const [x1, y1] = dense[(i + 1) % dense.length];
-		length += Math.hypot(x1 - x0, y1 - y0);
-		runs[i + 1] = length;
-	}
-	const count = Math.max(8, Math.floor(length / SAMPLE_STEP));
-	const step = length / count;
-	const xs = new Float32Array(count);
-	const ys = new Float32Array(count);
-	for (let i = 0, j = 0; i < count; i++) {
-		const at = i * step;
-		while (runs[j + 1] < at) j++;
-		const u = (at - runs[j]) / Math.max(1e-6, runs[j + 1] - runs[j]);
-		const [x0, y0] = dense[j];
-		const [x1, y1] = dense[(j + 1) % dense.length];
-		xs[i] = x0 + (x1 - x0) * u;
-		ys[i] = y0 + (y1 - y0) * u;
-	}
-	return { xs, ys, step, length };
+	const { x, y, step, length } = resample(
+		dense,
+		(along) => Math.max(8, Math.floor(along / SAMPLE_STEP)),
+		true,
+	);
+	return { xs: x, ys: y, step, length };
 }
 
 function pointOn(loop: Loop, distance: number): Point {
@@ -109,8 +95,6 @@ export function spineOn(
 ): Spine {
 	const x = new Float32Array(count);
 	const y = new Float32Array(count);
-	const nx = new Float32Array(count);
-	const ny = new Float32Array(count);
 	const stiff = stroke.stiff ?? 0.2;
 	for (let i = 0; i < count; i++) {
 		const q = i / (count - 1);
@@ -131,36 +115,7 @@ export function spineOn(
 		x[i] = px + ox * side;
 		y[i] = py + oy * side;
 	}
-	for (let i = 0; i < count; i++) {
-		const a = Math.max(0, i - 1);
-		const b = Math.min(count - 1, i + 1);
-		const dx = x[a] - x[b];
-		const dy = y[a] - y[b];
-		const d = Math.hypot(dx, dy) || 1;
-		nx[i] = -dy / d;
-		ny[i] = dx / d;
-	}
-	return { x, y, nx, ny };
-}
-
-/** Traces the outline given half-width as a function of 0 (nose) to 1 (tail). */
-export function trace(
-	c: CanvasRenderingContext2D,
-	s: Spine,
-	halfWidth: (q: number) => number,
-) {
-	const n = s.x.length;
-	c.beginPath();
-	for (let i = 0; i < n; i++) {
-		const w = halfWidth(i / (n - 1));
-		const px = s.x[i] + s.nx[i] * w;
-		const py = s.y[i] + s.ny[i] * w;
-		if (i === 0) c.moveTo(px, py);
-		else c.lineTo(px, py);
-	}
-	for (let i = n - 1; i >= 0; i--) {
-		const w = halfWidth(i / (n - 1));
-		c.lineTo(s.x[i] - s.nx[i] * w, s.y[i] - s.ny[i] * w);
-	}
-	c.closePath();
+	const { tx, ty } = tangents(x, y);
+	// The head is index 0, so "ahead" runs down the indices.
+	return { x, y, nx: ty, ny: tx.map((v) => -v) };
 }

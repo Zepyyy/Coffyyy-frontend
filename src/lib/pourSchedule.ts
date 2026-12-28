@@ -1,8 +1,7 @@
-export type Pour = {
-	atSeconds: number;
-	/** Cumulative fraction of the planned water. */
-	fraction: number;
-};
+import type { SnapshotRecipe } from "@/types/RecipeTypes";
+
+/** `fraction` is cumulative, of the planned water. */
+export type Pour = NonNullable<SnapshotRecipe["pours"]>[number];
 
 export const V60_STARTER_POURS: readonly Pour[] = [
 	{ atSeconds: 0, fraction: 0.25 },
@@ -52,7 +51,8 @@ export function scaledPours(pours: readonly Pour[], water: number) {
 }
 
 export function clockTime(seconds: number) {
-	return Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+	const s = Math.max(0, Math.round(seconds));
+	return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
 }
 
 export type ScaleTarget = { atSeconds: number; grams: number };

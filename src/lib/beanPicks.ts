@@ -4,6 +4,7 @@
  */
 import { methodConfig } from "@/lib/brewMethods";
 import { adviseShot } from "@/lib/espresso";
+import { newestFirst } from "@/lib/utils";
 import { verdictOption } from "@/lib/verdict";
 import type { Beans } from "@/types/BeanTypes";
 import type { BrewMethod, Brews } from "@/types/BrewTypes";
@@ -48,9 +49,6 @@ const VERDICT_SCORE: Record<string, number> = {
 	Horrible: 1,
 };
 
-const newestFirst = (a: Brews, b: Brews) =>
-	+new Date(b.date) - +new Date(a.date);
-
 /** `brews` may mix methods and come in any order. */
 export function beanGlance(
 	beanId: number,
@@ -78,10 +76,15 @@ function nextGrind(own: Brews[], method: BrewMethod): number | null {
 	if (ground.length === 0) return null;
 	if (method === "espresso") return adviseShot(ground).grind;
 	if (method === "moka") return ground[0].grindSize;
-	const best = ground.reduce((a, b) =>
-		(b.overallRating ?? 0) > (a.overallRating ?? 0) ? b : a,
+	return bestRated(ground)?.grindSize ?? null;
+}
+
+/** Highest-rated brew; the first wins ties, so pass them newest first. */
+export function bestRated(brews: readonly Brews[]): Brews | null {
+	return brews.reduce<Brews | null>(
+		(a, b) => (!a || (b.overallRating ?? 0) > (a.overallRating ?? 0) ? b : a),
+		null,
 	);
-	return best.grindSize;
 }
 
 /**

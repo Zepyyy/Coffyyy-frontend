@@ -1,7 +1,6 @@
 import { type BrewMethod, formatRatio } from "@/lib/brewMethods";
-import { cn } from "@/lib/utils";
 import type { Recipes } from "@/types/RecipeTypes";
-import { chipClass } from "./formStyles";
+import Chip from "./Chip";
 
 /** The recipes that fit this brew, built-in choices first. */
 export default function RecipeChips({
@@ -24,42 +23,28 @@ export default function RecipeChips({
 	const none = selectedId == null && !starterActive;
 	return (
 		<div className="flex flex-wrap gap-1.5" role="group" aria-label="Recipe">
-			<button
-				type="button"
-				onClick={() => onPick(null)}
-				className={chipClass(none)}
-				data-active={none}
-				aria-pressed={none}
-			>
+			<Chip active={none} onClick={() => onPick(null)}>
 				{pourOver ? "Three pours" : "No recipe"}
-			</button>
+			</Chip>
 			{pourOver && (
-				<button
-					type="button"
-					aria-pressed={starterActive}
-					data-active={starterActive}
-					className={chipClass(starterActive)}
-					onClick={onStarter}
-				>
+				<Chip active={starterActive} onClick={onStarter}>
 					Four pours
-				</button>
+				</Chip>
 			)}
 			{recipes.map((recipe) => {
 				const active = selectedId === recipe.id;
 				return (
-					<button
+					<Chip
+						active={active}
 						key={recipe.id}
-						type="button"
 						onClick={() => onPick(active && !pourOver ? null : recipe)}
-						className={cn(chipClass(active), "max-w-full break-words")}
-						data-active={active}
-						aria-pressed={active}
+						className="max-w-full break-words"
 					>
 						{recipe.name}
 						<span className="ml-1.5 text-ink-faint">
 							{formatRatio(recipe.beanWeight, recipe.brewWeight)}
 						</span>
-					</button>
+					</Chip>
 				);
 			})}
 		</div>

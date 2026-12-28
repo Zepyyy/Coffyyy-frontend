@@ -38,7 +38,7 @@ export default defineConfig({
 					if (!id.includes("/node_modules/")) return;
 					if (/\/node_modules\/(react|react-dom|scheduler)\//.test(id))
 						return "react";
-					return /\/node_modules\/(axios|dexie|dexie-react-hooks|react-router|@tanstack)\//.test(
+					return /\/node_modules\/(axios|dexie|dexie-react-hooks|react-router)\//.test(
 						id,
 					)
 						? "data"

@@ -1,15 +1,23 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { ThemeContext } from "@/contexts/ThemeContext";
 
 export default function ThemeProvider({
 	children,
-	theme,
-	toggleTheme,
 }: {
 	children: React.ReactNode;
-	theme: string;
-	toggleTheme: () => void;
 }) {
+	const [theme, setTheme] = useState(() => {
+		try {
+			return localStorage.getItem("theme") === "dark" ? "dark" : "light";
+		} catch {
+			return "light";
+		}
+	});
+
+	function toggleTheme() {
+		setTheme(theme === "light" ? "dark" : "light");
+	}
+
 	useEffect(() => {
 		document.documentElement.classList.toggle("dark", theme === "dark");
 		try {
@@ -23,12 +31,7 @@ export default function ThemeProvider({
 	}, [theme]);
 
 	return (
-		<ThemeContext.Provider
-			value={{
-				theme,
-				toggleTheme,
-			}}
-		>
+		<ThemeContext.Provider value={{ theme, toggleTheme }}>
 			{children}
 		</ThemeContext.Provider>
 	);

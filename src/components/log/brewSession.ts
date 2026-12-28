@@ -7,7 +7,7 @@ export interface BrewSession {
 	bean: string;
 	brewer: string;
 	steps: { atSeconds: number; grams: number }[];
-	duration?: number;
+	duration: number;
 	recipeName?: string;
 	useStarter: boolean;
 	entryKey: string;
@@ -24,7 +24,8 @@ export function readSession(): BrewSession | null {
 			s.form?.machineId &&
 			s.form.beanId &&
 			Number.isFinite(s.startedAt) &&
-			Array.isArray(s.steps)
+			// Sessions from before countdown guides have none.
+			s.duration
 			? s
 			: null;
 	} catch {

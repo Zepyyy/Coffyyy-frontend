@@ -10,12 +10,12 @@ The earlier report's no-overflow check uses `scrollWidth <= innerWidth`; in Chro
 
 ## Evidence and reproducible probes
 
-Run an isolated Vite server and the included probe:
+Run an isolated Vite server and the mobile checks (`mobile-probe.mjs`, used for the results below, was replaced by `scripts/verify-mobile.mjs`):
 
 ```sh
 npm run dev -- --host 127.0.0.1 --port 5183
 # Separate terminal; seeds only its disposable Playwright context:
-node docs/research/mobile-probe.mjs
+node scripts/verify-mobile.mjs
 ```
 
 Executed during this investigation. Current result: **exit 1**, four Bean overflow failures, Dial Enter/Space failures, branch font guard failure. This is an intentional regression probe, not a passing check. It does not write the user's browser data. Width checks compare rendered DOM dimensions; the keyboard probe drives the real Dial control; the font probe injects the exact proposed branch rule into its own disposable page.

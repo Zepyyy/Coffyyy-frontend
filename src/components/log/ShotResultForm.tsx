@@ -2,7 +2,8 @@ import { Plus } from "lucide-react";
 import { useState } from "react";
 import { DEFAULT_FLOW } from "@/lib/defaults";
 import { cn, formatExtractionTime } from "@/lib/utils";
-import { chipClass, inputClass } from "./formStyles";
+import Chip from "./Chip";
+import { inputClass } from "./formStyles";
 import NumberField from "./NumberField";
 import {
 	resultMissing,
@@ -81,20 +82,15 @@ export default function ShotResultForm({
 					/>
 					<div className="mt-1.5 grid grid-cols-5 gap-1.5">
 						{yieldChoices(target).map((grams) => (
-							<button
+							<Chip
+								active={result.yield === grams}
 								key={grams}
-								type="button"
 								aria-label={`${grams} g in the cup`}
-								aria-pressed={result.yield === grams}
-								data-active={result.yield === grams}
 								onClick={() => set({ yield: grams })}
-								className={cn(
-									chipClass(result.yield === grams),
-									"px-0 text-sm",
-								)}
+								className="px-0 text-sm"
 							>
 								{grams}
-							</button>
+							</Chip>
 						))}
 					</div>
 				</div>
@@ -132,16 +128,14 @@ export default function ShotResultForm({
 						{DEFAULT_FLOW.map((option) => {
 							const active = flow.value === option;
 							return (
-								<button
+								<Chip
+									active={active}
 									key={option}
-									type="button"
-									aria-pressed={active}
-									data-active={active}
 									onClick={() => set({ flow: active ? "" : option })}
-									className={cn(chipClass(active), "text-sm")}
+									className="text-sm"
 								>
 									{option}
-								</button>
+								</Chip>
 							);
 						})}
 					</div>

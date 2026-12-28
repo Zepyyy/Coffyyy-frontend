@@ -5,7 +5,7 @@ import { MethodIcon } from "@/components/method/MethodMarks";
 import WrittenRecipe, {
 	type RecipeMode,
 } from "@/components/recipes/WrittenRecipe";
-import { Button } from "@/components/ui/button";
+import Notice from "@/components/ui/Notice";
 import { usePromotionSource } from "@/hooks/api/useRecipeStats";
 import { useRecipes } from "@/hooks/api/useRecipes";
 import { useRecipeEditor } from "@/hooks/useRecipeEditor";
@@ -28,39 +28,9 @@ import {
 	toRecipeChanges,
 	v60StarterRecipeForm,
 } from "@/lib/recipeForm";
-import { cn, formatRelativeDay } from "@/lib/utils";
+import { cn, formatRelativeDay, idParam } from "@/lib/utils";
 
 const RECIPES = "/recipes";
-
-function positiveId(raw: string | null | undefined): number | undefined {
-	if (raw == null) return undefined;
-	const id = Number(raw);
-	return Number.isInteger(id) && id > 0 ? id : undefined;
-}
-
-function Notice({
-	title,
-	body,
-	to,
-	action,
-}: {
-	title: string;
-	body: string;
-	to: string;
-	action: string;
-}) {
-	return (
-		<div className="mx-auto w-full max-w-3xl">
-			<div className="space-y-3 border border-dashed border-line-strong bg-paper-raised/50 p-12 text-center">
-				<p className="font-display text-2xl text-foreground/60">{title}</p>
-				<p className="font-sans text-sm text-muted-foreground">{body}</p>
-				<Button asChild variant="ink" className="mt-2">
-					<Link to={to}>{action}</Link>
-				</Button>
-			</div>
-		</div>
-	);
-}
 
 function Editor({
 	initial,
@@ -111,6 +81,7 @@ function EditRecipe({ recipeId }: { recipeId: number }) {
 	if (recipe === null)
 		return (
 			<Notice
+				className="mx-auto w-full max-w-3xl"
 				title="Recipe not found"
 				body="It may have been deleted."
 				to={RECIPES}
@@ -142,6 +113,7 @@ function PromoteBrew({ brewId }: { brewId: number }) {
 	if (source === null)
 		return (
 			<Notice
+				className="mx-auto w-full max-w-3xl"
 				title="Brew not found"
 				body="It may have been deleted."
 				to="/history"
@@ -153,6 +125,7 @@ function PromoteBrew({ brewId }: { brewId: number }) {
 	if (!initial)
 		return (
 			<Notice
+				className="mx-auto w-full max-w-3xl"
 				title="No recipes for this method"
 				body={`${label} brews can't become recipes.`}
 				to="/history"
@@ -219,12 +192,13 @@ function NewRecipe({ initial }: { initial: RecipeFormState }) {
 export default function RecipeEditorPage() {
 	const { recipeId: rawId } = useParams();
 	const [params] = useSearchParams();
-	const recipeId = positiveId(rawId);
-	const brewId = positiveId(params.get("fromBrew"));
+	const recipeId = idParam(rawId);
+	const brewId = idParam(params.get("fromBrew"));
 
 	if (rawId && rawId !== "new" && !recipeId)
 		return (
 			<Notice
+				className="mx-auto w-full max-w-3xl"
 				title="Recipe not found"
 				body="That link doesn't point to a recipe."
 				to={RECIPES}

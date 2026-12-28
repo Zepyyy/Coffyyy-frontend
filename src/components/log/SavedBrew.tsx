@@ -98,7 +98,6 @@ export default function SavedBrew({
 				{feedbackOpen && (
 					<div className="border-t border-line pt-5">
 						<BrewFeedback
-							bare
 							brew={brew}
 							bean={bean ? { id: bean.id, status: bean.status } : null}
 							onSaved={() => setFeedbackSaved(true)}

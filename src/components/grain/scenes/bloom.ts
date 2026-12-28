@@ -1,5 +1,6 @@
 import type { Scene } from "../engine";
-import { jellyfish } from "./jelly";
+import { canal, horseshoes, jellyfish, ribs } from "./jelly";
+import { type Ctx, ease, mod, type Rgb, TAU, tint } from "./math";
 
 /**
  * A small bloom: four animals of different families at different depths.
@@ -11,14 +12,6 @@ import { jellyfish } from "./jelly";
  * deepest in the gonads. Overlaps are plain source-over, so a far animal seen
  * through a near bell is the two colours mixed.
  */
-
-type Ctx = CanvasRenderingContext2D;
-type Rgb = [number, number, number];
-
-const TAU = Math.PI * 2;
-const mod = (x: number, n: number) => ((x % n) + n) % n;
-const ease = (x: number) => x * x * (3 - 2 * x);
-const tint = (c: Rgb, a: number) => `rgb(${c[0]} ${c[1]} ${c[2]} / ${a})`;
 
 /**
  * One family: coffee-warm crowns fading to dusty mauve, so every animal reads
@@ -196,26 +189,6 @@ function bell(
 	}
 	c.closePath();
 	return rimAt;
-}
-
-/** One radial canal over the dome, from the crown down to the rim at angle `a`. */
-function canal(
-	c: Ctx,
-	r: number,
-	h: number,
-	flat: number,
-	a: number,
-	reverse = false,
-) {
-	const x = Math.cos(a) * r;
-	const y = Math.sin(a) * r * flat;
-	const x0 = Math.cos(a) * r * 0.12;
-	if (reverse) {
-		c.bezierCurveTo(x * 0.86, -h * 0.34 + y, x * 0.5, -h * 0.8, x0, -h * 0.72);
-	} else {
-		c.moveTo(x0, -h * 0.72);
-		c.bezierCurveTo(x * 0.5, -h * 0.8, x * 0.86, -h * 0.34 + y, x, y);
-	}
 }
 
 /** A point on the dome at azimuth `a` and elevation `e` (0 at the rim, up to the crown). */
@@ -398,13 +371,7 @@ function nettle(b: Body) {
 	c.save();
 	bell(c, r, h, 0.17, 16, L * 0.05);
 	c.clip();
-	for (let k = 0; k < 4; k++) {
-		c.beginPath();
-		c.ellipse(0, 4 + k * 3.4, r * (1 - k * 0.012), r * 0.21, 0, 0, TAU);
-		c.strokeStyle = tint(pal.amber, 0.15 + k * 0.025);
-		c.lineWidth = 4;
-		c.stroke();
-	}
+	ribs(c, r, 4, 4, 3.4, (k) => tint(pal.amber, 0.15 + k * 0.025));
 	// Radial pigment stripes, narrow at the crown, broad and deep at the margin.
 	for (let j = 0; j < 14; j++) {
 		const a = (j / 14) * TAU + 0.07 * Math.sin(j * 2.3);
@@ -526,13 +493,7 @@ function moon(b: Body) {
 	c.save();
 	bell(c, r, h, 0.17, 8, L * 0.016);
 	c.clip();
-	for (let k = 0; k < 5; k++) {
-		c.beginPath();
-		c.ellipse(0, 3 + k * 3, r * (1 - k * 0.012), r * 0.21, 0, 0, TAU);
-		c.strokeStyle = tint(pal.peri, 0.12 + k * 0.025);
-		c.lineWidth = 4;
-		c.stroke();
-	}
+	ribs(c, r, 5, 3, 3, (k) => tint(pal.peri, 0.12 + k * 0.025));
 	c.strokeStyle = tint(pal.peri, 0.55);
 	c.lineWidth = 1.5;
 	for (let j = 0; j < 18; j++) {
@@ -540,20 +501,7 @@ function moon(b: Body) {
 		canal(c, r, h, 0.17, (j / 18) * TAU);
 		c.stroke();
 	}
-	// Four horseshoe gonads, seen through the tissue.
-	for (let j = 0; j < 4; j++) {
-		const a = Math.PI / 4 + (j / 4) * TAU;
-		c.save();
-		c.translate(Math.cos(a) * r * 0.29, -h * 0.43 + Math.sin(a) * h * 0.18);
-		c.scale(1, 0.66);
-		c.rotate(a + Math.PI);
-		c.beginPath();
-		c.arc(0, 0, r * 0.125, 0.65, TAU - 0.65);
-		c.strokeStyle = tint(pal.lav, 0.95);
-		c.lineWidth = r * 0.065;
-		c.stroke();
-		c.restore();
-	}
+	horseshoes(c, r, h, tint(pal.lav, 0.95));
 	c.restore();
 	bell(c, r, h, 0.17, 8, L * 0.016);
 	c.strokeStyle = tint(pal.peri, 0.62);
@@ -872,10 +820,10 @@ function stage(W: number, H: number): Spec[] {
 	];
 }
 
-export const bloom: Scene = ({ dither: c }, { t, W, H, dark, anchors }) => {
+export const bloom: Scene = (c, { t, W, H, dark, anchors }) => {
 	// The ink moon jelly, adopted from the retired Jellyfish scene, rises
 	// behind the coloured bodies in the right gutter.
-	jellyfish(c, t, W, H, anchors.frame ?? anchors.content, 0);
+	jellyfish(c, t, W, H, anchors.frame ?? anchors.content);
 	const pal = dark ? PALETTE.dark : PALETTE.light;
 	for (const s of stage(W, H)) {
 		const now = poseOf(s, t);

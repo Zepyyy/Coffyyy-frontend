@@ -18,22 +18,20 @@ export default function MethodTiles({
 	value,
 	onChange,
 	locked,
-	lockedNote = "Fixed once saved",
-	className,
+	lockedNote,
 }: {
 	methods: readonly RecipeMethod[];
 	value: RecipeMethod;
 	onChange: (method: RecipeMethod) => void;
 	locked?: boolean;
-	lockedNote?: string;
-	className?: string;
+	lockedNote: string;
 }) {
 	const shown = locked ? methods.filter((m) => m === value) : methods;
 	return (
 		<div
 			role="radiogroup"
 			aria-label="Method"
-			className={cn("grid grid-cols-2 gap-2", className)}
+			className="grid grid-cols-2 gap-2"
 		>
 			{shown.map((method) => {
 				const active = method === value;

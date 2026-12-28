@@ -15,12 +15,9 @@ export function CatchAll() {
 	const [excuseIndex, setExcuseIndex] = useState(() =>
 		Math.floor(Math.random() * EXCUSES.length),
 	);
-	const [wiggling, setWiggling] = useState(false);
 
 	function nextExcuse() {
-		setWiggling(true);
 		setExcuseIndex((current) => (current + 1) % EXCUSES.length);
-		setTimeout(() => setWiggling(false), 750);
 	}
 
 	return (
@@ -28,7 +25,7 @@ export function CatchAll() {
 			<button
 				type="button"
 				onClick={nextExcuse}
-				className={`text-8xl select-none cursor-pointer transition-transform hover:scale-110 active:scale-95 ${wiggling ? "animate-wiggle" : ""}`}
+				className="text-8xl select-none cursor-pointer transition-transform hover:scale-110 active:scale-95"
 				aria-label="Click for a new excuse"
 				title="Click me"
 			>
@@ -41,10 +38,7 @@ export function CatchAll() {
 				</p>
 			</div>
 
-			<p
-				key={excuseIndex}
-				className="text-lg text-muted-foreground max-w-sm animate-fade-slide-up"
-			>
+			<p key={excuseIndex} className="text-lg text-muted-foreground max-w-sm">
 				{EXCUSES[excuseIndex]}
 			</p>
 

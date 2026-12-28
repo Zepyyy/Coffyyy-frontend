@@ -1,5 +1,16 @@
 import type { Scene } from "../engine";
 import { lanesFor } from "./margins";
+import {
+	type Ctx,
+	clamp,
+	mod,
+	type Rgb,
+	smooth,
+	sineHash as rnd,
+	TAU,
+	resample,
+	tangents,
+} from "./math";
 
 /**
  * A branch of Coffea arabica, drawn as a botanical plate in the gutters.
@@ -20,21 +31,6 @@ import { lanesFor } from "./margins";
  * paints. The layout and layers are caches of pure functions, not state.
  */
 
-type Ctx = CanvasRenderingContext2D;
-type Rgb = [number, number, number];
-
-const TAU = Math.PI * 2;
-const mod = (x: number, n: number) => ((x % n) + n) % n;
-const clamp = (v: number, lo: number, hi: number) =>
-	v < lo ? lo : v > hi ? hi : v;
-const smooth = (a: number, b: number, v: number) => {
-	const x = clamp((v - a) / (b - a), 0, 1);
-	return x * x * (3 - 2 * x);
-};
-const rnd = (n: number) => {
-	const x = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-	return x - Math.floor(x);
-};
 const css = (c: Rgb) => `rgb(${c[0]} ${c[1]} ${c[2]})`;
 const mix = (a: Rgb, b: Rgb, k: number): Rgb => [
 	Math.round(a[0] + (b[0] - a[0]) * k),
@@ -234,46 +230,19 @@ const N_STEM = 72;
 type Pt = [number, number];
 
 function sampleCurve(p: Pt[]) {
-	const fine = 240;
-	const xs = new Float32Array(fine + 1);
-	const ys = new Float32Array(fine + 1);
-	const dist = new Float32Array(fine + 1);
-	for (let i = 0; i <= fine; i++) {
-		const u = i / fine;
+	const dense: Pt[] = [];
+	for (let i = 0; i <= 240; i++) {
+		const u = i / 240;
 		const v = 1 - u;
-		xs[i] =
-			v * v * v * p[0][0] +
-			3 * v * v * u * p[1][0] +
-			3 * v * u * u * p[2][0] +
-			u * u * u * p[3][0];
-		ys[i] =
-			v * v * v * p[0][1] +
-			3 * v * v * u * p[1][1] +
-			3 * v * u * u * p[2][1] +
-			u * u * u * p[3][1];
-		if (i)
-			dist[i] = dist[i - 1] + Math.hypot(xs[i] - xs[i - 1], ys[i] - ys[i - 1]);
+		const at = (k: 0 | 1) =>
+			v * v * v * p[0][k] +
+			3 * v * v * u * p[1][k] +
+			3 * v * u * u * p[2][k] +
+			u * u * u * p[3][k];
+		dense.push([at(0), at(1)]);
 	}
-	const len = dist[fine];
-	const rx = new Float32Array(N_STEM + 1);
-	const ry = new Float32Array(N_STEM + 1);
-	for (let i = 0, j = 0; i <= N_STEM; i++) {
-		const want = (i / N_STEM) * len;
-		while (j < fine - 1 && dist[j + 1] < want) j++;
-		const k = (want - dist[j]) / Math.max(1e-4, dist[j + 1] - dist[j]);
-		rx[i] = xs[j] + (xs[j + 1] - xs[j]) * k;
-		ry[i] = ys[j] + (ys[j + 1] - ys[j]) * k;
-	}
-	const tx = new Float32Array(N_STEM + 1);
-	const ty = new Float32Array(N_STEM + 1);
-	for (let i = 0; i <= N_STEM; i++) {
-		const a = Math.max(0, i - 1);
-		const b = Math.min(N_STEM, i + 1);
-		const d = Math.hypot(rx[b] - rx[a], ry[b] - ry[a]) || 1;
-		tx[i] = (rx[b] - rx[a]) / d;
-		ty[i] = (ry[b] - ry[a]) / d;
-	}
-	return { rx, ry, tx, ty, len };
+	const { x: rx, y: ry, length: len } = resample(dense, N_STEM + 1);
+	return { rx, ry, ...tangents(rx, ry), len };
 }
 
 type Plan = {
@@ -1214,7 +1183,7 @@ let thin = 1;
 /** Maximum paints per second; small desktop plates interpolate slower steps. */
 const RATE = 8;
 
-export const cherry: Scene = ({ dither: c }, { t, W, H, anchors, dark }) => {
+export const cherry: Scene = (c, { t, W, H, anchors, dark }) => {
 	const L = lanesFor(W, anchors.frame ?? anchors.content);
 	const phone = W < 600;
 	// Lanes centre each gutter, so a gutter is twice its lane. Without an anchor

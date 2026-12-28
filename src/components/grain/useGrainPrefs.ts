@@ -7,7 +7,7 @@ import type { MotionPreference } from "./motion";
 export type GrainPrefs = {
 	scene: string;
 	motion: MotionPreference;
-	/** Grain switched away from a background's own default, by background id. */
+	/** Grain the owner switched to, by background id. */
 	prints: Record<string, Print>;
 };
 
@@ -65,11 +65,9 @@ export function useGrainPrefs(): GrainPrefs {
 	return useSyncExternalStore(subscribe, snapshot, () => FALLBACK);
 }
 
-/** The grain a background renders with: the owner's switch, else its own default. */
+/** The grain a background renders with: the owner's switch, else fine. */
 export function printFor(prefs: GrainPrefs, id: string): Print {
-	return (
-		prefs.prints[id] ?? BACKGROUNDS.find((b) => b.id === id)?.print ?? "fine"
-	);
+	return prefs.prints[id] ?? "fine";
 }
 
 export function setPrint(id: string, print: Print) {

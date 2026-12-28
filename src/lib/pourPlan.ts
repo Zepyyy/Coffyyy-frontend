@@ -186,11 +186,6 @@ export function removeStep(steps: PourStep[], index: number, water: number) {
 	return withRest(copy, water);
 }
 
-export function clock(seconds: number) {
-	const s = Math.max(0, Math.round(seconds));
-	return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
-}
-
 /** Water in the cone before and after each pour. */
 export const cumulative = (steps: PourStep[]) =>
 	steps.reduce<{ before: number; after: number }[]>((acc, s) => {

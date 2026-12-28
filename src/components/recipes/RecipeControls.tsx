@@ -3,7 +3,7 @@
  * you drag along, and the ratio scale that plots your past brews.
  */
 import { Minus, Plus } from "lucide-react";
-import { type PointerEvent, type ReactNode, useEffect, useRef } from "react";
+import { type PointerEvent, useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
 import type { RecipeMethod } from "@/types/RecipeTypes";
 import {
@@ -49,12 +49,10 @@ export function NudgeButton({
 	dir,
 	onNudge,
 	label,
-	className,
 }: {
 	dir: -1 | 1;
 	onNudge: () => void;
 	label: string;
-	className?: string;
 }) {
 	const hold = useHold(onNudge);
 	const Icon = dir < 0 ? Minus : Plus;
@@ -63,10 +61,7 @@ export function NudgeButton({
 			type="button"
 			aria-label={label}
 			{...hold}
-			className={cn(
-				"select-none touch-manipulation flex size-8 shrink-0 sm:size-9 items-center justify-center text-ink-soft transition-colors hover:bg-paper-sunken hover:text-foreground active:bg-crema-tint",
-				className,
-			)}
+			className="select-none touch-manipulation flex size-8 shrink-0 sm:size-9 items-center justify-center text-ink-soft transition-colors hover:bg-paper-sunken hover:text-foreground active:bg-crema-tint"
 		>
 			<Icon className="size-3.5" aria-hidden />
 		</button>
@@ -82,7 +77,6 @@ export function Stepper({
 	unit,
 	format = (v) => fmt(v),
 	size = "md",
-	className,
 }: {
 	value: number;
 	onChange: (v: number) => void;
@@ -90,8 +84,7 @@ export function Stepper({
 	label: string;
 	unit?: string;
 	format?: (v: number) => string;
-	size?: "sm" | "md" | "lg" | "resp";
-	className?: string;
+	size?: "sm" | "md" | "lg";
 }) {
 	return (
 		<div
@@ -109,10 +102,7 @@ export function Stepper({
 					onChange(value - step);
 				}
 			}}
-			className={cn(
-				"inline-flex items-center border border-line-strong bg-paper-raised focus:outline-none focus-visible:ring-1 focus-visible:ring-crema",
-				className,
-			)}
+			className="inline-flex items-center border border-line-strong bg-paper-raised focus:outline-none focus-visible:ring-1 focus-visible:ring-crema"
 		>
 			<NudgeButton
 				dir={-1}
@@ -125,7 +115,6 @@ export function Stepper({
 					size === "sm" && "text-xs",
 					size === "md" && "text-sm",
 					size === "lg" && "text-2xl font-semibold",
-					size === "resp" && "text-lg font-semibold sm:text-2xl",
 				)}
 			>
 				{format(value)}
@@ -184,7 +173,6 @@ export function TickRuler({
 	label,
 	unit,
 	marks = [],
-	major = 1,
 }: {
 	value: number;
 	onChange: (v: number) => void;
@@ -194,7 +182,6 @@ export function TickRuler({
 	label: string;
 	unit?: string;
 	marks?: { value: number; rating: number | null }[];
-	major?: number;
 }) {
 	const clamp = (v: number) => Math.min(max, Math.max(min, v));
 	const { ref, handlers } = useDragValue(min, max, step, (v) =>
@@ -202,8 +189,7 @@ export function TickRuler({
 	);
 	const pct = (v: number) => `${((clamp(v) - min) / (max - min)) * 100}%`;
 	const ticks: number[] = [];
-	for (let v = min; v <= max + 1e-9; v += major)
-		ticks.push(Number(v.toFixed(2)));
+	for (let v = min; v <= max + 1e-9; v++) ticks.push(Number(v.toFixed(2)));
 	return (
 		<div className="flex items-center gap-2">
 			<NudgeButton
@@ -289,18 +275,12 @@ export function RatioScale({
 	onChange,
 	points,
 	spot,
-	height = 92,
-	showZones = true,
-	children,
 }: {
 	method: RecipeMethod;
 	ratio: number;
 	onChange: (r: number) => void;
 	points: RatioPoint[];
 	spot: SweetSpot | null;
-	height?: number;
-	showZones?: boolean;
-	children?: ReactNode;
 }) {
 	const { min, max, step, zones } = RATIO_SCALE[method];
 	const clamp = (v: number) => Math.min(max, Math.max(min, v));
@@ -322,93 +302,88 @@ export function RatioScale({
 		ticks.push(Number(v.toFixed(1)));
 
 	return (
-		<div className="select-none">
-			<div
-				ref={ref}
-				{...handlers}
-				role="slider"
-				tabIndex={0}
-				aria-label="Ratio"
-				aria-valuemin={min}
-				aria-valuemax={max}
-				aria-valuenow={Number(ratio.toFixed(1))}
-				aria-valuetext={`1:${fmt(ratio)}`}
-				onKeyDown={(e) => {
-					if (e.key === "ArrowRight") onChange(clamp(ratio + step));
-					if (e.key === "ArrowLeft") onChange(clamp(ratio - step));
-				}}
-				className="select-none touch-manipulation relative cursor-ew-resize touch-none focus:outline-none focus-visible:ring-1 focus-visible:ring-crema"
-				style={{ height }}
-			>
-				{showZones &&
-					zones.map((z, i) => (
-						<div
-							key={z.label}
-							className={cn(
-								"absolute inset-y-0 overflow-hidden border-l border-dashed border-line",
-								i % 2 === 1 && "bg-paper-sunken/60",
-							)}
-							style={{
-								left: `${pct(z.from)}%`,
-								width: `${pct(z.to) - pct(z.from)}%`,
-							}}
-						>
-							<span
-								className="absolute left-1.5 top-1 truncate font-data text-[9px] uppercase tracking-[0.14em] text-ink-faint"
-								style={{ maxWidth: "calc(100% - 0.5rem)" }}
-							>
-								{z.label}
-							</span>
-						</div>
-					))}
-				{spot && (
-					<div
-						className="method-wash method-line absolute bottom-5 top-5 border-x-2"
-						style={{
-							left: `${pct(spot.lo)}%`,
-							width: `max(4px, ${pct(spot.hi) - pct(spot.lo)}%)`,
-						}}
-						title="Where your 4★+ brews landed"
-					/>
-				)}
-				{placed.map(({ p, row }) => (
-					<span
-						key={p.id}
-						title={`1:${fmt(p.ratio)}${p.rating ? ` · ${p.rating}★` : " · unrated"}`}
-						className={cn(
-							"absolute -translate-x-1/2 rounded-full",
-							p.sameBean ? "method-fill" : "bg-ink-faint",
-						)}
-						style={{
-							left: `${pct(p.ratio)}%`,
-							bottom: 22 + row * 7,
-							width: p.rating && p.rating >= 4 ? 7 : 4,
-							height: p.rating && p.rating >= 4 ? 7 : 4,
-							opacity: p.rating ? 0.35 + p.rating * 0.13 : 0.3,
-						}}
-					/>
-				))}
-				{/* axis */}
-				<div className="absolute inset-x-0 bottom-4 h-px bg-line-strong" />
-				{ticks.map((t) => (
-					<span
-						key={t}
-						className="absolute bottom-0 -translate-x-1/2 font-data text-[9px] text-ink-faint"
-						style={{ left: `${pct(t)}%` }}
-					>
-						{t}
-					</span>
-				))}
-				{/* the recipe */}
+		<div
+			ref={ref}
+			{...handlers}
+			role="slider"
+			tabIndex={0}
+			aria-label="Ratio"
+			aria-valuemin={min}
+			aria-valuemax={max}
+			aria-valuenow={Number(ratio.toFixed(1))}
+			aria-valuetext={`1:${fmt(ratio)}`}
+			onKeyDown={(e) => {
+				if (e.key === "ArrowRight") onChange(clamp(ratio + step));
+				if (e.key === "ArrowLeft") onChange(clamp(ratio - step));
+			}}
+			className="select-none touch-manipulation relative h-[70px] cursor-ew-resize touch-none focus:outline-none focus-visible:ring-1 focus-visible:ring-crema"
+		>
+			{zones.map((z, i) => (
 				<div
-					className="pointer-events-none absolute bottom-4 top-0 -translate-x-1/2"
-					style={{ left: `${pct(ratio)}%` }}
+					key={z.label}
+					className={cn(
+						"absolute inset-y-0 overflow-hidden border-l border-dashed border-line",
+						i % 2 === 1 && "bg-paper-sunken/60",
+					)}
+					style={{
+						left: `${pct(z.from)}%`,
+						width: `${pct(z.to) - pct(z.from)}%`,
+					}}
 				>
-					<div className="mx-auto h-full w-0.5 bg-ink" />
-					<div className="absolute -bottom-1 left-1/2 size-3 -translate-x-1/2 rotate-45 border-2 border-paper bg-ink" />
+					<span
+						className="absolute left-1.5 top-1 truncate font-data text-[9px] uppercase tracking-[0.14em] text-ink-faint"
+						style={{ maxWidth: "calc(100% - 0.5rem)" }}
+					>
+						{z.label}
+					</span>
 				</div>
+			))}
+			{spot && (
+				<div
+					className="method-wash method-line absolute bottom-5 top-5 border-x-2"
+					style={{
+						left: `${pct(spot.lo)}%`,
+						width: `max(4px, ${pct(spot.hi) - pct(spot.lo)}%)`,
+					}}
+					title="Where your 4★+ brews landed"
+				/>
+			)}
+			{placed.map(({ p, row }) => (
+				<span
+					key={p.id}
+					title={`1:${fmt(p.ratio)}${p.rating ? ` · ${p.rating}★` : " · unrated"}`}
+					className={cn(
+						"absolute -translate-x-1/2 rounded-full",
+						p.sameBean ? "method-fill" : "bg-ink-faint",
+					)}
+					style={{
+						left: `${pct(p.ratio)}%`,
+						bottom: 22 + row * 7,
+						width: p.rating && p.rating >= 4 ? 7 : 4,
+						height: p.rating && p.rating >= 4 ? 7 : 4,
+						opacity: p.rating ? 0.35 + p.rating * 0.13 : 0.3,
+					}}
+				/>
+			))}
+			{/* axis */}
+			<div className="absolute inset-x-0 bottom-4 h-px bg-line-strong" />
+			{ticks.map((t) => (
+				<span
+					key={t}
+					className="absolute bottom-0 -translate-x-1/2 font-data text-[9px] text-ink-faint"
+					style={{ left: `${pct(t)}%` }}
+				>
+					{t}
+				</span>
+			))}
+			{/* the recipe */}
+			<div
+				className="pointer-events-none absolute bottom-4 top-0 -translate-x-1/2"
+				style={{ left: `${pct(ratio)}%` }}
+			>
+				<div className="mx-auto h-full w-0.5 bg-ink" />
+				<div className="absolute -bottom-1 left-1/2 size-3 -translate-x-1/2 rotate-45 border-2 border-paper bg-ink" />
 			</div>
-			{children}
 		</div>
 	);
 }

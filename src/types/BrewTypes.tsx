@@ -1,6 +1,4 @@
 import type { components } from "@/lib/api/schema.gen";
-import type { BeanCardProps } from "./BeanTypes";
-import type { MachineCardProps } from "./MachineTypes";
 
 export type SnapshotBrew = components["schemas"]["Brew"];
 export type BrewMethod = SnapshotBrew["method"];
@@ -32,27 +30,11 @@ export type BrewChanges = Partial<
 	Omit<Brews, "id" | "localId" | "method" | "recipeId">
 >;
 
-export type BrewForm = {
-	beanId: number | undefined;
-	machineId: number | undefined;
-	beanWeight: number;
-	brewWeight: number;
-	extractionTime: string;
-	flow: string;
-	grindSize: number;
-	date: Date;
-};
-
 export type BrewSessionIdentity = {
 	attemptId: string;
 	beanLocalId: string;
 	machineLocalId: string;
 	recipeLocalId?: string;
-};
-
-export type BrewSuggestions = {
-	bean: Array<BeanCardProps & { localId?: string }>;
-	machine: Array<MachineCardProps & { localId?: string }>;
 };
 
 export type BeanDialInState = {
@@ -61,9 +43,6 @@ export type BeanDialInState = {
 	method: BrewMethod;
 	isDialedIn: boolean;
 	totalBrews: number;
-	topRatedBrews: number;
-	lastRating: number | null;
-	stableGrind: boolean;
 };
 
 export type BeanBrewParameterSummary = {
@@ -80,11 +59,8 @@ export type BeanBrewParameterSummary = {
 	/** Most common heat; moka only (null otherwise). */
 	heat: BrewHeat | null;
 	ratio: number | null;
-	_tasteScore: number | null;
-	_strengthScore: number | null;
 	_rating: number | null;
 	_basedOnCount: number;
-	usesTopRatedBrews: boolean;
 };
 
 /** Insights for one bean and one Brew method. */

@@ -1,4 +1,4 @@
-import type { AnyWorkspaceSnapshot } from "@/lib/api/workspace";
+import type { AnyWorkspaceSnapshot } from "@/lib/api/snapshotSchema";
 
 export type Enrollment = {
 	id: "current";

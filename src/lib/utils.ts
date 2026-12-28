@@ -9,14 +9,9 @@ export function cn(...inputs: ClassValue[]) {
 export type Note = Exclude<Beans["dominantNote"], ""> | "default";
 
 export type Swatch = {
-	bg: string;
-	secondaryBg: string;
 	stripe: string;
 	text: string;
 	secondaryText: string;
-	borderColor: string;
-	var: string;
-	secondaryVar: string;
 };
 
 type TagColor =
@@ -31,84 +26,44 @@ type TagColor =
 
 const tagColors: Record<TagColor, Swatch> = {
 	teal: {
-		bg: "bg-tag-teal-900",
-		secondaryBg: "bg-tag-teal-900/40",
 		stripe: "bg-tag-teal-500",
 		text: "text-tag-teal-100",
 		secondaryText: "text-tag-teal-100/75",
-		borderColor: "border-tag-teal-500",
-		var: "var(--color-tag-teal-500)",
-		secondaryVar: "var(--color-tag-teal-900)",
 	},
 	red: {
-		bg: "bg-tag-red-900",
-		secondaryBg: "bg-tag-red-900/40",
 		stripe: "bg-tag-red-500",
 		text: "text-tag-red-100",
 		secondaryText: "text-tag-red-100/75",
-		borderColor: "border-tag-red-500",
-		var: "var(--color-tag-red-500)",
-		secondaryVar: "var(--color-tag-red-900)",
 	},
 	blue: {
-		bg: "bg-tag-blue-900",
-		secondaryBg: "bg-tag-blue-900/40",
 		stripe: "bg-tag-blue-500",
 		text: "text-tag-blue-100",
 		secondaryText: "text-tag-blue-100/75",
-		borderColor: "border-tag-blue-500",
-		var: "var(--color-tag-blue-500)",
-		secondaryVar: "var(--color-tag-blue-900)",
 	},
 	green: {
-		bg: "bg-tag-green-900",
-		secondaryBg: "bg-tag-green-900/40",
 		stripe: "bg-tag-green-500",
 		text: "text-tag-green-100",
 		secondaryText: "text-tag-green-100/75",
-		borderColor: "border-tag-green-500",
-		var: "var(--color-tag-green-500)",
-		secondaryVar: "var(--color-tag-green-900)",
 	},
 	yellow: {
-		bg: "bg-tag-yellow-900",
-		secondaryBg: "bg-tag-yellow-900/40",
 		stripe: "bg-tag-yellow-500",
 		text: "text-tag-yellow-100",
 		secondaryText: "text-tag-yellow-100/75",
-		borderColor: "border-tag-yellow-500",
-		var: "var(--color-tag-yellow-500)",
-		secondaryVar: "var(--color-tag-yellow-900)",
 	},
 	orange: {
-		bg: "bg-tag-orange-900",
-		secondaryBg: "bg-tag-orange-900/40",
 		stripe: "bg-tag-orange-500",
 		text: "text-tag-orange-100",
 		secondaryText: "text-tag-orange-100/75",
-		borderColor: "border-tag-orange-500",
-		var: "var(--color-tag-orange-500)",
-		secondaryVar: "var(--color-tag-orange-900)",
 	},
 	purple: {
-		bg: "bg-tag-purple-900",
-		secondaryBg: "bg-tag-purple-900/40",
 		stripe: "bg-tag-purple-500",
 		text: "text-tag-purple-100",
 		secondaryText: "text-tag-purple-100/75",
-		borderColor: "border-tag-purple-500",
-		var: "var(--color-tag-purple-500)",
-		secondaryVar: "var(--color-tag-purple-900)",
 	},
 	gray: {
-		bg: "bg-tag-gray-900",
-		secondaryBg: "bg-tag-gray-900/40",
 		stripe: "bg-tag-gray-500",
 		text: "text-tag-gray-100",
 		secondaryText: "text-tag-gray-100/75",
-		borderColor: "border-tag-gray-500",
-		var: "var(--color-tag-gray-500)",
-		secondaryVar: "var(--color-tag-gray-900)",
 	},
 };
 
@@ -124,6 +79,11 @@ export const colorSwatch: Record<Note, Swatch> = {
 	default: tagColors.gray,
 };
 
+/** Sort order for brews, latest first. */
+export function newestFirst(a: { date: Date }, b: { date: Date }) {
+	return +new Date(b.date) - +new Date(a.date);
+}
+
 /** Narrows free-form UI input to a contract enum, e.g. the "?" chip to "". */
 export function oneOf<T extends string>(
 	values: ReadonlyArray<T>,
@@ -137,21 +97,6 @@ export function oneOf<T extends string>(
 
 export function getColorSwatch(note: string | null | undefined): Swatch {
 	return colorSwatch[note as Note] ?? colorSwatch.default;
-}
-
-export function parseWeight({
-	value,
-	default_weight,
-	min,
-	max,
-}: {
-	value: number;
-	default_weight: number;
-	min: number;
-	max: number;
-}): number {
-	if (Number.isNaN(value)) return default_weight;
-	return Math.min(max, Math.max(min, value));
 }
 export function clampWeight({
 	value,
@@ -225,4 +170,19 @@ export function formatRelativeDay(date: Date | string | number): string {
 		});
 	}
 	return day.toLocaleDateString(undefined, { weekday: "long" });
+}
+
+/** "Nov 3, 08:12 AM" */
+export const formatMoment = (date: Date) =>
+	new Date(date).toLocaleString(undefined, {
+		month: "short",
+		day: "numeric",
+		hour: "2-digit",
+		minute: "2-digit",
+	});
+
+/** A positive integer URL id, else undefined. */
+export function idParam(raw: string | null | undefined): number | undefined {
+	const id = Number(raw);
+	return raw != null && Number.isInteger(id) && id > 0 ? id : undefined;
 }

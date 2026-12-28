@@ -105,6 +105,7 @@ async function device(name, check) {
 		await page.evaluate(
 			async ({ snapshot, version, code }) => {
 				const workspace = await import("/src/lib/api/workspace.ts");
+				const { snapshotHash } = await import("/src/lib/api/snapshotSchema.ts");
 				const { saveEnrollment } = await import("/src/db/sync/enrollment.ts");
 				await workspace.replaceLocalSnapshot(snapshot);
 				await saveEnrollment({
@@ -112,7 +113,7 @@ async function device(name, check) {
 					syncCode: code,
 					paused: false,
 					cloudVersion: version,
-					lastSyncedHash: workspace.snapshotHash(snapshot),
+					lastSyncedHash: snapshotHash(snapshot),
 					baseSnapshot: snapshot,
 				});
 			},

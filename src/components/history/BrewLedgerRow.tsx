@@ -13,22 +13,15 @@ import {
 import { formatRatio, methodConfig } from "@/lib/brewMethods";
 import { MethodIcon } from "@/components/method/MethodMarks";
 import { methodInkClass } from "@/lib/methodIdentity";
-import { cn, formatExtractionTime, getColorSwatch } from "@/lib/utils";
+import {
+	cn,
+	formatExtractionTime,
+	formatMoment,
+	getColorSwatch,
+} from "@/lib/utils";
 import type { Beans } from "@/types/BeanTypes";
 import type { Brews } from "@/types/BrewTypes";
 import type { Recipes } from "@/types/RecipeTypes";
-
-function formatDate(date: Date | string | undefined): string {
-	if (!date) return "—";
-	try {
-		return new Date(date).toLocaleDateString(undefined, {
-			month: "short",
-			day: "numeric",
-		});
-	} catch {
-		return String(date);
-	}
-}
 
 export function RatingStars({ value }: { value: number | null | undefined }) {
 	const n = Math.min(5, Math.max(0, Math.round(Number(value) || 0)));
@@ -230,7 +223,6 @@ export function BrewLedgerRow({
 		.join(" · ");
 
 	async function handleDelete() {
-		if (typeof brew.id !== "number") return;
 		setIsDeleting(true);
 		try {
 			await deleteBrewById(brew.id);
@@ -270,7 +262,10 @@ export function BrewLedgerRow({
 					</span>
 				) : (
 					<span className="whitespace-nowrap text-ink-soft">
-						{formatDate(brew.date)}
+						{new Date(brew.date).toLocaleDateString(undefined, {
+							month: "short",
+							day: "numeric",
+						})}
 					</span>
 				)}
 				{showMethod && <MethodIcon method={brew.method} />}
@@ -335,7 +330,7 @@ export function BrewLedgerRow({
 
 			{expanded && (
 				<div className="rise col-span-full min-w-0 -mx-2 space-y-4 [overflow-wrap:anywhere] border-t border-line/40 bg-paper-sunken/40 px-3 py-4 font-sans text-sm text-foreground sm:-mx-4 sm:px-4">
-					<BrewFeedback brew={brew} bean={bean ?? null} bare />
+					<BrewFeedback brew={brew} bean={bean ?? null} />
 
 					{recipe && (
 						<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-l-2 border-crema pl-3">
@@ -369,15 +364,7 @@ export function BrewLedgerRow({
 							["Heat", heat],
 							["Method", showMethod ? config.label : null],
 							["Brewer", machineName ?? null],
-							[
-								"Logged",
-								new Date(brew.date).toLocaleString(undefined, {
-									month: "short",
-									day: "numeric",
-									hour: "2-digit",
-									minute: "2-digit",
-								}),
-							],
+							["Logged", formatMoment(brew.date)],
 						].map(([label, value]) =>
 							value ? (
 								<div key={label as string}>

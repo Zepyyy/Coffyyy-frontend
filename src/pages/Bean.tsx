@@ -6,6 +6,7 @@ import {
 	LedgerHeader,
 } from "@/components/history/BrewLedgerRow";
 import { Button } from "@/components/ui/button";
+import Notice from "@/components/ui/Notice";
 import BestBrewPanel from "@/components/home/BestBrewPanel";
 import RoastDots from "@/components/home/RoastDots";
 import JournalPage from "@/components/layout/JournalPage";
@@ -130,13 +131,10 @@ export default function Bean() {
 					brewCount={brewCount}
 					bean={bean}
 					detailed
-					withGraph
-					withBarChart
 					onMethodChange={selectMethod}
 				/>
 			)}
 
-			{/* Brew history */}
 			<div className="space-y-3">
 				<p className="font-data text-xs uppercase tracking-[0.16em] text-muted-foreground">
 					{shownCount} {multiMethod ? `${methodLabel} ` : ""}brew
@@ -156,21 +154,12 @@ export default function Bean() {
 				)}
 
 				{brews?.length === 0 && (
-					<div className="space-y-3 rounded-xl border border-dashed border-line-strong bg-paper-raised/50 p-10 text-center">
-						<p className="font-display text-2xl text-foreground/60">
-							No brews yet
-						</p>
-						<p className="font-sans text-sm text-muted-foreground">
-							Log your first brew with this bean.
-						</p>
-						<Button asChild variant="ink" className="mt-2">
-							<Link
-								to={`/log/brew?bean=${beanId}${method ? `&method=${method}` : ""}`}
-							>
-								Log a brew
-							</Link>
-						</Button>
-					</div>
+					<Notice
+						title="No brews yet"
+						body="Log your first brew with this bean."
+						to={`/log/brew?bean=${beanId}${method ? `&method=${method}` : ""}`}
+						action="Log a brew"
+					/>
 				)}
 
 				{brews && brews.length > 0 && (

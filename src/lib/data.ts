@@ -8,26 +8,18 @@
 export {
 	getBean,
 	getAllBeans,
-	getBeanCount,
-	getAllBeanNames,
-	getBeanDominantNote,
-	getBeanFilters,
 	getBeanSuggestions,
 } from "./api/beans";
 export { getBeanPicks } from "./api/beanPicks";
 export {
 	getRecentBrews,
 	getLatestUnratedBrew,
-	getLastBrew,
 	getLastBrewForBean,
 	getPourOverSetupBrew,
 	getBrewsForHistoryView,
-	getHistorySidebarStats,
 	getBrewsForBeanId,
-	getBrewSuggestions,
 	getGrindSettingsForBean,
 	getShotAdvice,
-	getLastUsedMachineId,
 	getBrewFormStart,
 } from "./api/brews";
 export type {
@@ -37,26 +29,18 @@ export type {
 } from "./api/brews";
 export {
 	getAllMachines,
-	getMachineCount,
-	getMachineNameById,
 	getMachineBrewCount,
-	getAllMachineNames,
-	getMachineFilters,
 	getMachineSuggestions,
 } from "./api/machines";
 export {
 	getAllRecipes,
 	getRecipe,
 	getRecipesForMethod,
-	getRecipeCount,
 } from "./api/recipes";
 export {
-	getBrewCountForBean,
-	getUniqueBeansBrewedCount,
 	getBeanBrewInsights,
 	getBrewCountForBeanId,
 	getBeanDialInStates,
-	getBeanMethods,
 	getBrewMethodsInUse,
 } from "./api/stats";
 export { getPromotionSource, getRecipeBrewStats } from "./api/recipeStats";
@@ -81,9 +65,7 @@ export {
 export {
 	linkBrewToRecipe,
 	updateBeanById,
-	updateBeanByName,
 	updateBrewById,
-	updateBrewByName,
 	updateHeldBrew,
 	updateMachineById,
 	updateRecipeById,
@@ -92,4 +74,4 @@ export {
 	clearDatabase,
 	resetDatabaseWithSeed,
 } from "../db/crud/seed";
-export type { DatabaseSeedCounts, DatabaseSeedSummary } from "../db/crud/seed";
+export type { DatabaseSeedCounts } from "../db/crud/seed";

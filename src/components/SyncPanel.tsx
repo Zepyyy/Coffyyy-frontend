@@ -11,7 +11,6 @@ import {
 	ShieldCheck,
 	ShieldCogCorner,
 	ShieldMinus,
-	ShieldQuestionMark,
 	Unlink,
 	X,
 } from "lucide-react";
@@ -47,26 +46,21 @@ function statusIcon(status: AuthStatus) {
 		<ShieldMinus className={className} size={18} />
 	) : status === "disconnected" ? (
 		<ShieldAlert className={className} size={18} />
-	) : status === "local" ? (
-		<CloudOff className={className} size={17} />
 	) : status === "loading" || status === "checking" ? (
 		<div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
 	) : (
-		<ShieldQuestionMark className={className} size={18} />
+		<CloudOff className={className} size={17} />
 	);
 }
 
 function BackupActions({
-	fileInput,
-	onChooseFile,
 	onImportFile,
 	onExport,
 }: {
-	fileInput: React.RefObject<HTMLInputElement | null>;
-	onChooseFile: () => void;
 	onImportFile: (file: File) => void;
 	onExport: () => void;
 }) {
+	const fileInput = useRef<HTMLInputElement>(null);
 	return (
 		<div className="flex items-center justify-between gap-3">
 			<div>
@@ -78,7 +72,11 @@ function BackupActions({
 				</p>
 			</div>
 			<div className="flex shrink-0 gap-1">
-				<Button variant="ghost" size="sm" onClick={onChooseFile}>
+				<Button
+					variant="ghost"
+					size="sm"
+					onClick={() => fileInput.current?.click()}
+				>
 					Import
 				</Button>
 				<Button variant="ghost" size="sm" onClick={onExport}>
@@ -102,7 +100,6 @@ function BackupActions({
 
 export default function SyncPanel() {
 	const auth = useAuth();
-	const fileInput = useRef<HTMLInputElement>(null);
 	const [codeVisible, setCodeVisible] = useState(false);
 	const [message, setMessage] = useState<string | null>(null);
 	/** Newest message wins: a success replaces the error shown before it. */
@@ -465,8 +462,6 @@ export default function SyncPanel() {
 
 				<div className="border-t border-border pt-4">
 					<BackupActions
-						fileInput={fileInput}
-						onChooseFile={() => fileInput.current?.click()}
 						onImportFile={(file) => void importFile(file)}
 						onExport={() => void downloadExport()}
 					/>

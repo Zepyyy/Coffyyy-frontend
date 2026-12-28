@@ -1,6 +1,6 @@
 // Mobile regression checks. Start Vite on 5183; only disposable browser data is seeded.
 import { chromium } from "playwright";
-const BASE = process.env.BASE_URL ?? "http://127.0.0.1:5183";
+import { BASE, seed } from "./seed.mjs";
 const browser = await chromium.launch({
 	executablePath: process.env.CHROMIUM_EXECUTABLE_PATH,
 });
@@ -13,74 +13,9 @@ const page = await context.newPage();
 const failures = [];
 page.on("pageerror", (error) => failures.push(`page error: ${error.message}`));
 try {
-	await page.goto(BASE);
+	await seed(page);
 	await page.evaluate(async () => {
 		const { db } = await import("/src/db/db.ts");
-		const bean = {
-			id: 101,
-			localId: "ux-bean",
-			name: "Moonwalk",
-			rating: 0,
-			status: "New",
-			roastLevel: 3,
-			origin: ["Colombia"],
-			process: [],
-			variety: [],
-			brand: "Test Roaster",
-			botanic: "Arabica",
-			designation: "Pure Origin",
-			flavors: [],
-			finished: false,
-			dominantNote: "Fruity",
-		};
-		await db.Beans.put(bean);
-		await db.Machines.put({
-			id: 201,
-			localId: "ux-brewer",
-			name: "Kitchen",
-			method: "espresso",
-			brand: "Test",
-			model: "One",
-		});
-		await db.Recipes.put({
-			id: 301,
-			localId: "ux-recipe",
-			name: "Morning target",
-			method: "espresso",
-			beanId: 101,
-			beanWeight: 18,
-			brewWeight: 36,
-			createdAt: new Date(),
-		});
-		await db.Brews.bulkPut([
-			{
-				id: 401,
-				localId: "ux-brew1",
-				beanId: 101,
-				machineId: 201,
-				recipeId: 301,
-				method: "espresso",
-				date: new Date(Date.now() - 86400000),
-				grindSize: 12,
-				beanWeight: 18,
-				brewWeight: 36,
-				extractionTime: "28",
-				overallRating: 5,
-				notes: "Chocolate finish",
-			},
-			{
-				id: 402,
-				localId: "ux-brew2",
-				beanId: 101,
-				machineId: 201,
-				method: "espresso",
-				date: new Date(),
-				grindSize: 15,
-				beanWeight: 18,
-				brewWeight: 40,
-				overallRating: 3,
-			},
-		]);
 		await db.Machines.bulkPut([
 			{
 				id: 202,

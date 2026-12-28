@@ -29,7 +29,3 @@ export async function getRecipesForMethod(
 		.filter((recipe) => recipe.beanId === undefined || recipe.beanId === beanId)
 		.sort(byName);
 }
-
-export async function getRecipeCount(): Promise<number> {
-	return db.Recipes.count();
-}

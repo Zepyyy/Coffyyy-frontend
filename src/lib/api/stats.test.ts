@@ -8,7 +8,6 @@ import {
 	defaultMethodForBrews,
 	getBeanBrewInsights,
 	getBeanDialInStates,
-	getBeanMethods,
 	getBrewCountForBeanId,
 	getBrewMethodsInUse,
 	methodsInBrews,
@@ -176,7 +175,6 @@ describe("stats queries", () => {
 			].map(withoutId),
 		);
 
-		expect(await getBeanMethods(BEAN)).toEqual(["espresso", "moka"]);
 		expect(await getBrewMethodsInUse()).toEqual([
 			"espresso",
 			"pour-over",
@@ -189,7 +187,7 @@ describe("stats queries", () => {
 		const espresso = await getBeanBrewInsights(BEAN, "espresso");
 		expect(espresso?._dialIn.isDialedIn).toBe(true);
 
-		const states = await getBeanDialInStates([BEAN, 2]);
+		const states = await getBeanDialInStates();
 		expect(states.map((s) => [s.beanId, s.method, s.isDialedIn])).toEqual([
 			[BEAN, "moka", false],
 			[2, "pour-over", false],

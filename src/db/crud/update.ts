@@ -5,18 +5,8 @@ import type { Machines } from "@/types/MachineTypes";
 import type { RecipeChanges } from "@/types/RecipeTypes";
 import { db } from "../db";
 
-async function updateBeanByName(bean: Partial<Beans>, name: string) {
-	const current = await db.Beans.where({ name }).first();
-	return current ? updateBeanById(bean, current.id) : 0;
-}
-
 async function updateBeanById(bean: Partial<Beans>, id: number) {
 	return db.Beans.update(id, bean);
-}
-
-async function updateBrewByName(brew: BrewChanges, name: string) {
-	const current = await db.Brews.where({ name }).first();
-	return current ? updateBrewById(brew, current.id) : 0;
 }
 
 /** Method is immutable and recipe links go through linkBrewToRecipe. */
@@ -96,9 +86,7 @@ async function linkBrewToRecipe(brewId: number, recipeId: number | undefined) {
 export {
 	linkBrewToRecipe,
 	updateBeanById,
-	updateBeanByName,
 	updateBrewById,
-	updateBrewByName,
 	updateHeldBrew,
 	updateMachineById,
 	updateRecipeById,

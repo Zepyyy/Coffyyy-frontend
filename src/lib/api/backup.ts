@@ -1,9 +1,5 @@
-import {
-	type AnyWorkspaceSnapshot,
-	parseSnapshot,
-	readLocalSnapshot,
-	replaceLocalSnapshot,
-} from "./workspace";
+import type { AnyWorkspaceSnapshot } from "./snapshotSchema";
+import { readLocalSnapshot, replaceLocalSnapshot } from "./workspace";
 
 export async function exportLocalSnapshot() {
 	return JSON.stringify(await readLocalSnapshot(), null, 2);
@@ -11,6 +7,5 @@ export async function exportLocalSnapshot() {
 
 /** Accepts any snapshot schema this client can upgrade. */
 export async function importLocalSnapshot(json: string) {
-	const snapshot = parseSnapshot(JSON.parse(json) as AnyWorkspaceSnapshot);
-	await replaceLocalSnapshot(snapshot);
+	await replaceLocalSnapshot(JSON.parse(json) as AnyWorkspaceSnapshot);
 }

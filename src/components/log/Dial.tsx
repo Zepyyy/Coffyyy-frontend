@@ -1,11 +1,12 @@
 import { Minus, Plus } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { clampWeight, cn } from "@/lib/utils";
+import { clampWeight } from "@/lib/utils";
 
 const DIAL_START_DEG = -135;
 const DIAL_END_DEG = 135;
 const DIAL_SWEEP_DEG = DIAL_END_DEG - DIAL_START_DEG;
 const POINTER_TURN_GAIN = 0.45;
+const FACE_SIZE = 104;
 
 const normalizeDeltaAngle = (delta: number) => {
 	if (delta > 180) return delta - 360;
@@ -84,24 +85,16 @@ export default function Dial({
 	onEdit,
 	min,
 	max,
-	helpers = true,
 	label = "Weight dial",
 	step = 0.1,
-	decimals = 1,
-	compact = false,
 }: {
 	value: number;
 	onChange: (value: number) => void;
 	onEdit?: () => void;
 	min: number;
 	max: number;
-	helpers?: boolean;
 	label?: string;
 	step?: number;
-	/** Digits shown on the cap; 0 for whole units like °C. */
-	decimals?: number;
-	/** Smaller face, with full-size numeric entry and touch steppers. */
-	compact?: boolean;
 }) {
 	const knobRef = useRef<HTMLDivElement>(null);
 	const dialDrag = useRef<{
@@ -114,16 +107,11 @@ export default function Dial({
 	useEffect(() => {
 		valueRef.current = value;
 	}, [value]);
-	const change = useCallback(
-		(next: number) => {
-			const clamped = Number(
-				clampWeight({ value: next, min, max }).toFixed(decimals),
-			);
-			valueRef.current = clamped;
-			onChange(clamped);
-		},
-		[onChange, min, max, decimals],
-	);
+	const change = (next: number) => {
+		const clamped = Number(clampWeight({ value: next, min, max }).toFixed(1));
+		valueRef.current = clamped;
+		onChange(clamped);
+	};
 
 	useEffect(() => {
 		const element = knobRef.current;
@@ -139,106 +127,89 @@ export default function Dial({
 		};
 		element.addEventListener("wheel", handleWheel, { passive: false });
 		return () => element.removeEventListener("wheel", handleWheel);
-	}, [change, step]);
-	const nudge = useCallback(
-		(dir: 1 | -1) => change(valueRef.current + dir * step),
-		[change, step],
-	);
-	const handlePointerDown = useCallback(
-		(event: React.PointerEvent<HTMLDivElement>) => {
-			if (!event.isPrimary || event.button !== 0) return;
-			event.currentTarget.focus({ preventScroll: true });
-			dialDrag.current = {
-				pointerId: event.pointerId,
-				lastAngle: getPointerAngle(
-					event.clientX,
-					event.clientY,
-					event.currentTarget,
-				),
-				startValue: valueRef.current,
-				accumulatedDelta: 0,
-			};
-			event.currentTarget.setPointerCapture(event.pointerId);
-		},
-		[],
-	);
-	const handlePointerMove = useCallback(
-		(event: React.PointerEvent<HTMLDivElement>) => {
-			const drag = dialDrag.current;
-			if (
-				!drag ||
-				drag.pointerId !== event.pointerId ||
-				!event.currentTarget.hasPointerCapture(event.pointerId)
-			)
-				return;
-			const nextAngle = getPointerAngle(
+	});
+	const nudge = (dir: 1 | -1) => change(valueRef.current + dir * step);
+	const handlePointerDown = (event: React.PointerEvent<HTMLDivElement>) => {
+		if (!event.isPrimary || event.button !== 0) return;
+		event.currentTarget.focus({ preventScroll: true });
+		dialDrag.current = {
+			pointerId: event.pointerId,
+			lastAngle: getPointerAngle(
 				event.clientX,
 				event.clientY,
 				event.currentTarget,
-			);
-			drag.accumulatedDelta +=
-				((normalizeDeltaAngle(nextAngle - drag.lastAngle) * POINTER_TURN_GAIN) /
-					DIAL_SWEEP_DEG) *
-				(max - min);
-			drag.lastAngle = nextAngle;
-			change(drag.startValue + drag.accumulatedDelta);
-		},
-		[change, max, min],
-	);
-	const handlePointerEnd = useCallback(
-		(event: React.PointerEvent<HTMLDivElement>) => {
-			if (dialDrag.current?.pointerId !== event.pointerId) return;
-			dialDrag.current = null;
-			if (event.currentTarget.hasPointerCapture(event.pointerId))
-				event.currentTarget.releasePointerCapture(event.pointerId);
-		},
-		[],
-	);
-	const handleKeyDown = useCallback(
-		(event: React.KeyboardEvent<HTMLDivElement>) => {
-			let next: number;
-			const size = step * (event.shiftKey ? 5 : 1);
-			switch (event.key) {
-				case "ArrowRight":
-				case "ArrowUp":
-					next = valueRef.current + size;
-					break;
-				case "ArrowLeft":
-				case "ArrowDown":
-					next = valueRef.current - size;
-					break;
-				case "Home":
-					next = min;
-					break;
-				case "End":
-					next = max;
-					break;
-				case "PageUp":
-					next = valueRef.current + step * 10;
-					break;
-				case "PageDown":
-					next = valueRef.current - step * 10;
-					break;
-				default:
-					return;
-			}
-			event.preventDefault();
-			change(next);
-		},
-		[change, min, max, step],
-	);
+			),
+			startValue: valueRef.current,
+			accumulatedDelta: 0,
+		};
+		event.currentTarget.setPointerCapture(event.pointerId);
+	};
+	const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
+		const drag = dialDrag.current;
+		if (
+			!drag ||
+			drag.pointerId !== event.pointerId ||
+			!event.currentTarget.hasPointerCapture(event.pointerId)
+		)
+			return;
+		const nextAngle = getPointerAngle(
+			event.clientX,
+			event.clientY,
+			event.currentTarget,
+		);
+		drag.accumulatedDelta +=
+			((normalizeDeltaAngle(nextAngle - drag.lastAngle) * POINTER_TURN_GAIN) /
+				DIAL_SWEEP_DEG) *
+			(max - min);
+		drag.lastAngle = nextAngle;
+		change(drag.startValue + drag.accumulatedDelta);
+	};
+	const handlePointerEnd = (event: React.PointerEvent<HTMLDivElement>) => {
+		if (dialDrag.current?.pointerId !== event.pointerId) return;
+		dialDrag.current = null;
+		if (event.currentTarget.hasPointerCapture(event.pointerId))
+			event.currentTarget.releasePointerCapture(event.pointerId);
+	};
+	const handleKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
+		let next: number;
+		const size = step * (event.shiftKey ? 5 : 1);
+		switch (event.key) {
+			case "ArrowRight":
+			case "ArrowUp":
+				next = valueRef.current + size;
+				break;
+			case "ArrowLeft":
+			case "ArrowDown":
+				next = valueRef.current - size;
+				break;
+			case "Home":
+				next = min;
+				break;
+			case "End":
+				next = max;
+				break;
+			case "PageUp":
+				next = valueRef.current + step * 10;
+				break;
+			case "PageDown":
+				next = valueRef.current - step * 10;
+				break;
+			default:
+				return;
+		}
+		event.preventDefault();
+		change(next);
+	};
 	const [draft, setDraft] = useState<string | null>(null);
 	const cancelEdit = useRef(false);
 	const activeAngle = valueToAngle(value, min, max);
 	const valueRatio = max === min ? 0 : (value - min) / (max - min);
 	const arcFill = valueRatio * 75;
-	const faceSize = compact ? 104 : 128;
-
 	return (
 		<div className="flex min-w-0 flex-col items-center gap-2 py-2">
 			<div
 				className="relative shrink-0"
-				style={{ width: faceSize, height: faceSize }}
+				style={{ width: FACE_SIZE, height: FACE_SIZE }}
 			>
 				<div
 					ref={knobRef}
@@ -248,7 +219,7 @@ export default function Dial({
 					aria-valuenow={value}
 					aria-valuemin={min}
 					aria-valuemax={max}
-					aria-valuetext={value.toFixed(decimals)}
+					aria-valuetext={value.toFixed(1)}
 					className="absolute inset-0 touch-none rounded-full focus-visible:ring-2 focus-visible:ring-crema/60"
 					onPointerDown={handlePointerDown}
 					onPointerMove={handlePointerMove}
@@ -260,7 +231,7 @@ export default function Dial({
 					<div
 						aria-hidden="true"
 						className="pointer-events-none absolute left-0 top-0 size-32 origin-top-left overflow-clip"
-						style={{ transform: `scale(${faceSize / 128})` }}
+						style={{ transform: `scale(${FACE_SIZE / 128})` }}
 					>
 						{/* Knurled collar — 48 teeth around the outside */}
 						<div className="absolute inset-0">
@@ -346,17 +317,12 @@ export default function Dial({
 					</div>
 				</div>
 				{/* A sibling field keeps the dial's precision input outside the slider. */}
-				<div
-					className={cn(
-						"pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-paper-raised shadow-[inset_0_2px_6px_oklch(0.235_0.008_60/0.08)]",
-						compact ? "size-12" : "size-[60px]",
-					)}
-				>
+				<div className="pointer-events-none absolute left-1/2 top-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-paper-raised shadow-[inset_0_2px_6px_oklch(0.235_0.008_60/0.08)]">
 					<input
 						aria-label={`${label} — type a value`}
 						inputMode="decimal"
 						className="pointer-events-auto h-11 w-12 rounded-full bg-transparent text-center font-data text-base font-semibold leading-none text-crema-deep dark:text-crema"
-						value={draft ?? value.toFixed(decimals)}
+						value={draft ?? value.toFixed(1)}
 						onFocus={() => {
 							cancelEdit.current = false;
 						}}
@@ -384,19 +350,11 @@ export default function Dial({
 			</div>
 			<div
 				className="flex shrink-0 divide-x divide-line border border-line"
-				style={{ width: faceSize }}
+				style={{ width: FACE_SIZE }}
 			>
 				<StepButton dir={-1} onNudge={nudge} label={label} />
 				<StepButton dir={1} onNudge={nudge} label={label} />
 			</div>
-			{helpers && (
-				<div className="flex max-w-full flex-col items-center gap-1 text-center font-data text-[10px] uppercase tracking-[0.08em] text-ink-faint">
-					<span>
-						{min}–{max}
-					</span>
-					<span>Drag or type</span>
-				</div>
-			)}
 		</div>
 	);
 }

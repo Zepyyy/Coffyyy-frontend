@@ -93,10 +93,6 @@ export default function BrewerEngraving({ method }: { method: BrewMethod }) {
 					<path d="M128 184H192L188 203Q160 211 132 203Z" {...line} />
 					<path
 						d="M131 189L58 205Q47 209 51 215Q55 220 66 216L133 199Z"
-						{...line}
-					/>
-					<path
-						d="M131 189L58 205Q47 209 51 215Q55 220 66 216L133 199Z"
 						{...hatch(ids.dark)}
 					/>
 					<rect x={150} y={206} width={6} height={9} {...line} />
@@ -182,10 +178,6 @@ export default function BrewerEngraving({ method }: { method: BrewMethod }) {
 			{method === "moka" && (
 				<g>
 					{/* Bakelite handle */}
-					<path
-						d="M118 50L146 52Q154 53 152 62L146 104Q144 112 136 108L132 104L138 64L118 62Z"
-						{...line}
-					/>
 					<path
 						d="M118 50L146 52Q154 53 152 62L146 104Q144 112 136 108L132 104L138 64L118 62Z"
 						{...hatch(ids.dark)}

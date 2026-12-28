@@ -288,7 +288,6 @@ describe("following the advice for a month", () => {
 				restless: mean(runs.map((run) => Number(run.reversals >= 5))),
 				onTime: mean(runs.map((run) => run.onTime / run.total)),
 			};
-			if (process.env.SHOW_SIM) console.log(name, summary);
 			expect(runs.every((run) => run.doses.size === 1)).toBe(true);
 			expect(summary.restless).toBeLessThan(0.1);
 			expect(summary.onTime).toBeGreaterThan(0.8);

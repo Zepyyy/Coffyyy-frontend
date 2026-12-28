@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type {
 	WorkspaceSnapshot,
 	WorkspaceSnapshotV1,
-} from "@/lib/api/workspace";
+} from "@/lib/api/snapshotSchema";
 import { mergeSnapshots } from "./merge";
 
 const bean = (localId: string, name = localId) => ({

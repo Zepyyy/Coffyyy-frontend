@@ -1,12 +1,13 @@
 import { CheckCircle } from "lucide-react";
 import { Link } from "react-router";
+import { methodOption } from "@/components/method/methodOption";
 import { Button } from "@/components/ui/button";
+import SegmentedControl from "@/components/ui/SegmentedControl";
 import { methodConfig } from "@/lib/brewMethods";
 import type { Beans } from "@/types/BeanTypes";
 import type { BeanBrewInsights, BrewMethod } from "@/types/BrewTypes";
 import BeanHeader from "./BeanHeader";
 import BrewSettingsTable from "./BrewSettingsTable";
-import MethodSwitch from "./MethodSwitch";
 import RatingByGrind from "./RatingByGrind";
 import ShotAdviceNote from "./ShotAdviceNote";
 import { rowFromBrew, rowFromSummary, type SettingsRow } from "./settingsRows";
@@ -21,22 +22,13 @@ export default function BestBrewPanel({
 	insights,
 	brewCount,
 	bean,
-	withHeader,
-	withBarChart,
-	withGraph,
-	withLastBrew,
 	detailed,
 	onMethodChange,
 }: {
 	insights: BeanBrewInsights;
 	brewCount: number;
 	bean: Beans;
-	withHeader?: boolean;
-	withBarChart?: boolean;
-	withGraph?: boolean;
-	/** Show the last brew and the derived target for this method. */
-	withLastBrew?: boolean;
-	/** Last, average and best with ratings (the bean page). */
+	/** The bean page: average and best with ratings, and no bean header. */
 	detailed?: boolean;
 	/** Shows the method switch (only when the bean has brews in >1 method). */
 	onMethodChange?: (method: BrewMethod) => void;
@@ -47,12 +39,11 @@ export default function BestBrewPanel({
 	const brewLink = `/log/brew?bean=${bean.id}&method=${insights.method}`;
 	const showSwitch = onMethodChange && insights.methods.length > 1;
 	const rows: SettingsRow[] = [];
-	if ((withLastBrew || detailed) && lastBrew)
-		rows.push(rowFromBrew("Last", lastBrew));
+	if (lastBrew) rows.push(rowFromBrew("Last", lastBrew));
 	if (detailed) {
 		rows.push(rowFromSummary("Average", insights.average));
 		if (insights.best) rows.push(rowFromSummary("Best", insights.best, true));
-	} else if (withLastBrew) {
+	} else {
 		rows.push(
 			rowFromSummary(
 				// Espresso's advice already says what to aim for.
@@ -65,14 +56,15 @@ export default function BestBrewPanel({
 
 	return (
 		<div className="border border-line bg-paper-raised">
-			{withHeader && (
+			{!detailed && (
 				<BeanHeader bean={bean} brewCount={brewCount} insights={insights} />
 			)}
 
 			{showSwitch && (
 				<div className="flex items-center justify-between gap-4 border-b border-line/70 px-5 pt-2">
-					<MethodSwitch
-						methods={insights.methods}
+					<SegmentedControl
+						ariaLabel="Brew method"
+						options={insights.methods.map((method) => methodOption(method))}
 						value={insights.method}
 						onChange={onMethodChange}
 					/>
@@ -123,22 +115,16 @@ export default function BestBrewPanel({
 				</div>
 			)}
 
-			{(withGraph || withBarChart) && (
-				<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] divide-y divide-line/70 sm:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] sm:divide-x sm:divide-y-0">
-					{withGraph && (
-						<figure className="min-w-0 p-5">
-							<figcaption className="eyebrow mb-3">Taste</figcaption>
-							<TasteStrengthChart ChartData={insights.recentBrewScores} />
-						</figure>
-					)}
-					{withBarChart && (
-						<figure className="min-w-0 p-5">
-							<figcaption className="eyebrow mb-3">Rating by grind</figcaption>
-							<RatingByGrind points={insights.recentBrewScores} />
-						</figure>
-					)}
-				</div>
-			)}
+			<div className="grid min-w-0 grid-cols-[minmax(0,1fr)] divide-y divide-line/70 sm:grid-cols-[minmax(0,17rem)_minmax(0,1fr)] sm:divide-x sm:divide-y-0">
+				<figure className="min-w-0 p-5">
+					<figcaption className="eyebrow mb-3">Taste</figcaption>
+					<TasteStrengthChart ChartData={insights.recentBrewScores} />
+				</figure>
+				<figure className="min-w-0 p-5">
+					<figcaption className="eyebrow mb-3">Rating by grind</figcaption>
+					<RatingByGrind points={insights.recentBrewScores} />
+				</figure>
+			</div>
 		</div>
 	);
 }

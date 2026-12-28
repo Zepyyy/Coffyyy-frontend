@@ -8,7 +8,6 @@ import {
 	getBrewsForHistoryView,
 	getGrindSettingsForBean,
 	getLastBrewForBean,
-	getLastUsedMachineId,
 	getLatestUnratedBrew,
 	getPourOverSetupBrew,
 } from "./brews";
@@ -276,64 +275,6 @@ describe("form-side queries filter by method", () => {
 			brew({ beanId, date: hoursAgo(2), method: "pour-over", grindSize: 24 }),
 		]);
 		expect((await getPourOverSetupBrew(beanId))?.grindSize).toBe(24);
-	});
-});
-
-describe("getLastUsedMachineId", () => {
-	beforeEach(async () => {
-		await Promise.all([
-			db.Beans.clear(),
-			db.Brews.clear(),
-			db.Machines.clear(),
-		]);
-	});
-
-	it("is null without brewers", async () => {
-		expect(await getLastUsedMachineId()).toBeNull();
-	});
-
-	it("falls back to the first brewer when none has brews", async () => {
-		const first = await seedMachine("Linea", "espresso");
-		await seedMachine("V60", "pour-over");
-
-		expect(await getLastUsedMachineId()).toBe(first);
-	});
-
-	it("picks the brewer of the newest brew, per method when asked", async () => {
-		const bean = await seedBean("Test Bean");
-		const linea = await seedMachine("Linea", "espresso");
-		const v60 = await seedMachine("V60", "pour-over");
-		const kalita = await seedMachine("Kalita", "pour-over");
-		await db.Brews.bulkAdd([
-			brew({ beanId: bean.id, date: hoursAgo(1), machineId: linea }),
-			brew({
-				beanId: bean.id,
-				date: hoursAgo(2),
-				machineId: kalita,
-				method: "pour-over",
-			}),
-			brew({
-				beanId: bean.id,
-				date: hoursAgo(3),
-				machineId: v60,
-				method: "pour-over",
-			}),
-		]);
-
-		expect(await getLastUsedMachineId()).toBe(linea);
-		expect(await getLastUsedMachineId("pour-over")).toBe(kalita);
-		expect(await getLastUsedMachineId("moka")).toBeNull();
-	});
-
-	it("skips brews whose brewer was deleted", async () => {
-		const bean = await seedBean("Test Bean");
-		const linea = await seedMachine("Linea", "espresso");
-		await db.Brews.bulkAdd([
-			brew({ beanId: bean.id, date: hoursAgo(1), machineId: 999 }),
-			brew({ beanId: bean.id, date: hoursAgo(2), machineId: linea }),
-		]);
-
-		expect(await getLastUsedMachineId()).toBe(linea);
 	});
 });
 

@@ -23,7 +23,7 @@ rejected the first round. Each received concrete revision requests.
   conspicuous over the upper globe. Stronger scale does not prove daily appeal.
 - **Aurora:** rejected twice. The first material was a diagonal sheet; the revised
   rays still formed a generic wavy band around cards. Removed from the registry
-  and active lab. Source retained for future use, not presented as a success.
+  and active lab. Source removed 2026-12-28, not presented as a success.
 
 The lab now contains two Watch/Still pairs. Preview links change no saved choice.
 Main checkout's uncommitted gallery/motion work remains untouched; see the prior

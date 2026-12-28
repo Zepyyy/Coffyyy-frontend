@@ -25,7 +25,7 @@ Direction: **"calm instrument"** — neutral paper, near-black ink, hairlines an
 
 - **Color** is built from semantic tokens in `src/index.css`: neutral `paper` surfaces, near-black `ink` text, hairline borders, and a single dusty caramel accent (`crema`) reserved for what is active or true. Flavor-note hues survive only as small square swatches. Dark mode is neutral near-black, no color cast.
 - **Type** uses three faces with strict roles: **Fraunces** speaks (display, brand wordmark, italic voice), **Instrument Sans** works (body, forms, buttons), **Spline Sans Mono** measures (labels, recipes, ledger data). Everything maps through the `font-display` / `font-sans` / `font-data` / `.eyebrow` utilities.
-- **Signature moment:** the brew dial on the log-a-brew page is a machined gauge — knurled collar, caramel arc that tracks the value, spring-settle needle. Echoes: bean cards as label plates (square hue swatch + rotated "Dialed in" stamp), a crema-fill cup animation when a shot is saved, and the censer — the home "Log a brew" CTA with living steam, ember motes, and a breathing halo.
+- **Signature moment:** the brew dial on the log-a-brew page is a machined gauge — knurled collar, caramel arc that tracks the value, spring-settle needle. Echoes: bean cards as label plates (square hue swatch + rotated "Dialed in" stamp), a crema-fill cup animation when a shot is saved, and the censer — the home "Log a brew" CTA with living steam and a breathing halo.
 - **Motion:** a 500ms rise-and-fade on load with a 45ms stagger; hover answers with a border shift, nothing moves; all disabled under `prefers-reduced-motion`.
 
 <p align="center">
@@ -45,7 +45,6 @@ Stack:
 - React 19 + Typescript
 - Vite 7
 - Tailwind CSS 4 (with `tw-animate-css`) and a semantic token layer (see Design system)
-- Recharts for data visualization
 - Shadcn UI ([shadcn/ui](https://github.com/shadcn/ui)) (component library)
 
 
@@ -101,13 +100,13 @@ Cloud sync is optional; local-only use remains the default. A user does not need
 
 ```text
 src/
-  components/     Feature-grouped UI: home/, library/, log/, history/, ui/ (+ Header nav)
+  components/     Feature-grouped UI: home/, library/, log/, history/, ui/
   contexts/       Theme and sync-session contexts
   db/             Dexie database (db.ts) and local-cache CRUD helpers (crud/)
   hooks/          Shared hook types plus current live-query hooks and future API query hooks
   lib/api/        Data-layer adapters for beans, brews, machines, and stats
   pages/          Route components (incl. log/ subroutes)
-  providers/      App-level providers (theme, query, sync session)
+  providers/      App-level providers (theme, sync session)
   types/          Shared TypeScript models (Bean, Brew, Machine)
 ```
 

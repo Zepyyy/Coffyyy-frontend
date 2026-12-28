@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 import { Stepper } from "./RecipeControls";
 import {
 	addStep,
-	clock,
 	cueTimes,
 	cumulative,
 	nudgeGrams,
@@ -20,6 +19,7 @@ import {
 	removeStep,
 	totalSeconds,
 } from "@/lib/pourPlan";
+import { clockTime } from "@/lib/pourSchedule";
 
 type EditorProps = {
 	steps: PourStep[];
@@ -100,7 +100,7 @@ export default function PourScript({
 					return (
 						<li key={i} className="grid grid-cols-[3.25rem_14px_1fr] gap-x-3">
 							<span className="pt-3 text-right font-data text-sm font-semibold tabular-nums">
-								{clock(cues[i])}
+								{clockTime(cues[i])}
 							</span>
 							<span className="relative flex justify-center">
 								<span className="absolute inset-y-0 w-px bg-line-strong" />
@@ -134,7 +134,7 @@ export default function PourScript({
 									label={last ? "drawdown" : "wait"}
 									step={5}
 									value={s.wait}
-									format={clock}
+									format={clockTime}
 									onChange={(v) => onChange(nudgeWait(steps, i, v - s.wait))}
 								/>
 								<span className="ml-auto flex items-center gap-2">
@@ -161,7 +161,7 @@ export default function PourScript({
 				})}
 				<li className="grid grid-cols-[3.25rem_14px_1fr] gap-x-3">
 					<span className="pt-2 text-right font-data text-sm font-semibold tabular-nums">
-						{clock(total)}
+						{clockTime(total)}
 					</span>
 					<span className="flex justify-center">
 						<span className="mt-3 size-3 rotate-45 bg-ink" />

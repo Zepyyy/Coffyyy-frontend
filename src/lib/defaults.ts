@@ -23,10 +23,3 @@ export const DEFAULT_FLOW: Array<string> = [
 	"Too slow",
 	"One-sided",
 ];
-export const DEFAULT_OVERALL_RATING: Array<string> = [
-	"Excellent",
-	"Good",
-	"Mid",
-	"Horrible",
-	"Burnt",
-];

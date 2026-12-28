@@ -1,4 +1,5 @@
 import type { Scene } from "../engine";
+import { clamp, hash, lerp, type Rgb, smooth, TAU, tint as rgba } from "./math";
 import { buildLoop, type Loop, type Point, type Spine, spineOn } from "./swim";
 
 /**
@@ -10,24 +11,8 @@ import { buildLoop, type Loop, type Point, type Spine, spineOn } from "./swim";
  * patch edges are scalloped by scale rows rather than cut like a logo.
  */
 
-const TAU = Math.PI * 2;
-const clamp = (v: number, lo: number, hi: number) =>
-	v < lo ? lo : v > hi ? hi : v;
-const smooth = (a: number, b: number, v: number) => {
-	const t = clamp((v - a) / (b - a), 0, 1);
-	return t * t * (3 - 2 * t);
-};
-const lerp = (a: number, b: number, u: number) => a + (b - a) * u;
-function hash(n: number) {
-	let h = Math.imul(n | 0, 2654435761);
-	h = Math.imul(h ^ (h >>> 13), 1274126177);
-	return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-}
-
-type Rgb = [number, number, number];
 /** A colour for light paper and one for dark paper, tuned separately. */
 type Pair = [Rgb, Rgb];
-const rgba = (c: Rgb, a: number) => `rgb(${c[0]} ${c[1]} ${c[2]} / ${a})`;
 const ink = (a: number) => `rgb(0 0 0 / ${a})`;
 
 type Patch = { u: number; l: number; ru: number; rl: number };
@@ -218,8 +203,6 @@ type Gear = {
 	iB: number;
 	wMax: number;
 	length: number;
-	bodyPx: number;
-	dark: boolean;
 };
 
 const half = (g: Gear, f: number) => g.wMax * profile(clamp(f / g.iB, 0, 1));
@@ -328,8 +311,6 @@ function drawFish(
 		iB,
 		wMax: bodyPx * 0.138,
 		length: v.length * size,
-		bodyPx,
-		dark,
 	};
 	const px = (p: Pair) => p[dark ? 1 : 0];
 	const seg = bodyPx / iB;
@@ -898,7 +879,7 @@ let shiftedAt = 0;
 let bornAt: number | null = null;
 let seen = Number.NEGATIVE_INFINITY;
 
-export const koi: Scene = (layers, { t, dt, W, H, anchors, dark }) => {
+export const koi: Scene = (c, { t, dt, W, H, anchors, dark }) => {
 	// The clock restarting or skipping means this is a new sighting.
 	if (t < seen || t - seen > 1) {
 		bornAt = null;
@@ -936,7 +917,6 @@ export const koi: Scene = (layers, { t, dt, W, H, anchors, dark }) => {
 	const still = dt === 0;
 	if (bornAt === null && (shelf || still || t > SHELF_WAIT)) bornAt = t;
 	if (bornAt === null) return;
-	const c = layers.dither;
 	c.lineCap = "round";
 	c.lineJoin = "round";
 	c.globalAlpha = still ? 1 : smooth(0, APPEAR, t - bornAt);

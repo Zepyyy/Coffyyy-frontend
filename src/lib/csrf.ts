@@ -9,7 +9,3 @@ export function getCsrfToken() {
 export function setCsrfToken(token: string | undefined) {
 	csrfToken = token;
 }
-
-export function clearCsrfToken() {
-	csrfToken = undefined;
-}

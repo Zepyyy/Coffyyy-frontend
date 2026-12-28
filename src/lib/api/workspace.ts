@@ -24,17 +24,6 @@ import type { Brews, SnapshotBrew } from "@/types/BrewTypes";
 import type { Machines, SnapshotMachine } from "@/types/MachineTypes";
 import type { Recipes, SnapshotRecipe } from "@/types/RecipeTypes";
 
-export {
-	canonicalJson,
-	snapshotHash,
-	upgradeSnapshot,
-	type AnyWorkspaceSnapshot,
-	type WorkspaceResponse,
-	type WorkspaceSnapshot,
-	type WorkspaceSnapshotV1,
-	type WorkspaceSnapshotV2,
-} from "@/lib/api/snapshotSchema";
-
 // Exhaustive so that a field added to the backend contract fails to compile
 // here until the local snapshot carries it.
 const BEAN_FIELDS: Record<keyof Omit<SnapshotBean, "localId">, true> = {
