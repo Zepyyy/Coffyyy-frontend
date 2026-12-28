@@ -55,9 +55,7 @@ export default function ShotResultForm({
 					{session.bean} · grind {session.form.grindSize} ·{" "}
 					{session.form.beanWeight} g in
 				</p>
-				<h1 className="font-display text-3xl italic tracking-tight">
-					What came out
-				</h1>
+				<h1 className="font-display text-3xl">What came out</h1>
 			</header>
 
 			<div className="mt-5 space-y-6">
@@ -168,7 +166,7 @@ export default function ShotResultForm({
 				)}
 			</div>
 
-			<div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 mt-4 border-t border-line bg-paper py-2 sm:bottom-0">
+			<div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 mt-4 border-t border-line bg-paper pt-2 pb-5 sm:bottom-0 sm:pb-2">
 				{error && (
 					<p role="alert" className="pb-1.5 text-sm text-destructive">
 						{error}
@@ -183,7 +181,7 @@ export default function ShotResultForm({
 					type="submit"
 					disabled={missing != null || busy}
 					aria-describedby={missing ? "shot-missing" : undefined}
-					className="key-frame key-frame-light h-14 w-full bg-ink font-display text-xl italic text-paper transition-colors hover:bg-ink/85 disabled:opacity-40"
+					className="cloth-key h-14 w-full text-xl "
 				>
 					{busy ? "Saving…" : "Save the shot"}
 				</button>

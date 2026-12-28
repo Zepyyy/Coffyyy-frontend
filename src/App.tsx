@@ -1,13 +1,13 @@
 import { Analytics } from "@vercel/analytics/react";
 import { Moon, Sun } from "lucide-react";
-import { Link, NavLink, Outlet, useLocation } from "react-router";
+import { Link, Outlet, useLocation } from "react-router";
 import PageGrain from "./components/grain/PageGrain";
+import HeaderNav from "./components/HeaderNav";
 import BottomNav from "./components/BottomNav";
 import SyncControl from "./components/SyncControl";
 import ToolsMenu from "./components/ToolsMenu";
 import { useTheme } from "./contexts/ThemeContext";
 import { useHistoryScroll } from "./hooks/useHistoryScroll";
-import { cn } from "./lib/utils";
 
 const NAV_LINKS = [
 	{ to: "/home", label: "Dashboard" },
@@ -25,63 +25,36 @@ export default function App() {
 	useHistoryScroll();
 
 	return (
-		<div className="min-h-svh text-foreground flex flex-col blueprint-grid">
-			<header className="sticky top-0 z-50 h-[calc(4rem+env(safe-area-inset-top))] pt-[env(safe-area-inset-top)] border-b border-border bg-paper/90 backdrop-blur-sm">
-				<div className="flex h-full w-full gap-3 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] items-center relative sm:gap-0">
+		<div className="min-h-svh text-foreground flex flex-col">
+			<header className="site-header sticky top-0 z-50 h-[calc(4rem+env(safe-area-inset-top))] border-b border-line bg-paper pt-[env(safe-area-inset-top)]">
+				<div className="relative flex h-full w-full items-center justify-between pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] sm:grid sm:grid-cols-[1fr_auto_1fr] sm:gap-6 lg:px-8 original:sm:grid-cols-[auto_1fr_auto] original:lg:px-4">
+					<div className="hidden h-full sm:flex original:order-2 original:justify-self-end">
+						<HeaderNav links={NAV_LINKS} />
+					</div>
 					<Link
 						to="/home"
-						className="flex min-h-11 select-none items-center min-w-0 shrink-0 font-display text-xl italic tracking-tight text-foreground sm:flex-1 sm:text-2xl"
+						className="flex min-h-11 min-w-0 shrink-0 select-none items-center font-display text-[1.75rem] font-semibold leading-none text-foreground sm:text-[2rem] original:order-1 original:font-normal original:italic original:sm:text-[1.83rem]"
 						aria-label="Coffyyy — dashboard"
 					>
 						Coffyyy
 					</Link>
-					<div className="hidden sm:flex">
-						<nav className="items-center gap-1 sm:gap-2 md:gap-5 lg:gap-8 flex">
-							{NAV_LINKS.map(({ to, label }) => (
-								<NavLink
-									key={to}
-									to={to}
-									className={({ isActive }) =>
-										cn(
-											"group relative inline-flex items-center justify-center h-8 whitespace-nowrap uppercase font-display text-[10px] tracking-[0.08em] sm:text-xs md:text-sm sm:tracking-[0.1em] sm:mx-1 lg:mx-3 transition-colors",
-											isActive
-												? "text-foreground"
-												: "text-ink-faint hover:text-foreground",
-										)
-									}
-								>
-									{({ isActive }) => (
-										<>
-											<span className="inline-block leading-8">{label}</span>
-											<span
-												className={cn(
-													"seg-underline absolute left-1/2 bottom-1 h-px w-full -translate-x-1/2 origin-center scale-x-0 bg-crema transition-transform duration-300 ease-soft group-hover:scale-x-50",
-													isActive && "scale-x-100",
-												)}
-											/>
-										</>
-									)}
-								</NavLink>
-							))}
-						</nav>
-					</div>
-					<div className="ml-auto flex gap-1.5 sm:ml-5 sm:gap-2">
+					<div className="flex gap-1.5 justify-self-end sm:gap-2 original:order-3">
 						<SyncControl />
 						<ToolsMenu />
 						<button
 							type="button"
 							onClick={toggleTheme}
-							className="flex size-11 items-center sm:size-8 justify-center text-ink-faint transition-colors hover:bg-paper-sunken hover:text-foreground"
+							className="flex size-11 items-center justify-center text-ink-faint transition-colors hover:bg-dye-tint hover:text-foreground sm:size-9"
 							aria-label="Toggle theme"
 						>
-							{theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+							{theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
 						</button>
 					</div>
 				</div>
 			</header>
 
-			<main className="flex-1 mx-auto w-full min-w-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] py-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-6 relative">
-				{journalPage && <PageGrain />}
+			<main className="flex-1 mx-auto w-full min-w-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-9 original:pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-16 relative">
+				{(journalPage || pathname.startsWith("/beans/")) && <PageGrain />}
 				<Outlet />
 			</main>
 

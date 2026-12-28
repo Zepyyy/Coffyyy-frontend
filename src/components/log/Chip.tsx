@@ -13,10 +13,10 @@ export default function Chip({
 			data-active={active}
 			aria-pressed={active}
 			className={cn(
-				"opt-frame min-h-11 border px-3 py-1.5 font-data text-xs transition-colors",
+				"traced min-h-11 border px-3 py-1.5 font-data text-xs transition-colors",
 				active
-					? "border-primary bg-primary/10 text-primary-800 dark:text-primary-200"
-					: "border-border bg-background text-muted-foreground hover:border-primary/40 hover:text-foreground",
+					? "border-dye bg-dye/10 text-dye-deep"
+					: "border-border bg-background text-muted-foreground hover:border-dye/40 hover:text-foreground",
 				className,
 			)}
 			{...props}

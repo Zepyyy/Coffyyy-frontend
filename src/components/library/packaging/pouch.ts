@@ -1,29 +1,5 @@
 import type { Beans } from "@/types/BeanTypes";
-import { drawEmbroidery } from "./embroidery";
-
-type Ink = { paper: string; title: string; small: string; dark: boolean };
-// Each bag is printed in its bean's colour family, the same hue as the
-// bean's square on Home and History (see colorSwatch in lib/utils).
-const inks: Record<string, Ink> = {
-	teal: { paper: "#2f5a55", title: "#f6ecd6", small: "#bfd5c6", dark: true },
-	green: { paper: "#4b5f3e", title: "#f6edd5", small: "#d2dbb0", dark: true },
-	blue: { paper: "#3d465d", title: "#f7ead4", small: "#d9cdb8", dark: true },
-	yellow: { paper: "#d9b878", title: "#412c2c", small: "#624333", dark: false },
-	red: { paper: "#984d42", title: "#fff1d8", small: "#f4d9a8", dark: true },
-	purple: { paper: "#5a4663", title: "#f7ebdb", small: "#dcc6d9", dark: true },
-	orange: { paper: "#c98a55", title: "#3a2620", small: "#5a3a2a", dark: false },
-	gray: { paper: "#dfd1bb", title: "#392a38", small: "#685165", dark: false },
-};
-const noteInk: Record<string, keyof typeof inks> = {
-	Fruity: "teal",
-	Nutty: "red",
-	Floral: "blue",
-	Green: "green",
-	Roasted: "yellow",
-	Sour: "orange",
-	Spices: "purple",
-	Sweet: "yellow",
-};
+import { currentDress, type Dress } from "./dress";
 
 type Face = "front" | "right" | "back" | "left";
 type Material = { artwork: HTMLCanvasElement; face: Face };
@@ -45,7 +21,7 @@ function paperGrain() {
 		return seed / 4294967296;
 	};
 	for (let i = 0; i < 22000; i++) {
-		ctx.fillStyle = i % 2 ? "#fff6e32f" : "#33221926";
+		ctx.fillStyle = i % 2 ? "#ffffff2f" : "#1e153326";
 		ctx.fillRect(
 			random() * textureWidth,
 			random() * textureHeight,
@@ -62,10 +38,11 @@ function wrappedText(
 	y: number,
 	maxWidth: number,
 	preferredSize: number,
+	dress: Dress,
 ) {
 	const words = text.split(/\s+/).filter(Boolean);
 	const setSize = (size: number) => {
-		ctx.font = `500 ${size}px "Fraunces Variable", Fraunces, Georgia, serif`;
+		ctx.font = `500 ${size}px ${dress.display}`;
 	};
 	const width = (line: string) => ctx.measureText(line).width;
 	// Every way to break the name into `count` lines, keeping the most even one.
@@ -121,97 +98,85 @@ function wrappedText(
 function material(
 	bean: Beans,
 	face: Face,
-	index: number,
-	status = "",
+	status: string,
+	dress: Dress,
 ): Material {
 	const canvas = document.createElement("canvas");
 	canvas.width = textureWidth;
 	canvas.height = textureHeight;
 	const ctx = canvas.getContext("2d")!;
-	const ink = inks[noteInk[bean.dominantNote ?? ""] ?? "gray"];
+	const ink = dress.ink(bean.dominantNote);
+	const { dark, light } = dress;
 	const w = canvas.width;
 	const h = canvas.height;
 
-	ctx.fillStyle = ink.paper;
+	ctx.fillStyle = ink.cloth;
 	ctx.fillRect(0, 0, w, h);
 	// Delicate tonal changes at the shoulder, seal and base of a matte pouch.
 	const body = ctx.createLinearGradient(0, 0, w, 0);
-	body.addColorStop(0, "#21180946");
-	body.addColorStop(0.09, "#35251413");
-	body.addColorStop(0.31, "#fff8e726");
-	body.addColorStop(0.64, "#fff8e700");
-	body.addColorStop(0.93, "#281d1927");
-	body.addColorStop(1, "#21180959");
+	body.addColorStop(0, `${dark}46`);
+	body.addColorStop(0.09, `${dark}13`);
+	body.addColorStop(0.31, `${light}26`);
+	body.addColorStop(0.64, `${light}00`);
+	body.addColorStop(0.93, `${dark}27`);
+	body.addColorStop(1, `${dark}59`);
 	ctx.fillStyle = body;
 	ctx.fillRect(0, 0, w, h);
 
 	const shoulder = ctx.createLinearGradient(0, 35, 0, 190);
-	shoulder.addColorStop(0, "#35231d26");
-	shoulder.addColorStop(0.19, "#35231d04");
-	shoulder.addColorStop(0.48, "#fff8e522");
-	shoulder.addColorStop(1, "#fff8e500");
+	shoulder.addColorStop(0, `${dark}26`);
+	shoulder.addColorStop(0.19, `${dark}04`);
+	shoulder.addColorStop(0.48, `${light}22`);
+	shoulder.addColorStop(1, `${light}00`);
 	ctx.fillStyle = shoulder;
 	ctx.fillRect(0, 35, w, 155);
 	const base = ctx.createLinearGradient(0, 447, 0, h);
-	base.addColorStop(0, "#26170800");
-	base.addColorStop(0.65, "#2617082b");
-	base.addColorStop(1, "#26170869");
+	base.addColorStop(0, `${dark}00`);
+	base.addColorStop(0.65, `${dark}2b`);
+	base.addColorStop(1, `${dark}69`);
 	ctx.fillStyle = base;
 	ctx.fillRect(0, 447, w, 65);
-	ctx.fillStyle = "#fff8eb55";
+	ctx.fillStyle = `${light}55`;
 	ctx.fillRect(0, 35, w, 1.5);
-	ctx.fillStyle = "#35251b42";
+	ctx.fillStyle = `${dark}42`;
 	ctx.fillRect(0, 37, w, 1);
 	for (let y = 11; y < 33; y += 4) {
-		ctx.fillStyle = "#21180919";
+		ctx.fillStyle = `${dark}19`;
 		ctx.fillRect(0, y, w, 1);
-		ctx.fillStyle = "#fff8e92a";
+		ctx.fillStyle = `${light}2a`;
 		ctx.fillRect(0, y + 1, w, 1);
 	}
 	ctx.drawImage(paperGrain(), 0, 0);
 
 	ctx.fillStyle = ink.small;
-	ctx.font =
-		'600 17px "Instrument Sans Variable", Instrument, Arial, sans-serif';
+	ctx.font = `600 17px ${dress.text}`;
 	const brand = bean.brand?.trim() || "Coffyyy";
 	if (face === "front") {
 		ctx.fillText(brand, 43, 103, 298);
 		ctx.fillRect(43, 121, 298, 1);
 		ctx.fillStyle = ink.title;
-		wrappedText(ctx, bean.name || "Unnamed bean", 192, 298, 60);
+		wrappedText(ctx, bean.name || "Unnamed bean", 192, 298, 60, dress);
 
-		// A tiny stitched sprig positioned like a printer’s mark.
-		const stitched = document.createElement("canvas");
-		stitched.width = 640;
-		stitched.height = 496;
-		drawEmbroidery(stitched, index % 2 === 0);
-		if (ink.dark) ctx.filter = "brightness(1.65) saturate(0.72)";
-		ctx.drawImage(
-			stitched,
-			index % 2 ? 18 : 87,
-			30,
-			index % 2 ? 598 : 465,
-			438,
-			243,
-			320,
-			86,
-			68,
-		);
-		ctx.filter = "none";
+		dress.decorate(ctx, ink, bean);
 
 		ctx.fillStyle = ink.small;
 		ctx.fillRect(43, 402, 298, 1);
-		ctx.font =
-			'600 19px "Instrument Sans Variable", Instrument, Arial, sans-serif';
+		ctx.font = `600 19px ${dress.text}`;
 		ctx.fillText(bean.origin?.[0] || "Coffee", 43, 432, 170);
-		ctx.font =
-			'400 16px "Instrument Sans Variable", Instrument, Arial, sans-serif';
+		ctx.font = `400 16px ${dress.text}`;
 		ctx.fillText(bean.process?.[0] || "", 43, 456, 220);
 	} else if (face === "back") {
 		ctx.fillText(brand, 43, 103, 298);
 		ctx.fillRect(43, 121, 298, 1);
 		ctx.fillStyle = ink.title;
-		const nameEnd = wrappedText(ctx, bean.name || "Unnamed bean", 170, 298, 32);
+		const nameEnd = wrappedText(
+			ctx,
+			bean.name || "Unnamed bean",
+			170,
+			298,
+			32,
+			dress,
+		);
 		const flavours = bean.flavors?.slice(0, 3).join(", ");
 		const rows: Array<[string, string | number | undefined]> = [
 			["Origin", bean.origin?.join(", ")],
@@ -225,8 +190,7 @@ function material(
 		const gap = Math.min(52, (462 - top) / Math.max(1, printed.length));
 		for (const [i, [label, value]] of printed.entries()) {
 			const y = top + i * gap;
-			ctx.font =
-				'600 12px "Instrument Sans Variable", Instrument, Arial, sans-serif';
+			ctx.font = `600 12px ${dress.text}`;
 			ctx.fillStyle = ink.small;
 			ctx.fillText(label, 43, y);
 			ctx.fillStyle = ink.title;
@@ -238,8 +202,7 @@ function material(
 				}
 				ctx.globalAlpha = 1;
 			} else {
-				ctx.font =
-					'500 17px "Instrument Sans Variable", Instrument, Arial, sans-serif';
+				ctx.font = `500 17px ${dress.text}`;
 				ctx.fillText(value!, 43, y + 22, 297);
 			}
 		}
@@ -247,11 +210,11 @@ function material(
 		ctx.fillRect(43, 470, 298, 1);
 	} else {
 		const fold = ctx.createLinearGradient(0, 0, w, 0);
-		fold.addColorStop(0, "#1a151432");
-		fold.addColorStop(0.46, "#180f0d6f");
-		fold.addColorStop(0.5, "#fff8e32f");
-		fold.addColorStop(0.54, "#24191532");
-		fold.addColorStop(1, "#170d0b4a");
+		fold.addColorStop(0, `${dark}32`);
+		fold.addColorStop(0.46, `${dark}6f`);
+		fold.addColorStop(0.5, `${light}2f`);
+		fold.addColorStop(0.54, `${dark}32`);
+		fold.addColorStop(1, `${dark}4a`);
 		ctx.fillStyle = fold;
 		ctx.fillRect(0, 0, w, h);
 	}
@@ -260,7 +223,8 @@ function material(
 
 export function createPouch(bean: Beans, back: boolean, status = "") {
 	const faces: Face[] = back ? ["right", "back"] : ["front", "left"];
-	return faces.map((face) => material(bean, face, bean.id, status));
+	const dress = currentDress();
+	return faces.map((face) => material(bean, face, status, dress));
 }
 
 function vertex(face: Face, u: number, v: number, angle: number): Vertex {
@@ -370,9 +334,9 @@ export function drawPouch(
 	ctx.translate(0.065, 0.59);
 	ctx.scale(1, 0.17);
 	const shadow = ctx.createRadialGradient(0, 0, 0.07, 0, 0, 0.56);
-	shadow.addColorStop(0, "#1d1a13ab");
-	shadow.addColorStop(0.55, "#1a160f4e");
-	shadow.addColorStop(1, "#1a160f00");
+	shadow.addColorStop(0, "#1e153366");
+	shadow.addColorStop(0.55, "#1e15332e");
+	shadow.addColorStop(1, "#1e153300");
 	ctx.fillStyle = shadow;
 	ctx.fillRect(-0.56, -0.56, 1.12, 1.12);
 	ctx.restore();
@@ -381,9 +345,9 @@ export function drawPouch(
 	ctx.translate(0.025, 0.583);
 	ctx.scale(1, 0.055);
 	const contact = ctx.createRadialGradient(0, 0, 0, 0, 0, 0.47);
-	contact.addColorStop(0, "#15110bb0");
-	contact.addColorStop(0.7, "#15110b55");
-	contact.addColorStop(1, "#15110b00");
+	contact.addColorStop(0, "#1e153380");
+	contact.addColorStop(0.7, "#1e153355");
+	contact.addColorStop(1, "#1e153300");
 	ctx.fillStyle = contact;
 	ctx.fillRect(-0.47, -0.47, 0.94, 0.94);
 	ctx.restore();

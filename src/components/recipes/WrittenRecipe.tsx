@@ -4,7 +4,7 @@
  * on wider screens, in a bottom sheet on phones). The ratio is judged against
  * your past brews; pour-overs get a generated pour script.
  */
-import { ArrowRight, X } from "lucide-react";
+import { X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
 import PickCard from "@/components/log/PickCard";
@@ -150,22 +150,18 @@ function RatioTimeline({
 			<text
 				x={W - 54}
 				y={y(ratio) + 4}
-				className="fill-foreground font-data text-[12px] font-semibold"
+				className="fill-foreground font-data text-[13px] font-semibold"
 			>
 				1:{fmt(ratio)}
 			</text>
-			<text
-				x={10}
-				y={H - 2}
-				className="fill-ink-faint font-data text-[9px] uppercase"
-			>
+			<text x={10} y={H - 2} className="fill-ink-faint font-data text-xs">
 				older
 			</text>
 			<text
 				x={W - 70}
 				y={H - 2}
 				textAnchor="end"
-				className="fill-ink-faint font-data text-[9px] uppercase"
+				className="fill-ink-faint font-data text-xs"
 			>
 				latest
 			</text>
@@ -262,7 +258,7 @@ export default function WrittenRecipe({
 										)
 									}
 								>
-									<p className="mt-0.5 font-data text-[10px] uppercase tracking-[0.14em] text-ink-faint">
+									<p className="mt-0.5 font-data text-xs text-ink-faint">
 										{b.origin?.join(", ")}
 									</p>
 								</PickCard>
@@ -356,11 +352,9 @@ export default function WrittenRecipe({
 				"mx-auto max-w-3xl space-y-10 pb-28 sm:pb-24",
 			)}
 		>
-			<div className="flex flex-wrap items-baseline justify-between gap-2 border-l-4 border-crema pl-5">
+			<div className="flex flex-wrap items-baseline justify-between gap-2">
 				<div>
-					<h1 className="font-display text-4xl italic tracking-tight text-foreground/90">
-						{title}
-					</h1>
+					<h1 className="font-display text-4xl text-foreground/90">{title}</h1>
 					{sourceNote && (
 						<p className="mt-1 font-sans text-xs text-muted-foreground">
 							{sourceNote}
@@ -369,7 +363,7 @@ export default function WrittenRecipe({
 				</div>
 				<Link
 					to="/recipes"
-					className="font-data text-[11px] uppercase tracking-[0.12em] text-ink-faint hover:text-foreground"
+					className="font-data text-[13px] text-ink-faint hover:text-foreground"
 				>
 					All recipes
 				</Link>
@@ -397,9 +391,9 @@ export default function WrittenRecipe({
 					value={form.name}
 					onChange={(e) => editor.set("name", e.target.value)}
 					placeholder="Name it — Morning V60"
-					className="w-full bg-transparent font-display text-4xl! font-semibold tracking-tight placeholder:text-ink-faint/60 focus:outline-none sm:text-5xl!"
+					className="w-full bg-transparent font-display text-4xl! font-semibold placeholder:text-ink-faint/60 focus:outline-none sm:text-5xl!"
 				/>
-				<p className="font-display text-xl italic leading-[2.1] text-foreground/90 sm:text-2xl">
+				<p className="font-display text-xl leading-[2.1] text-foreground/90 sm:text-2xl">
 					Grind at{" "}
 					<Token
 						label="Grind"
@@ -493,7 +487,7 @@ export default function WrittenRecipe({
 							className="fixed inset-x-0 bottom-0 z-[61] border-t border-line bg-paper-raised p-4 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-lift sm:relative sm:inset-auto sm:z-auto sm:border sm:pb-4 sm:shadow-none"
 						>
 							<div className="mb-3 flex items-center justify-between sm:mb-2">
-								<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+								<p className="font-data text-xs text-muted-foreground">
 									{FIELD_LABEL[field]}
 								</p>
 								<button
@@ -515,7 +509,7 @@ export default function WrittenRecipe({
 				<div className="flex flex-wrap items-baseline justify-between gap-2">
 					<h2
 						id="ratio-verdict"
-						className={cn("font-display text-2xl italic", TONE[verdict.tone])}
+						className={cn("font-display text-2xl", TONE[verdict.tone])}
 					>
 						{verdict.headline}
 					</h2>
@@ -532,7 +526,7 @@ export default function WrittenRecipe({
 
 			{m === "pour-over" && (
 				<section className="space-y-3" aria-labelledby="pours-heading">
-					<h2 id="pours-heading" className="font-display text-2xl italic">
+					<h2 id="pours-heading" className="font-display text-2xl">
 						The pours
 					</h2>
 					<PourScript
@@ -551,7 +545,7 @@ export default function WrittenRecipe({
 			)}
 
 			<section className="space-y-2">
-				<h2 className="font-display text-2xl italic">Notes</h2>
+				<h2 className="font-display text-2xl">Notes</h2>
 				<textarea
 					value={form.notes}
 					onChange={(e) => editor.set("notes", e.target.value)}
@@ -609,7 +603,7 @@ export default function WrittenRecipe({
 
 			{/* Save bar: sits above the phone nav, at the foot on wider screens. */}
 			<div className="fixed inset-x-0 bottom-[calc(4rem+env(safe-area-inset-bottom))] z-40 border-t border-line bg-paper/95 backdrop-blur-sm sm:bottom-0">
-				<div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-2.5">
+				<div className="mx-auto flex max-w-3xl items-center gap-2 px-4 pt-2.5 pb-5 sm:pb-2.5">
 					<MethodIcon method={m} className="hidden size-6 sm:inline-flex" />
 					<p className="min-w-0 flex-1 truncate font-data text-xs">
 						{error ? (
@@ -628,7 +622,7 @@ export default function WrittenRecipe({
 						type="button"
 						onClick={() => void save("stay")}
 						disabled={!canSave}
-						className="h-11 shrink-0 border border-ink px-4 font-data text-[11px] uppercase tracking-[0.12em] transition-colors hover:bg-paper-sunken disabled:opacity-40"
+						className="h-11 shrink-0 border border-line-strong bg-paper px-4 font-data text-[13px] transition-colors hover:bg-paper-sunken disabled:opacity-40"
 					>
 						{saving ? "Saving…" : "Save"}
 					</button>
@@ -636,10 +630,9 @@ export default function WrittenRecipe({
 						type="button"
 						onClick={() => void save("brew")}
 						disabled={!canSave}
-						className="inline-flex h-11 shrink-0 items-center gap-2 bg-ink px-4 font-data text-[11px] uppercase tracking-[0.12em] text-paper hover:bg-ink/85 disabled:opacity-40"
+						className="cloth-key h-11 shrink-0 px-4 text-lg "
 					>
 						{mode === "edit" ? "Brew" : "Save & brew"}{" "}
-						<ArrowRight className="size-3.5" aria-hidden />
 					</button>
 				</div>
 			</div>

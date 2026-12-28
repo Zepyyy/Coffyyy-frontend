@@ -196,7 +196,7 @@ export default function Dial({
 					aria-valuemin={min}
 					aria-valuemax={max}
 					aria-valuetext={value.toFixed(1)}
-					className="absolute inset-0 touch-none rounded-full focus-visible:ring-2 focus-visible:ring-crema/60"
+					className="absolute inset-0 touch-none rounded-full focus-visible:ring-2 focus-visible:ring-dye/60"
 					onPointerDown={handlePointerDown}
 					onPointerMove={handlePointerMove}
 					onPointerUp={handlePointerEnd}
@@ -223,9 +223,9 @@ export default function Dial({
 						</div>
 
 						{/* Metal body */}
-						<div className="absolute inset-[6px] rounded-full border border-line bg-paper-raised shadow-knob" />
+						<div className="absolute inset-[6px] rounded-full silver border border-line-strong shadow-knob" />
 
-						{/* Gauge arc — the crema fill tracks the value */}
+						{/* Gauge arc — the coloured fill tracks the value */}
 						<svg
 							viewBox="0 0 128 128"
 							className="absolute inset-0 size-full"
@@ -247,7 +247,7 @@ export default function Dial({
 								cy="64"
 								r="50"
 								fill="none"
-								stroke="var(--color-crema)"
+								stroke="var(--dye-deep)"
 								strokeWidth="3"
 								strokeLinecap="round"
 								strokeDasharray={`${arcFill} 100`}
@@ -271,7 +271,7 @@ export default function Dial({
 										}}
 									>
 										<div
-											className={`${isMajor ? "h-3.5 w-[2px]" : "h-2 w-px"} ${isActive ? "bg-crema-deep" : "bg-line-strong"}`}
+											className={`${isMajor ? "h-3.5 w-[2px]" : "h-2 w-px"} ${isActive ? "bg-dye-deep" : "bg-line-strong"}`}
 											style={{
 												transform: "translateY(-40px)",
 											}}
@@ -288,16 +288,16 @@ export default function Dial({
 								transform: `rotate(${activeAngle}deg)`,
 							}}
 						>
-							<div className="mt-[9px] h-7 w-[5px] bg-crema" />
+							<div className="mt-[9px] h-7 w-[4px] bg-ink" />
 						</div>
 					</div>
 				</div>
 				{/* A sibling field keeps the dial's precision input outside the slider. */}
-				<div className="pointer-events-none absolute left-1/2 top-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line bg-paper-raised shadow-[inset_0_2px_6px_oklch(0.235_0.008_60/0.08)]">
+				<div className="pointer-events-none absolute left-1/2 top-1/2 flex size-12 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border border-line-strong bg-paper">
 					<input
 						aria-label={`${label} — type a value`}
 						inputMode="decimal"
-						className="pointer-events-auto h-11 w-12 rounded-full bg-transparent text-center font-data text-base font-semibold leading-none text-crema-deep dark:text-crema"
+						className="pointer-events-auto h-11 w-12 rounded-full bg-transparent text-center font-data text-lg font-semibold leading-none text-foreground original:text-[15px]"
 						value={draft ?? value.toFixed(1)}
 						onFocus={() => {
 							cancelEdit.current = false;

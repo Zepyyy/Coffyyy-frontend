@@ -1,10 +1,10 @@
 /*
- * The page's own surface: a field sits on the blueprint grid, behind content.
+ * The page's own surface: a field sits on the page, behind content.
  * Cards with `.grain-glass` frost whatever passes under them, so blur is what
  * a shape becomes under glass rather than a separate effect. Square corners.
  */
 .grain-field {
-	--grain-ink: color-mix(in oklch, var(--ink-soft) 90%, var(--accent));
+	--grain-ink: color-mix(in oklch, var(--ink-soft) 90%, var(--dye-deep));
 	--grain-gain: 1;
 	position: absolute;
 	inset: 0 0 auto;
@@ -16,7 +16,7 @@
 	pointer-events: none;
 }
 :where(.dark) .grain-field {
-	--grain-ink: color-mix(in oklch, var(--ink-soft) 86%, var(--accent));
+	--grain-ink: color-mix(in oklch, var(--ink-soft) 86%, var(--dye-deep));
 	--grain-gain: 0.82;
 }
 .grain-field canvas {

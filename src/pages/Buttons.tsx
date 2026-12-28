@@ -1,48 +1,47 @@
 import Dial from "@/components/log/Dial";
 import { Button } from "@/components/ui/button";
 import SegmentedControl from "@/components/ui/SegmentedControl";
+import Ornament from "@/components/ornament/Ornament";
+import { useTheme } from "@/contexts/ThemeContext";
+import { LOOKS } from "@/looks/looks";
 import { useState } from "react";
 
 const PALETTE: Array<{ name: string; className: string; note: string }> = [
-	{ name: "paper", className: "bg-paper", note: "the counter" },
-	{ name: "paper-raised", className: "bg-paper-raised", note: "cards" },
+	{ name: "paper", className: "bg-paper", note: "the page" },
+	{ name: "paper-raised", className: "bg-paper-raised", note: "panels" },
 	{ name: "paper-sunken", className: "bg-paper-sunken", note: "wells" },
-	{ name: "crema", className: "bg-crema", note: "active / filled / true" },
-	{ name: "crema-tint", className: "bg-crema-tint", note: "selected" },
-	{ name: "crema-deep", className: "bg-crema-deep", note: "pressed" },
-	{ name: "roast", className: "bg-ink", note: "strongest surface" },
+	{ name: "line", className: "bg-line", note: "hairlines" },
+	{ name: "line-strong", className: "bg-line-strong", note: "field edges" },
+	{ name: "dye-tint", className: "bg-dye-tint", note: "chosen" },
+	{ name: "cloth", className: "bg-cloth", note: "Home, the timer" },
+	{ name: "dye-deep", className: "bg-dye-deep", note: "lines, focus" },
 	{ name: "ink", className: "bg-ink", note: "text" },
-	{ name: "ink-soft", className: "bg-ink-soft", note: "secondary text" },
-	{ name: "line", className: "bg-line", note: "hairline" },
+	{ name: "berry", className: "bg-berry", note: "one tiny accent" },
 ];
 
 const TYPE_SAMPLES: Array<{ role: string; className: string; sample: string }> =
 	[
 		{
-			role: "display · Fraunces",
-			className: "font-display text-4xl italic tracking-tight",
-			sample: "Log a brew",
+			role: "Display",
+			className: "font-display text-5xl",
+			sample: "Good morning.",
 		},
 		{
-			role: "display, weights",
-			className: "font-display text-2xl font-semibold tracking-tight",
-			sample: "Ethiopia Guji — natural",
+			role: "Display, names",
+			className: "font-display text-2xl font-semibold",
+			sample: "Ethiopia Guji",
 		},
 		{
-			role: "body · Instrument Sans",
+			role: "Text",
 			className: "font-sans text-base",
 			sample: "Go finer and extract longer.",
 		},
 		{
-			role: "data · Spline Sans Mono",
-			className: "font-data text-sm font-semibold",
-			sample: "grind 12 · in 18g → out 36g · 1:2.0 · 28s",
+			role: "Numbers, tabular",
+			className: "font-data text-base font-semibold",
+			sample: "grind 12, 18 g in, 36 g out, 1:2.0, 28 s",
 		},
-		{
-			role: "eyebrow",
-			className: "eyebrow",
-			sample: "The recipe",
-		},
+		{ role: "Label", className: "eyebrow", sample: "The recipe" },
 	];
 
 function Section({
@@ -57,9 +56,7 @@ function Section({
 	return (
 		<section className="space-y-4">
 			<div className="flex items-baseline gap-3">
-				<h2 className="font-display text-2xl italic tracking-tight text-foreground/90">
-					{title}
-				</h2>
+				<h2 className="font-display text-2xl text-foreground/90">{title}</h2>
 				{note && <span className="eyebrow">{note}</span>}
 			</div>
 			{children}
@@ -69,19 +66,19 @@ function Section({
 
 /** The living styleguide — the design system you can poke. /buttons */
 export default function Buttons() {
+	const { look } = useTheme();
+	const { name, note } = LOOKS.find(({ id }) => id === look) ?? LOOKS[0];
 	const [view, setView] = useState<"bean" | "timeline">("bean");
 
 	return (
 		<div className="w-full mx-auto max-w-4xl px-6 py-10 space-y-12">
 			<div className="rise">
-				<p className="eyebrow">Dev only · the system on one page</p>
-				<h1 className="mt-1 font-display text-4xl italic tracking-tight text-foreground">
+				<h1 className="mt-1 font-display text-4xl text-foreground">
 					Design system
 				</h1>
 				<p className="mt-2 max-w-xl font-sans text-sm text-ink-soft">
-					Calm instrument: neutral paper, near-black ink, hairlines and squares,
-					zero radius. One dusty caramel accent for what is active or true.
-					Fraunces speaks, Instrument Sans works, Spline Sans Mono measures.
+					{name}: {note.toLowerCase()}. Every theme fills in the same names;
+					change it in Settings and this page changes with it.
 				</p>
 			</div>
 
@@ -94,10 +91,10 @@ export default function Buttons() {
 						>
 							<div className={`h-14 w-full ${c.className}`} />
 							<div className="px-2.5 py-2">
-								<p className="font-data text-[10px] font-semibold uppercase tracking-[0.08em] text-foreground">
+								<p className="font-data text-xs font-semibold text-foreground">
 									{c.name}
 								</p>
-								<p className="font-sans text-[10px] text-ink-faint">{c.note}</p>
+								<p className="font-sans text-xs text-ink-faint">{c.note}</p>
 							</div>
 						</div>
 					))}
@@ -127,27 +124,15 @@ export default function Buttons() {
 					<Button variant="subtle-destructive">subtle</Button>
 				</div>
 
-				{/* The language: lines draw themselves, per family. */}
-				<div className="mt-4 space-y-3 rounded-xl border border-line bg-paper-raised p-6 shadow-card">
-					<p className="eyebrow">The language — hover them</p>
-					<div className="flex flex-wrap items-center gap-3">
-						<Button variant="default">default</Button>
-						<Button variant="ink">ink</Button>
-						<Button variant="destructive">destructive</Button>
-						<Button variant="outline">outline</Button>
-						<Button variant="add">add</Button>
-					</div>
-					<p className="font-sans text-xs text-ink-faint">
-						the frame draws · the ruler rises · the arms close · the border
-						retraces · the corners mark — and every key presses. quiet keys draw
-						the underline.
-					</p>
-				</div>
+				<p className="font-sans text-sm text-ink-soft">
+					Filled keys are plain; each theme draws its own fine line on them on
+					hover. Quiet keys answer with a drawn underline.
+				</p>
 			</Section>
 
 			<Section
 				title="View switch"
-				note="the nav's underline, no track, no nested boxes"
+				note="a hairline drawn under the active word"
 			>
 				<div className="rounded-xl border border-line bg-paper-raised p-6 shadow-card">
 					<SegmentedControl
@@ -163,10 +148,7 @@ export default function Buttons() {
 				</div>
 			</Section>
 
-			<Section
-				title="Elevation & shape"
-				note="hairlines, 0 radius, borders answer on hover"
-			>
+			<Section title="Elevation & shape" note="hairlines, square corners">
 				<div className="grid gap-4 sm:grid-cols-3">
 					<div className="rounded-xl border border-line bg-paper-raised p-5 shadow-card">
 						<p className="eyebrow">shadow-card</p>
@@ -176,17 +158,30 @@ export default function Buttons() {
 						<p className="eyebrow">hover-line</p>
 						<p className="mt-1 font-sans text-sm">Hover me.</p>
 					</div>
-					<div className="rounded-xl border border-crema bg-crema-tint p-5 ring-1 ring-crema/40">
+					<div
+						className="rounded-xl traced border border-dye bg-dye-tint p-5"
+						data-active="true"
+					>
 						<p className="eyebrow">selected</p>
-						<p className="mt-1 font-sans text-sm">Crema wash + ring.</p>
+						<p className="mt-1 font-sans text-sm">Tint and a traced frame.</p>
 					</div>
 				</div>
 			</Section>
 
-			<Section
-				title="The dial"
-				note="the signature instrument — round because it is a knob"
-			>
+			{look !== "original" && (
+				<Section title="Ornament" note="drawn, not an image">
+					<div className="grid gap-4 sm:grid-cols-2">
+						<div className="relative h-52 border border-line">
+							<Ornament piece="sprig" replay />
+						</div>
+						<div className="on-cloth relative min-h-44">
+							<Ornament piece="posy" ground="cloth" replay />
+						</div>
+					</div>
+				</Section>
+			)}
+
+			<Section title="The dial" note="round because it is a knob">
 				<div className="flex flex-wrap items-center justify-around gap-8 rounded-xl border border-line bg-paper-raised p-6 shadow-card">
 					<div className="flex flex-col items-center gap-1">
 						<p className="font-sans text-sm text-foreground">In — dose</p>
@@ -205,7 +200,7 @@ export default function Buttons() {
 						{[0, 45, 90, 135, 180].map((d) => (
 							<div
 								key={d}
-								className="rise size-10 rounded-lg bg-crema-tint ring-1 ring-crema/30"
+								className="rise size-10 rounded-lg bg-dye-tint ring-1 ring-dye/30"
 								style={{ "--rise-delay": `${d}ms` } as React.CSSProperties}
 							/>
 						))}

@@ -7,7 +7,7 @@ export default function ShotAdviceNote({ beanId }: { beanId: number }) {
 	if (!advice) return <div className="h-19" aria-hidden />;
 	return (
 		<div className="min-w-0">
-			<p className="font-display text-2xl italic leading-tight tracking-tight text-foreground">
+			<p className="font-display text-2xl leading-tight text-foreground">
 				{advice.headline}
 			</p>
 			<p className="mt-1 max-w-prose text-pretty font-sans text-sm text-ink-soft">

@@ -107,7 +107,7 @@
 }
 
 .cover-copy h1 {
-	font: italic 400 clamp(2.35rem,4.4vw,4.75rem)/1.07 var(--font-display);
+	font: italic 400 clamp(2.87rem,5.37vw,5.8rem)/1.07 var(--font-display);
 	letter-spacing: -.045em;
 	margin-block: .4rem;
 }

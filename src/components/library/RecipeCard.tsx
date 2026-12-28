@@ -1,4 +1,4 @@
-import { ArrowRight, Pencil } from "lucide-react";
+import { Pencil } from "lucide-react";
 import { Link } from "react-router";
 import { MethodStamp } from "@/components/method/MethodMarks";
 import type { RecipeBrewStats } from "@/lib/api/recipeStats";
@@ -33,10 +33,10 @@ export default function RecipeCard({
 				className="absolute -top-2 right-4"
 			/>
 			<article className="relative border-b border-line/60 p-5 pr-16">
-				<div className="font-display text-xl font-semibold leading-tight tracking-tight text-foreground">
+				<div className="font-display text-xl font-semibold leading-tight text-foreground">
 					{recipe.name}
 				</div>
-				<div className="mt-1 font-data text-[10px] uppercase tracking-[0.12em] text-ink-faint">
+				<div className="mt-1 font-data text-xs text-ink-faint">
 					{beanName ?? "Any bean"}
 				</div>
 			</article>
@@ -63,12 +63,12 @@ export default function RecipeCard({
 					<Link
 						to={`/history?recipe=${recipe.id}`}
 						aria-label={`View brews following ${recipe.name}`}
-						className="word-link w-fit py-1 font-data text-[10px] uppercase tracking-[0.12em] text-ink-faint hover:text-foreground"
+						className="word-link w-fit py-1 font-data text-xs text-ink-faint hover:text-foreground"
 					>
-						{brewCountLabel(stats)} →
+						{brewCountLabel(stats)}
 					</Link>
 				) : (
-					<p className="font-data text-[10px] uppercase tracking-[0.12em] text-ink-faint">
+					<p className="font-data text-xs text-ink-faint">
 						{brewCountLabel(stats)}
 					</p>
 				)}
@@ -84,13 +84,9 @@ export default function RecipeCard({
 				</Link>
 				<Link
 					to={`/log/brew?recipe=${recipe.id}`}
-					className="group inline-flex min-h-11 items-center gap-2 bg-ink px-4 py-1 text-sm text-paper transition-colors hover:bg-ink/85"
+					className="cloth-key min-h-11 px-4 py-1 text-lg "
 				>
 					{recipe.method === "pour-over" ? "Open guide" : "Brew this"}
-					<ArrowRight
-						className="size-3.5 transition-transform duration-300 ease-soft group-hover:translate-x-1"
-						aria-hidden
-					/>
 				</Link>
 			</div>
 		</div>

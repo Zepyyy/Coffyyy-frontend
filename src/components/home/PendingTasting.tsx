@@ -249,7 +249,7 @@ export default function PendingTasting({
 						type="button"
 						onClick={() => toggle(false)}
 						disabled={saving}
-						className="min-h-11 px-1 font-data text-[10px] uppercase tracking-[0.16em] text-ink-faint transition-colors hover:text-foreground"
+						className="min-h-11 px-1 font-data text-xs text-ink-faint transition-colors hover:text-foreground"
 					>
 						Fold away
 					</button>
@@ -264,7 +264,7 @@ export default function PendingTasting({
 					<p className="eyebrow">
 						<span data-tasting-anchor="date">{date}</span>
 					</p>
-					<p className="mt-1 truncate font-display text-xl italic tracking-tight text-foreground">
+					<p className="mt-1 truncate font-display text-xl text-foreground">
 						<span data-tasting-anchor="name">{name}</span>
 					</p>
 					{missing.length < 3 && (
@@ -281,7 +281,7 @@ export default function PendingTasting({
 						aria-label={`Add taste notes for ${name}`}
 						aria-expanded={open}
 						aria-controls={regionId}
-						className="key-line group flex h-11 min-w-0 flex-1 items-center justify-center gap-3 border border-line-strong px-4 font-display text-base italic transition-colors hover:border-ink-faint active:translate-y-px sm:flex-none"
+						className="key-line group flex h-11 min-w-0 flex-1 items-center justify-center gap-3 border border-line-strong px-4 font-display text-base transition-colors hover:border-ink-faint active:translate-y-px sm:flex-none"
 					>
 						Add taste notes
 						<ArrowRight className="size-4 text-ink-faint transition-transform duration-300 ease-soft group-hover:translate-x-1" />
@@ -290,7 +290,7 @@ export default function PendingTasting({
 						type="button"
 						onClick={onDismiss}
 						aria-label={`Later, skip taste notes for ${name}`}
-						className="h-11 px-3 font-data text-[10px] uppercase tracking-[0.16em] text-ink-faint transition-colors hover:text-foreground active:translate-y-px"
+						className="h-11 px-3 font-data text-xs text-ink-faint transition-colors hover:text-foreground active:translate-y-px"
 					>
 						Later
 					</button>

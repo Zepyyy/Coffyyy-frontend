@@ -1,4 +1,3 @@
-import { CheckCircle } from "lucide-react";
 import { Link } from "react-router";
 import { methodOption } from "@/components/method/methodOption";
 import { Button } from "@/components/ui/button";
@@ -95,8 +94,8 @@ export default function BestBrewPanel({
 					{(insights._dialIn.isDialedIn || !espresso) && (
 						<div className="mt-3 flex min-h-11 flex-wrap items-center justify-between gap-x-4 gap-y-1">
 							{insights._dialIn.isDialedIn ? (
-								<span className="method-ink inline-flex items-center gap-1.5 font-data text-[10px] uppercase tracking-[0.14em]">
-									<CheckCircle className="size-3" aria-hidden />
+								<span className="inline-flex items-center gap-2 text-sm font-medium text-foreground">
+									<span className="mark" aria-hidden />
 									Dialed in
 								</span>
 							) : (
@@ -105,9 +104,9 @@ export default function BestBrewPanel({
 							{!espresso && (
 								<Link
 									to={brewLink}
-									className="inline-flex min-h-11 items-center font-data text-[11px] uppercase tracking-[0.14em] text-ink-faint transition-colors hover:text-foreground"
+									className="group inline-flex min-h-11 items-center text-[15px] font-medium text-ink-soft transition-colors hover:text-foreground"
 								>
-									<span className="word-link">Brew this →</span>
+									<span className="word-link">Brew this</span>
 								</Link>
 							)}
 						</div>

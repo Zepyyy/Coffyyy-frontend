@@ -59,7 +59,7 @@ export default function MethodTiles({
 							className="max-sm:size-10 max-sm:[&_svg]:size-7"
 						/>
 						<span className="min-w-0">
-							<span className="method-ink block whitespace-nowrap font-data text-[11px] font-semibold uppercase tracking-[0.1em] sm:tracking-[0.18em]">
+							<span className="method-ink block whitespace-nowrap font-data text-[13px] font-semibold">
 								{methodConfig(method).label}
 							</span>
 							<span className="hidden truncate font-sans text-xs text-muted-foreground sm:block">

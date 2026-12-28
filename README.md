@@ -21,11 +21,11 @@ A more elaborate dashboard and statistics will be added in the future to underst
 
 The visual identity is documented in [docs/design-notes.md](./docs/design-notes.md) and lives as a living styleguide at `/buttons` (dev builds only).
 
-Direction: **"calm instrument"** — neutral paper, near-black ink, hairlines and squares, one dusty caramel accent (the dial's needle, active states). Inspired by precision/editorial tooling.
+Two themes, switched in Settings, each with a light and a dark side: **Whitework** (the default: lavender, silver and white embroidery, one emerald thread) and **Original** (ink, caramel, painted scenes).
 
-- **Color** is built from semantic tokens in `src/index.css`: neutral `paper` surfaces, near-black `ink` text, hairline borders, and a single dusty caramel accent (`crema`) reserved for what is active or true. Flavor-note hues survive only as small square swatches. Dark mode is neutral near-black, no color cast.
-- **Type** uses three faces with strict roles: **Fraunces** speaks (display, brand wordmark, italic voice), **Instrument Sans** works (body, forms, buttons), **Spline Sans Mono** measures (labels, recipes, ledger data). Everything maps through the `font-display` / `font-sans` / `font-data` / `.eyebrow` utilities.
-- **Signature moment:** the brew dial on the log-a-brew page is a machined gauge — knurled collar, caramel arc that tracks the value, spring-settle needle. Echoes: bean cards as label plates (square hue swatch + rotated "Dialed in" stamp), a crema-fill cup animation when a shot is saved, and the censer — the home "Log a brew" CTA with living steam and a breathing halo.
+- **Color** is built from semantic tokens: `paper`, `ink`, `line`, the theme's `cloth`, its `dye` for what is chosen or active, and `berry`, one tiny accent. Each theme fills them in under `src/styles/looks/`.
+- **Type** maps through `font-display` / `font-sans` / `font-data` / `.eyebrow`; every theme brings its own faces, self-hosted and sized to match.
+- **Signature moment:** Whitework is embroidered thread by thread as each page opens, drawn in code (`src/components/ornament/`).
 - **Motion:** a 500ms rise-and-fade on load with a 45ms stagger; hover answers with a border shift, nothing moves; all disabled under `prefers-reduced-motion`.
 
 <p align="center">

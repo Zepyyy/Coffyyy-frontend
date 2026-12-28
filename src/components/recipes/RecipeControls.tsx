@@ -30,7 +30,7 @@ export function NudgeButton({
 			type="button"
 			aria-label={label}
 			{...hold}
-			className="select-none touch-manipulation flex size-8 shrink-0 sm:size-9 items-center justify-center text-ink-soft transition-colors hover:bg-paper-sunken hover:text-foreground active:bg-crema-tint"
+			className="select-none touch-manipulation flex size-8 shrink-0 sm:size-9 items-center justify-center text-ink-soft transition-colors hover:bg-paper-sunken hover:text-foreground active:bg-dye-tint"
 		>
 			<Icon className="size-3.5" aria-hidden />
 		</button>
@@ -71,7 +71,7 @@ export function Stepper({
 					onChange(value - step);
 				}
 			}}
-			className="inline-flex items-center border border-line-strong bg-paper-raised focus:outline-none focus-visible:ring-1 focus-visible:ring-crema"
+			className="inline-flex items-center border border-line-strong bg-paper focus:outline-none focus-visible:ring-1 focus-visible:ring-dye"
 		>
 			<NudgeButton
 				dir={-1}
@@ -181,7 +181,7 @@ export function TickRuler({
 					if (e.key === "ArrowLeft")
 						onChange(clamp(Number((value - step).toFixed(2))));
 				}}
-				className="select-none touch-manipulation relative h-12 flex-1 cursor-ew-resize touch-none focus:outline-none focus-visible:ring-1 focus-visible:ring-crema"
+				className="select-none touch-manipulation relative h-12 flex-1 cursor-ew-resize touch-none focus:outline-none focus-visible:ring-1 focus-visible:ring-dye"
 			>
 				{ticks.map((t, i) => (
 					<span
@@ -195,7 +195,7 @@ export function TickRuler({
 					.map((t) => (
 						<span
 							key={`l${t}`}
-							className="absolute bottom-0 -translate-x-1/2 font-data text-[9px] text-ink-faint"
+							className="absolute bottom-0 -translate-x-1/2 font-data text-xs text-ink-faint"
 							style={{ left: pct(t) }}
 						>
 							{t}
@@ -213,11 +213,11 @@ export function TickRuler({
 					/>
 				))}
 				<span
-					className="absolute bottom-3 top-1 w-0.5 -translate-x-1/2 bg-crema"
+					className="absolute bottom-3 top-1 w-0.5 -translate-x-1/2 bg-dye"
 					style={{ left: pct(value) }}
 				/>
 				<span
-					className="absolute -top-1 -translate-x-1/2 bg-ink px-1 font-data text-[10px] font-semibold text-paper"
+					className="absolute -top-1 -translate-x-1/2 bg-ink px-1 font-data text-xs font-semibold text-paper"
 					style={{ left: pct(value) }}
 				>
 					{fmt(value)}
@@ -285,13 +285,13 @@ export function RatioScale({
 				if (e.key === "ArrowRight") onChange(clamp(ratio + step));
 				if (e.key === "ArrowLeft") onChange(clamp(ratio - step));
 			}}
-			className="select-none touch-manipulation relative h-[70px] cursor-ew-resize touch-none focus:outline-none focus-visible:ring-1 focus-visible:ring-crema"
+			className="select-none touch-manipulation relative h-[70px] cursor-ew-resize touch-none focus:outline-none focus-visible:ring-1 focus-visible:ring-dye"
 		>
 			{zones.map((z, i) => (
 				<div
 					key={z.label}
 					className={cn(
-						"absolute inset-y-0 overflow-hidden border-l border-dashed border-line",
+						"absolute inset-y-0 overflow-hidden border-l border-line",
 						i % 2 === 1 && "bg-paper-sunken/60",
 					)}
 					style={{
@@ -300,7 +300,7 @@ export function RatioScale({
 					}}
 				>
 					<span
-						className="absolute left-1.5 top-1 truncate font-data text-[9px] uppercase tracking-[0.14em] text-ink-faint"
+						className="absolute left-1.5 top-1 truncate font-data text-xs text-ink-faint"
 						style={{ maxWidth: "calc(100% - 0.5rem)" }}
 					>
 						{z.label}
@@ -339,7 +339,7 @@ export function RatioScale({
 			{ticks.map((t) => (
 				<span
 					key={t}
-					className="absolute bottom-0 -translate-x-1/2 font-data text-[9px] text-ink-faint"
+					className="absolute bottom-0 -translate-x-1/2 font-data text-xs text-ink-faint"
 					style={{ left: `${pct(t)}%` }}
 				>
 					{t}

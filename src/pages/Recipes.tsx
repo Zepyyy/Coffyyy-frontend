@@ -1,6 +1,6 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import PageTitle from "@/components/layout/PageTitle";
-import { ArrowRight, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { useMemo } from "react";
 import { Link } from "react-router";
 import JournalPage from "@/components/layout/JournalPage";
@@ -67,7 +67,7 @@ export default function Recipes() {
 								to={`/recipes/new?method=${method}`}
 								className={cn(
 									methodInkClass(method),
-									"inline-flex h-11 items-center gap-2 border border-line-strong bg-paper-raised px-3 font-data text-[11px] uppercase tracking-[0.12em] transition-colors hover:border-[var(--method)]",
+									"inline-flex h-11 items-center gap-2 border border-line-strong bg-paper px-3 font-data text-[13px] transition-colors hover:border-[var(--method)]",
 								)}
 							>
 								<Plus className="size-3 text-ink-faint" aria-hidden />
@@ -81,7 +81,7 @@ export default function Recipes() {
 				<QuickPour />
 				{groups.map(({ method, items }) => (
 					<section key={method} className="space-y-4">
-						<MethodTag method={method} className="text-[11px]" />
+						<MethodTag method={method} className="text-[13px]" />
 						<div className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,16rem),1fr))] gap-x-4 gap-y-6 pt-2">
 							{items.map((recipe) => (
 								<RecipeCard
@@ -100,7 +100,7 @@ export default function Recipes() {
 					<section className="space-y-3" aria-labelledby="best-brews">
 						<h2
 							id="best-brews"
-							className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground"
+							className="font-data text-xs text-muted-foreground"
 						>
 							Your best brews, not saved yet
 						</h2>
@@ -116,20 +116,18 @@ export default function Recipes() {
 								>
 									<MethodIcon method={brew.method} className="size-5" />
 									<span className="min-w-0">
-										<span className="block font-display text-base italic leading-tight">
+										<span className="block font-display text-base leading-tight">
 											{(brew.beanId && beanNames.get(brew.beanId)) ||
 												"Unknown bean"}
 										</span>
-										<span className="block font-data text-[10px] text-muted-foreground">
+										<span className="block font-data text-xs text-muted-foreground">
 											<span className="method-ink font-semibold">
 												1:{fmtRatio(brew.brewWeight / brew.beanWeight)}
 											</span>{" "}
 											· {brew.overallRating}★ · {formatRelativeDay(brew.date)}
 										</span>
 									</span>
-									<span className="font-data text-[10px] uppercase tracking-[0.12em] text-ink-faint">
-										Save →
-									</span>
+									<span className="font-data text-xs text-ink-faint">Save</span>
 								</Link>
 							))}
 						</div>
@@ -147,7 +145,7 @@ function QuickPour() {
 			<div className="flex items-center gap-4">
 				<MethodIcon method="pour-over" className="size-10" />
 				<div>
-					<h2 className="font-display text-2xl italic">{starter.name}</h2>
+					<h2 className="font-display text-2xl">{starter.name}</h2>
 					<p className="mt-1 text-sm text-ink-soft">
 						{starter.beanWeight} g coffee · {starter.brewWeight} g water ·{" "}
 						{clockTime(Number(starter.extractionTime))}
@@ -162,10 +160,10 @@ function QuickPour() {
 					Customize
 				</Link>
 				<Link
-					className="inline-flex min-h-11 items-center gap-3 bg-ink px-4 text-sm text-paper"
+					className="cloth-key min-h-11 px-4 text-lg "
 					to="/log/brew?method=pour-over"
 				>
-					Pour-over guide <ArrowRight className="size-4" />
+					Pour-over guide
 				</Link>
 			</div>
 		</section>

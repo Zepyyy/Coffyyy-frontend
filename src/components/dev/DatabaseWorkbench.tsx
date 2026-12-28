@@ -115,10 +115,10 @@ export default function DatabaseWorkbench() {
 	}
 
 	return (
-		<section className="space-y-5 border border-primary/30 bg-background/70 p-5">
+		<section className="space-y-5 border border-dye/30 bg-background/70 p-5">
 			<div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
 				<div>
-					<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+					<p className="font-data text-xs text-muted-foreground">
 						Local IndexedDB
 					</p>
 					<h2 className="mt-1 font-display text-3xl text-foreground/90">
@@ -147,9 +147,7 @@ export default function DatabaseWorkbench() {
 					["Recipes", databaseCounts.recipes],
 				].map(([label, count]) => (
 					<div key={label} className="border border-border bg-background p-3">
-						<p className="font-data text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
-							{label}
-						</p>
+						<p className="font-data text-xs text-muted-foreground">{label}</p>
 						<p className="mt-1 font-display text-2xl">{count}</p>
 					</div>
 				))}
@@ -157,7 +155,7 @@ export default function DatabaseWorkbench() {
 
 			<div className="space-y-3">
 				<div>
-					<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+					<p className="font-data text-xs text-muted-foreground">
 						Reset presets
 					</p>
 					<p className="mt-1 text-xs text-muted-foreground">
@@ -171,7 +169,7 @@ export default function DatabaseWorkbench() {
 							<p className="mt-1 text-xs text-muted-foreground">
 								{preset.description}
 							</p>
-							<p className="mt-3 font-data text-[10px] text-foreground/70">
+							<p className="mt-3 font-data text-xs text-foreground/70">
 								{formatCounts(preset.counts)}
 							</p>
 							<Button
@@ -189,9 +187,7 @@ export default function DatabaseWorkbench() {
 			</div>
 
 			<div className="border border-border p-4">
-				<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-					Custom reset
-				</p>
+				<p className="font-data text-xs text-muted-foreground">Custom reset</p>
 				<div className="mt-3 grid gap-3 sm:grid-cols-3">
 					{(
 						[
@@ -201,7 +197,7 @@ export default function DatabaseWorkbench() {
 						] as Array<[keyof DatabaseSeedCounts, string, number, number]>
 					).map(([field, label, min, max]) => (
 						<label key={field} className="space-y-1">
-							<span className="block font-data text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+							<span className="block font-data text-xs text-muted-foreground">
 								{label}
 							</span>
 							<input
@@ -226,7 +222,7 @@ export default function DatabaseWorkbench() {
 					>
 						Reset with custom data
 					</Button>
-					<span className="font-data text-[10px] text-muted-foreground">
+					<span className="font-data text-xs text-muted-foreground">
 						Beans 1–50 · Brewers 1–12 · Brews 0–500
 					</span>
 				</div>

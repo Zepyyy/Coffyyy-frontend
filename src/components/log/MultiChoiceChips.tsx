@@ -51,10 +51,10 @@ export default function MultiChips({
 								className={cn(
 									"flex items-center gap-1.5 rounded-lg border px-3 py-2 font-sans text-xs sm:px-2.5 sm:py-1 font-medium transition-colors",
 									selected.includes(s)
-										? "border-crema bg-crema-tint text-crema-deep dark:text-crema"
+										? "border-dye bg-dye-tint text-dye-deep"
 										: isPending
-											? "border-crema/50 border-dashed text-foreground hover:border-crema"
-											: "border-line bg-paper-raised text-ink-soft hover:border-crema/40 hover:text-foreground",
+											? "border-dye/50 text-foreground hover:border-dye"
+											: "border-line bg-paper text-ink-soft hover:border-dye/40 hover:text-foreground",
 								)}
 							>
 								{s}
@@ -72,7 +72,7 @@ export default function MultiChips({
 			)}
 			<div className="flex gap-2">
 				<input
-					className="flex-1 rounded-lg border border-line-strong bg-paper-raised px-3 py-1.5 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
+					className="flex-1 rounded-lg border border-line-strong bg-paper px-3 py-1.5 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-dye/60"
 					placeholder={placeholder}
 					value={draft}
 					onChange={(e) => setDraft(e.target.value)}

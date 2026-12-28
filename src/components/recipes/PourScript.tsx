@@ -52,7 +52,7 @@ function PlanPicker({
 					aria-pressed={planKind === p.kind}
 					onClick={() => onPlan(p.kind)}
 					className={cn(
-						"min-h-11 sm:min-h-8 border px-2.5 py-1 font-data text-[11px] transition-colors",
+						"min-h-11 sm:min-h-8 border px-2.5 py-1 font-data text-[13px] transition-colors",
 						planKind === p.kind
 							? "method-line method-wash text-foreground"
 							: "border-line text-muted-foreground hover:border-line-strong hover:text-foreground",
@@ -67,7 +67,7 @@ function PlanPicker({
 
 function EmptyPlan({ onPlan }: { onPlan: (k: PlanKind) => void }) {
 	return (
-		<div className="border border-dashed border-line-strong p-5 text-center">
+		<div className="border border-line-strong p-5 text-center">
 			<p className="font-sans text-sm text-muted-foreground">
 				No pours yet. Pick a shape — it's worked out from your dose and water.
 			</p>
@@ -108,7 +108,7 @@ export default function PourScript({
 								<span className="relative mt-4 size-3 rounded-full border-2 method-line bg-paper-raised" />
 							</span>
 							<div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-line py-2.5">
-								<span className="w-20 font-display text-lg italic">
+								<span className="w-20 font-display text-lg">
 									{stepName(i, steps.length)}
 								</span>
 								{last ? (
@@ -168,11 +168,11 @@ export default function PourScript({
 						<span className="mt-3 size-3 rotate-45 bg-ink" />
 					</span>
 					<div className="flex items-center justify-between py-2">
-						<span className="font-display text-lg italic">Done</span>
+						<span className="font-display text-lg">Done</span>
 						<button
 							type="button"
 							onClick={() => onChange(addStep(steps, water))}
-							className="inline-flex items-center gap-1 font-data text-[11px] uppercase tracking-[0.12em] text-muted-foreground hover:text-foreground"
+							className="inline-flex items-center gap-1 font-data text-[13px] text-muted-foreground hover:text-foreground"
 						>
 							<Plus className="size-3.5" /> Split a pour
 						</button>

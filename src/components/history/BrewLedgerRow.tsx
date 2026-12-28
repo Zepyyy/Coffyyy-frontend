@@ -37,7 +37,7 @@ export function RatingStars({ value }: { value: number | null | undefined }) {
 					viewBox="0 0 20 20"
 					className={cn(
 						"size-2.5 sm:size-3",
-						i <= n ? "fill-crema" : "fill-line-strong",
+						i <= n ? "fill-dye" : "fill-line-strong",
 					)}
 					aria-hidden
 				>
@@ -99,7 +99,7 @@ export function LedgerHeader(layout: LedgerLayout) {
 			style={ledgerColumns(layout)}
 			className={cn(
 				LEDGER_GRID,
-				"border-x border-transparent pb-1.5 font-data text-[10px] uppercase tracking-[0.12em] text-ink-faint",
+				"border-x border-transparent pb-1.5 font-data text-xs text-ink-faint",
 				layout.brewerScoped && "hidden sm:grid",
 			)}
 		>
@@ -144,23 +144,18 @@ export function TasteMark({
 				strokeWidth={1}
 			/>
 			{x != null && y != null ? (
-				<circle
-					cx={x}
-					cy={y}
-					r={2.5}
-					className="fill-crema-deep dark:fill-crema"
-				/>
+				<circle cx={x} cy={y} r={2.5} className="fill-dye-deep" />
 			) : x != null ? (
 				<path
 					d={`M${x} 4v12`}
-					className="stroke-crema-deep dark:stroke-crema"
+					className="stroke-dye-deep"
 					strokeWidth={2}
 					strokeLinecap="round"
 				/>
 			) : (
 				<path
 					d={`M4 ${y}h12`}
-					className="stroke-crema-deep dark:stroke-crema"
+					className="stroke-dye-deep"
 					strokeWidth={2}
 					strokeLinecap="round"
 				/>
@@ -247,8 +242,8 @@ export const BrewLedgerRow = memo(function BrewLedgerRow({
 			style={ledgerColumns({ showMethod, showBean, brewerScoped })}
 			className={cn(
 				LEDGER_GRID,
-				"group border-b border-border/60 font-data text-xs text-foreground/80 transition-colors last:border-b-0 has-[>button:hover]:bg-paper-sunken/60",
-				highlight && "bg-crema-tint/50",
+				"group border-b border-border/60 font-data text-sm text-foreground/85 transition-colors last:border-b-0 has-[>button:hover]:bg-paper-sunken/60",
+				highlight && "bg-dye-tint/50",
 			)}
 		>
 			<button
@@ -261,7 +256,7 @@ export const BrewLedgerRow = memo(function BrewLedgerRow({
 					<span className="col-span-full flex min-w-0 items-center gap-2 font-sans text-sm text-foreground sm:col-span-1">
 						<span
 							className={cn(
-								"size-2.5 shrink-0",
+								"h-2.5 w-4 shrink-0",
 								getColorSwatch(bean?.dominantNote).stripe,
 							)}
 							aria-hidden
@@ -328,7 +323,7 @@ export const BrewLedgerRow = memo(function BrewLedgerRow({
 				className={cn(
 					"hidden h-full items-center justify-end transition-opacity focus-visible:opacity-100 sm:flex",
 					highlight
-						? "text-crema-deep dark:text-crema"
+						? "text-dye-deep"
 						: "text-muted-foreground opacity-0 group-hover:opacity-100",
 				)}
 			>
@@ -340,8 +335,8 @@ export const BrewLedgerRow = memo(function BrewLedgerRow({
 					<BrewFeedback brew={brew} bean={bean ?? null} />
 
 					{recipe && (
-						<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-l-2 border-crema pl-3">
-							<span className="font-data text-[9px] font-semibold uppercase tracking-[0.16em] text-crema-deep dark:text-crema">
+						<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-l border-dye pl-3">
+							<span className="font-data text-xs font-semibold text-dye-deep">
 								Recipe
 							</span>
 							<span className="font-sans text-sm text-foreground">
@@ -375,7 +370,7 @@ export const BrewLedgerRow = memo(function BrewLedgerRow({
 						].map(([label, value]) =>
 							value ? (
 								<div key={label as string}>
-									<p className="font-data text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
+									<p className="font-data text-xs text-muted-foreground">
 										{label}
 									</p>
 									<p className="font-sans text-sm text-foreground">{value}</p>
@@ -386,9 +381,7 @@ export const BrewLedgerRow = memo(function BrewLedgerRow({
 
 					{brew.notes?.trim() && (
 						<div>
-							<p className="font-data text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
-								Notes
-							</p>
+							<p className="font-data text-xs text-muted-foreground">Notes</p>
 							<p className="whitespace-pre-line font-sans text-sm text-foreground">
 								{brew.notes}
 							</p>

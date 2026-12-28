@@ -11,9 +11,8 @@ export type SegmentedOption<T extends string> = {
 };
 
 /**
- * View switch in the nav's voice: mono uppercase labels, a crema hairline
- * under the active view. No track, no nested boxes — the underline is the
- * whole control, same as the header nav.
+ * View switch: plain words, and a hairline drawn under the active one.
+ * No track, no nested boxes. The line is the whole control.
  */
 export default function SegmentedControl<T extends string>({
 	options,
@@ -45,9 +44,10 @@ export default function SegmentedControl<T extends string>({
 						type="button"
 						onClick={() => onChange(option.value)}
 						aria-pressed={active}
+						data-active={active}
 						disabled={disabled}
 						className={cn(
-							"group relative inline-flex min-h-11 items-center gap-1.5 py-2 font-data text-[11px] uppercase tracking-[0.16em] transition-colors active:translate-y-px disabled:cursor-not-allowed",
+							"opt-key inline-flex min-h-11 items-center gap-1.5 py-2 text-[15px] font-medium transition-colors [--key-line-c:var(--method,var(--dye-deep))] active:translate-y-px disabled:cursor-not-allowed",
 							option.className,
 							active
 								? "text-[var(--method,var(--ink))]"
@@ -57,15 +57,6 @@ export default function SegmentedControl<T extends string>({
 					>
 						{option.icon}
 						{option.label}
-						<span
-							aria-hidden
-							className={cn(
-								"seg-underline absolute inset-x-0 bottom-0 h-px origin-left bg-[var(--method,var(--accent))] transition-transform duration-300 ease-soft",
-								active
-									? "scale-x-100"
-									: "scale-x-0 group-enabled:group-hover:scale-x-50 group-enabled:group-focus-visible:scale-x-50",
-							)}
-						/>
 					</button>
 				);
 			})}

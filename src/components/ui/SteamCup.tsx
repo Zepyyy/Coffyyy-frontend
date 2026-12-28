@@ -1,7 +1,7 @@
 /**
  * A small line-drawn coffee cup whose steam is alive: three wisps rise off
  * the rim and dissolve, staggered so the plume never repeats exactly. The
- * coffee line inside the rim is the one amber accent. The cup itself stays
+ * coffee line inside the rim takes the accent. The cup itself stays
  * still; inherits `currentColor` for the porcelain.
  */
 export default function SteamCup({ className }: { className?: string }) {

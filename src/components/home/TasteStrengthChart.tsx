@@ -53,9 +53,8 @@ export default function TasteStrengthChart({
 			: "No taste notes yet";
 	const ticks = [-4, -3, -2, -1, 1, 2, 3, 4];
 	const axisLabel = {
-		className: "fill-ink-faint font-data uppercase",
-		fontSize: 11,
-		letterSpacing: "0.12em",
+		className: "fill-ink-faint font-data",
+		fontSize: 13,
 	};
 
 	return (
@@ -88,7 +87,7 @@ export default function TasteStrengthChart({
 			<text x={C} y={SIZE - PAD + 16} textAnchor="middle" {...axisLabel}>
 				Weak
 			</text>
-			<g className="fill-crema-deep dark:fill-crema">
+			<g className="fill-dye-deep">
 				{points.map((p, i) => (
 					<circle
 						// biome-ignore lint/suspicious/noArrayIndexKey: ordered by date
@@ -101,7 +100,7 @@ export default function TasteStrengthChart({
 				))}
 			</g>
 			{average && (
-				<g className="stroke-crema-deep dark:stroke-crema">
+				<g className="stroke-dye-deep">
 					<circle
 						cx={C + at(average.taste)}
 						cy={C - at(average.strength)}
@@ -113,13 +112,13 @@ export default function TasteStrengthChart({
 						cx={C + at(average.taste)}
 						cy={C - at(average.strength)}
 						r={3.6}
-						className="fill-crema-deep dark:fill-crema"
+						className="fill-dye-deep"
 						stroke="none"
 					/>
 				</g>
 			)}
 			{current && (
-				<g className="fill-crema-deep stroke-crema-deep dark:fill-crema dark:stroke-crema">
+				<g className="fill-dye-deep stroke-dye-deep">
 					{current.taste != null && current.strength != null ? (
 						<>
 							<circle

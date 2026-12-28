@@ -1,18 +1,22 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-look="whitework">
     <head>
         <meta charset="UTF-8" />
         <link rel="icon" type="image/x-icon" href="./src/assets/favicon.ico" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-        <meta name="theme-color" content="#151413" />
+        <meta name="theme-color" content="#ffffff" />
         <title>coffyyy</title>
         <script>
             // Before the first paint. ThemeProvider takes over from here.
             try {
-                if (localStorage.getItem("theme") === "dark") document.documentElement.classList.add("dark");
-                else document.querySelector('meta[name="theme-color"]').content = "#fcfcfb";
+                const root = document.documentElement;
+                const look = localStorage.getItem("coffyyy:look");
+                const page = localStorage.getItem("coffyyy:page");
+                if (look) root.dataset.look = look;
+                if (localStorage.getItem("theme") === "dark") root.classList.add("dark");
+                if (page) document.querySelector('meta[name="theme-color"]').content = page;
             } catch {
-                // Storage is blocked: light, like ThemeProvider.
+                // Storage is blocked: the default, like ThemeProvider.
             }
         </script>
         <script>

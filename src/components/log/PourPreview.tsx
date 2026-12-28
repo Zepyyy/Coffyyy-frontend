@@ -16,11 +16,11 @@ export default function PourPreview({
 }) {
 	return (
 		<section
-			className="border border-line bg-paper-raised p-4 sm:p-5"
+			className="border border-line bg-paper p-4 sm:p-5"
 			aria-label="Pour plan"
 		>
 			<div className="flex items-baseline justify-between gap-2">
-				<h2 className="min-w-0 break-words font-display text-2xl italic tracking-tight">
+				<h2 className="min-w-0 break-words font-display text-2xl">
 					{recipe?.name ??
 						(guide.steps.length === 4 ? "Four pours" : "Three pours")}
 				</h2>

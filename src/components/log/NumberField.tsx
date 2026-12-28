@@ -3,7 +3,7 @@ import { useState } from "react";
 import { cn, parseDecimal } from "@/lib/utils";
 
 const nudgeClass =
-	"flex w-14 shrink-0 touch-manipulation select-none items-center justify-center text-ink-soft transition-colors hover:bg-paper-sunken hover:text-foreground active:bg-crema-tint";
+	"flex w-14 shrink-0 touch-manipulation select-none items-center justify-center text-ink-soft transition-colors hover:bg-paper-sunken hover:text-foreground active:bg-dye-tint";
 
 const round = (value: number) => Number(value.toFixed(2));
 
@@ -59,7 +59,7 @@ export default function NumberField({
 	return (
 		<div
 			className={cn(
-				"flex items-stretch border border-line-strong bg-paper-raised focus-within:border-crema",
+				"flex items-stretch border border-line-strong bg-paper focus-within:border-dye",
 				className,
 			)}
 		>

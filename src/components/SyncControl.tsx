@@ -98,18 +98,18 @@ function SyncPopover() {
 					aria-label={label}
 					title={label}
 					className={cn(
-						"relative flex size-11 items-center sm:size-8 justify-center transition-colors hover:bg-paper-sunken hover:text-foreground",
-						needsAttention ? "text-crema" : "text-ink-faint",
+						"relative flex size-11 items-center sm:size-9 justify-center transition-colors hover:bg-paper-sunken hover:text-foreground",
+						needsAttention ? "text-dye" : "text-ink-faint",
 					)}
 				>
 					<Icon
-						size={16}
+						size={17}
 						className={cn(
 							(auth.isBusy || connecting) && "motion-safe:animate-spin",
 						)}
 					/>
 					{needsAttention && (
-						<span className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-crema" />
+						<span className="absolute right-0.5 top-0.5 size-1.5 rounded-full bg-dye" />
 					)}
 				</button>
 			</Popover.Trigger>
