@@ -6,6 +6,7 @@ import JournalPage from "@/components/layout/JournalPage";
 import BrewerCounter from "@/components/library/BrewerCounter";
 import PackingTable from "@/components/library/PackingTable";
 import { useAllBeans } from "@/hooks/api/useBeans";
+import { useUrlSearch } from "@/hooks/useUrlSearch";
 import { useAllMachines } from "@/hooks/api/useMachines";
 import { useBeanDialInStates } from "@/hooks/api/useStats";
 import { methodConfig } from "@/lib/brewMethods";
@@ -45,6 +46,8 @@ function LibraryPage() {
 		else next.delete(key);
 		setParams(next, { replace: true, preventScrollReset: true });
 	}
+
+	const searchField = useUrlSearch(search, (value) => updateParam("q", value));
 
 	function matchesSearch(fields: Array<string | undefined | null>) {
 		return fields.join(" ").toLowerCase().includes(query);
@@ -92,15 +95,16 @@ function LibraryPage() {
 							aria-label="Search beans and brewers"
 							placeholder="Search beans and brewers"
 							className="min-h-11 min-w-0 flex-1 bg-transparent px-2 text-base outline-none placeholder:text-ink-soft [&::-webkit-search-cancel-button]:hidden"
-							value={search}
-							onChange={(event) => updateParam("q", event.target.value)}
+							value={searchField.text}
+							onChange={(event) => searchField.type(event.target.value)}
 						/>
-						{search && (
+						{searchField.text && (
 							<button
 								type="button"
 								aria-label="Clear search"
 								className="grid size-11 shrink-0 place-items-center text-ink-soft hover:text-foreground focus-visible:outline-2 focus-visible:outline-crema"
 								onClick={() => {
+									searchField.clear();
 									updateParam("q", "");
 									searchInput.current?.focus();
 								}}

@@ -10,6 +10,7 @@ import {
 import { Popover } from "radix-ui";
 import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
+import { JOURNAL_TOO_LARGE } from "@/contexts/auth-context";
 import { useAuth } from "@/hooks/useAuth";
 import { cn } from "@/lib/utils";
 import SyncPanel from "./SyncPanel";
@@ -25,23 +26,26 @@ function SyncPopover() {
 	const [openedAt, setOpenedAt] = useState(0);
 	const needsAttention =
 		auth.status === "conflict" || auth.status === "disconnected";
-	const label = auth.isBusy
-		? "Saving…"
-		: auth.status === "conflict"
-			? "Choose which changes to keep"
-			: auth.status === "paused"
-				? "Sync paused"
-				: auth.status === "disconnected"
-					? "Saved here · cloud unavailable"
-					: auth.status === "active"
-						? auth.hasPendingChanges
-							? "Saved here · cloud save queued"
-							: "Saved to cloud"
-						: auth.status === "loading"
-							? "Connecting…"
+	const connecting = auth.status === "loading" || auth.status === "checking";
+	const label = connecting
+		? "Checking the cloud…"
+		: auth.isBusy
+			? "Saving…"
+			: auth.status === "conflict"
+				? "Choose which changes to keep"
+				: auth.status === "paused"
+					? "Sync paused"
+					: auth.status === "disconnected"
+						? auth.lastError === JOURNAL_TOO_LARGE
+							? "Saved here · journal too large for the cloud"
+							: "Saved here · cloud unavailable"
+						: auth.status === "active"
+							? auth.hasPendingChanges
+								? "Saved here · cloud save queued"
+								: "Saved to cloud"
 							: "Cloud sync";
 	const Icon =
-		auth.isBusy || auth.status === "loading"
+		auth.isBusy || connecting
 			? LoaderCircle
 			: auth.status === "conflict"
 				? TriangleAlert
@@ -101,8 +105,7 @@ function SyncPopover() {
 					<Icon
 						size={16}
 						className={cn(
-							(auth.isBusy || auth.status === "loading") &&
-								"motion-safe:animate-spin",
+							(auth.isBusy || connecting) && "motion-safe:animate-spin",
 						)}
 					/>
 					{needsAttention && (

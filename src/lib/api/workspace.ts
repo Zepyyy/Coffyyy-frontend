@@ -1,3 +1,4 @@
+import type { Table } from "dexie";
 import { db } from "@/db/db";
 import {
 	beanBotanicValues,
@@ -7,6 +8,7 @@ import {
 } from "@/lib/api/schema.gen";
 import { api } from "@/lib/axios";
 import {
+	canonicalJson,
 	snapshotHash,
 	upgradeSnapshot,
 	WORKSPACE_SCHEMA_VERSION,
@@ -133,6 +135,43 @@ function toSnapshotMachine(record: Machines): SnapshotMachine {
 	};
 }
 
+/** Rows saved with an unreadable date still export; the epoch marks them. */
+function isoDate(value: unknown) {
+	const date = new Date(value as string);
+	return (Number.isNaN(date.getTime()) ? new Date(0) : date).toISOString();
+}
+
+/**
+ * The server rejects a whole journal over one non-numeric value. Early rows
+ * and hand-made backups can hold a text or missing grind: keep the number,
+ * and keep the words in the notes.
+ */
+function withNumbers(brew: SnapshotBrew): SnapshotBrew {
+	const row = { ...brew } as Record<string, unknown>;
+	const grind = row.grindSize;
+	for (const field of ["beanWeight", "brewWeight", "grindSize"])
+		row[field] = numberOr(row[field], 0);
+	for (const field of [
+		"overallRating",
+		"tasteScore",
+		"strengthScore",
+		"waterTemp",
+	])
+		row[field] = numberOr(row[field], undefined);
+	if (typeof grind === "string" && Number.isNaN(Number(grind.trim() || NaN)))
+		row.notes = [brew.notes, grind.trim() && `Grind: ${grind.trim()}`]
+			.filter(Boolean)
+			.join("\n");
+	return row as SnapshotBrew;
+}
+
+function numberOr<T>(value: unknown, fallback: T) {
+	if (value == null || value === "") return fallback;
+	const number =
+		typeof value === "string" ? parseFloat(value.replace(",", ".")) : value;
+	return Number.isFinite(number) ? (number as number) : fallback;
+}
+
 export function readLocalSnapshot(): Promise<WorkspaceSnapshot> {
 	return db.transaction(
 		"r",
@@ -162,14 +201,14 @@ async function readSnapshotRecords(): Promise<WorkspaceSnapshot> {
 		schemaVersion: WORKSPACE_SCHEMA_VERSION,
 		beans: beans.map(toSnapshotBean),
 		machines: machines.map(toSnapshotMachine),
-		brews: brews.map(
-			(brew: Brews): SnapshotBrew => ({
+		brews: brews.map((brew: Brews) =>
+			withNumbers({
 				localId: localId(brew, `brew:${brew.id}`),
 				beanLocalId: ref(beanIds, brew.beanId),
 				machineLocalId: ref(machineIds, brew.machineId),
 				recipeLocalId: ref(recipeIds, brew.recipeId),
 				...pick<Omit<SnapshotBrew, "localId">>(brew, BREW_FIELDS),
-				date: new Date(brew.date).toISOString(),
+				date: isoDate(brew.date),
 			}),
 		),
 		recipes: recipes.map(
@@ -177,7 +216,7 @@ async function readSnapshotRecords(): Promise<WorkspaceSnapshot> {
 				localId: localId(recipe, `recipe:${recipe.id}`),
 				beanLocalId: ref(beanIds, recipe.beanId),
 				...pick<Omit<SnapshotRecipe, "localId">>(recipe, RECIPE_FIELDS),
-				createdAt: new Date(recipe.createdAt).toISOString(),
+				createdAt: isoDate(recipe.createdAt),
 			}),
 		),
 	};
@@ -186,8 +225,11 @@ async function readSnapshotRecords(): Promise<WorkspaceSnapshot> {
 /** Upgrade then validate any incoming snapshot (cloud, backup, merge input). */
 export function parseSnapshot(snapshot: AnyWorkspaceSnapshot) {
 	const upgraded = upgradeSnapshot(snapshot);
-	validateSnapshot(upgraded);
-	return upgraded;
+	const repaired = Array.isArray(upgraded?.brews)
+		? { ...upgraded, brews: upgraded.brews.map(withNumbers) }
+		: upgraded;
+	validateSnapshot(repaired);
+	return repaired;
 }
 
 /** Asserts a current-schema snapshot. Upgrade older input first. */
@@ -258,10 +300,57 @@ export function validateSnapshot(snapshot: WorkspaceSnapshot) {
 			throw new Error("Workspace snapshot brew method differs from its recipe");
 		}
 	}
+	if (
+		[
+			...snapshot.brews.map((brew) => brew.date),
+			...snapshot.recipes.map((recipe) => recipe.createdAt),
+		].some((date) => Number.isNaN(Date.parse(date)))
+	)
+		throw new Error("Workspace snapshot contains invalid dates");
 }
 
 /**
- * Replaces all local records with `snapshot` (upgraded and validated first),
+ * Makes one table hold exactly `rows`. Known rows keep their Dexie id and
+ * unchanged ones are not written, so open pages and forms stay valid.
+ * Returns localId -> Dexie id.
+ */
+async function syncTable<T extends { localId: string }>(
+	table: Table,
+	prefix: string,
+	current: T[],
+	rows: T[],
+	toRecord: (row: T) => object,
+) {
+	const stored = (await table.toArray()) as Array<{
+		id: number;
+		localId?: string;
+	}>;
+	const ids = new Map(
+		stored.map((row) => [localId(row, `${prefix}:${row.id}`), row.id]),
+	);
+	const before = new Map(current.map((row) => [row.localId, row]));
+	const incoming = new Set(rows.map((row) => row.localId));
+	await table.bulkDelete(
+		[...ids].filter(([key]) => !incoming.has(key)).map(([, id]) => id),
+	);
+	const changed = rows.filter(
+		(row) =>
+			!ids.has(row.localId) ||
+			canonicalJson(before.get(row.localId)) !== canonicalJson(row),
+	);
+	const keys = (await table.bulkPut(
+		changed.map((row) => {
+			const id = ids.get(row.localId);
+			return { ...toRecord(row), ...(id !== undefined && { id }) };
+		}),
+		{ allKeys: true },
+	)) as number[];
+	changed.forEach((row, index) => ids.set(row.localId, keys[index]));
+	return ids;
+}
+
+/**
+ * Makes local records match `snapshot` (upgraded and validated first),
  * remapping localId references to Dexie ids. Returns false, writing nothing,
  * when `expectedHash` no longer matches the local snapshot.
  */
@@ -274,57 +363,49 @@ export async function replaceLocalSnapshot(
 		"rw",
 		[db.Beans, db.Machines, db.Brews, db.Recipes],
 		async () => {
+			const current = await readSnapshotRecords();
 			// Automatic pulls/merges must preserve edits made while a request was in flight.
-			if (
-				expectedHash !== undefined &&
-				snapshotHash(await readLocalSnapshot()) !== expectedHash
-			)
+			if (expectedHash !== undefined && snapshotHash(current) !== expectedHash)
 				return false;
-			await Promise.all([
-				db.Beans.clear(),
-				db.Machines.clear(),
-				db.Brews.clear(),
-				db.Recipes.clear(),
-			]);
-			const keys = <T extends { localId: string }>(rows: T[], ids: number[]) =>
-				new Map(rows.map((row, index) => [row.localId, ids[index]]));
-			const ref = (map: Map<string, number>, id: string | undefined) =>
-				id ? map.get(id) : undefined;
-			const beanIds = keys(
+			const ref = (ids: Map<string, number>, id: string | undefined) =>
+				id ? ids.get(id) : undefined;
+			const beanIds = await syncTable(
+				db.Beans,
+				"bean",
+				current.beans,
 				snapshot.beans,
-				await db.Beans.bulkAdd(
-					snapshot.beans.map((bean) => ({ ...bean })) as Beans[],
-					{ allKeys: true },
-				),
+				(bean) => bean,
 			);
-			const machineIds = keys(
+			const machineIds = await syncTable(
+				db.Machines,
+				"machine",
+				current.machines,
 				snapshot.machines,
-				await db.Machines.bulkAdd(
-					snapshot.machines.map((machine) => ({ ...machine })) as Machines[],
-					{ allKeys: true },
-				),
+				(machine) => machine,
 			);
-			const recipeIds = keys(
+			const recipeIds = await syncTable(
+				db.Recipes,
+				"recipe",
+				current.recipes,
 				snapshot.recipes,
-				await db.Recipes.bulkAdd(
-					snapshot.recipes.map(({ beanLocalId, createdAt, ...recipe }) => ({
-						...recipe,
-						beanId: ref(beanIds, beanLocalId),
-						createdAt: new Date(createdAt),
-					})) as Recipes[],
-					{ allKeys: true },
-				),
+				({ beanLocalId, createdAt, ...recipe }) => ({
+					...recipe,
+					beanId: ref(beanIds, beanLocalId),
+					createdAt: new Date(createdAt),
+				}),
 			);
-			await db.Brews.bulkAdd(
-				snapshot.brews.map(
-					({ beanLocalId, machineLocalId, recipeLocalId, date, ...brew }) => ({
-						...brew,
-						date: new Date(date),
-						beanId: ref(beanIds, beanLocalId),
-						machineId: ref(machineIds, machineLocalId),
-						recipeId: ref(recipeIds, recipeLocalId),
-					}),
-				) as Brews[],
+			await syncTable(
+				db.Brews,
+				"brew",
+				current.brews,
+				snapshot.brews,
+				({ beanLocalId, machineLocalId, recipeLocalId, date, ...brew }) => ({
+					...brew,
+					date: new Date(date),
+					beanId: ref(beanIds, beanLocalId),
+					machineId: ref(machineIds, machineLocalId),
+					recipeId: ref(recipeIds, recipeLocalId),
+				}),
 			);
 			return true;
 		},
@@ -333,7 +414,10 @@ export async function replaceLocalSnapshot(
 
 /** GET always yields a validated current snapshot, whatever schema the cloud sent. */
 export async function getWorkspaceSnapshot(): Promise<WorkspaceResponse> {
-	const response = await api.get<WorkspaceResponse>("/workspace/snapshot");
+	const response = await api.get<WorkspaceResponse>("/workspace/snapshot", {
+		// A sleeping backend takes about 13 s to answer its first request.
+		timeout: 20_000,
+	});
 	return { ...response.data, snapshot: parseSnapshot(response.data.snapshot) };
 }
 
@@ -347,6 +431,8 @@ export async function putWorkspaceSnapshot(
 		snapshot,
 		{
 			headers: { "If-Match": String(expectedVersion) },
+			// Covers the upload too: a big journal on a slow link needs the time.
+			timeout: 30_000,
 		},
 	);
 	// The cloud echoes what it stored; upgrade only, a validation failure here

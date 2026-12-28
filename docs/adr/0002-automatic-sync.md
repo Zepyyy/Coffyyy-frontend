@@ -11,3 +11,11 @@ Failed automatic attempts retry after thirty seconds and sixty seconds, then sto
 The cloud control shows saving, pending, saved, paused, disconnected, and conflict states. Its popover dismisses on outside interaction, Escape, navigation, or shortly after a successful save made while open. Conflicts and failures remain available for a user choice.
 
 Consequences: changes propagate with a short delay, and remote-only edits appear when another device returns to the app. A continuously visible idle app does not discover remote changes until Sync now or a return event. Local backup imports join the same automatic save flow when sync is active.
+
+## Amendment, 2026-12-28
+
+- Pulls and merges keep the Dexie id of every row they already know, so open pages and forms survive them.
+- Pairing records the local rows the user agreed to replace as the merge base. If the first download fails, the next sync still pulls instead of asking, and keeps only what was logged since.
+- An upload's hash is stored before it is sent. If the answer is lost, the next sync recognises its own upload.
+- A 413 or a cloud copy that needs repair is not retried automatically. A return event restarts retries once they have stopped.
+- Forgetting an enrollment also logs the browser's session out.

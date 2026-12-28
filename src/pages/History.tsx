@@ -17,6 +17,7 @@ import { useBrewSuggestions, useHistoryBrews } from "@/hooks/api/useBrews";
 import { useMachine } from "@/hooks/api/useMachines";
 import { useRecipes } from "@/hooks/api/useRecipes";
 import { useBrewMethodsInUse } from "@/hooks/api/useStats";
+import { useUrlSearch } from "@/hooks/useUrlSearch";
 import { cn, formatRelativeDay } from "@/lib/utils";
 import type { Beans } from "@/types/BeanTypes";
 import type { BrewMethod, Brews } from "@/types/BrewTypes";
@@ -162,7 +163,7 @@ export default function History() {
 			{ replace: true },
 		);
 	}
-	const setSearch = (value: string) => updateParam("q", value);
+	const searchField = useUrlSearch(search, (value) => updateParam("q", value));
 	const setView = (value: ViewMode) => updateParam("view", value, "bean");
 	const setMethodFilter = (value: MethodFilter) =>
 		updateParam("method", value, "all");
@@ -261,6 +262,7 @@ export default function History() {
 	}, [brews, brewerScoped, view]);
 
 	function clearFilters() {
+		searchField.clear();
 		setParams(
 			() => {
 				const next = new URLSearchParams(latestParams.current);
@@ -339,8 +341,8 @@ export default function History() {
 						<input
 							className="h-11 w-full min-w-0 rounded-lg border border-line-strong bg-paper-raised pl-9 pr-3 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
 							placeholder="Search brews…"
-							value={search}
-							onChange={(e) => setSearch(e.target.value)}
+							value={searchField.text}
+							onChange={(e) => searchField.type(e.target.value)}
 							aria-label="Search brews by bean, brewer, recipe or notes"
 						/>
 					</label>

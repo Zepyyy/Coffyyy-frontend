@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useDatabaseCounts } from "@/hooks/api/useDatabase";
+import { useAuth } from "@/hooks/useAuth";
 import type { DatabaseSeedCounts } from "@/lib/data";
 import { clearDatabase, resetDatabaseWithSeed } from "@/lib/data";
 
@@ -40,6 +41,7 @@ function formatCounts(counts: DatabaseSeedCounts) {
 }
 
 export default function DatabaseWorkbench() {
+	const auth = useAuth();
 	const databaseCounts = useDatabaseCounts();
 	const [customCounts, setCustomCounts] = useState<DatabaseSeedCounts>(
 		PRESETS[1].counts,
@@ -77,14 +79,20 @@ export default function DatabaseWorkbench() {
 		setIsRunning(true);
 		setStatus(null);
 		try {
+			// Connected, the empty or fake journal would be saved over the cloud.
+			const syncCode = auth.enrollment?.syncCode;
+			if (syncCode) await auth.forgetEnrollment();
+			const syncNote = syncCode
+				? ` Sync is off here. Your cloud journal's code: ${syncCode}`
+				: "";
 			if (pendingAction.type === "clear") {
 				await clearDatabase();
-				setStatus({ tone: "success", message: "Database cleared." });
+				setStatus({ tone: "success", message: `Database cleared.${syncNote}` });
 			} else {
 				const summary = await resetDatabaseWithSeed(pendingAction.counts);
 				setStatus({
 					tone: "success",
-					message: `Seeded ${formatCounts(summary)}.`,
+					message: `Seeded ${formatCounts(summary)}.${syncNote}`,
 				});
 			}
 			setPendingAction(null);
@@ -234,6 +242,15 @@ export default function DatabaseWorkbench() {
 					<p className="mt-1 text-xs text-muted-foreground">
 						This cannot be undone.
 					</p>
+					{auth.enrollment && (
+						<p className="mt-2 text-xs">
+							Sync is turned off on this browser first, so your cloud journal
+							stays. To bring it back, connect again with this code:{" "}
+							<code className="select-all break-all font-data">
+								{auth.enrollment.syncCode}
+							</code>
+						</p>
+					)}
 					<div className="mt-3 flex gap-2">
 						<Button
 							variant="destructive"

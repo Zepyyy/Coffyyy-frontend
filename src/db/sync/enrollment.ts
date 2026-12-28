@@ -42,7 +42,9 @@ export async function claimAutoSync(cooldown: number) {
 		const current = await getEnrollment();
 		if (!current || current.paused) return false;
 		const now = Date.now();
-		if (now - (current.lastAutoSyncAt ?? 0) < cooldown) return false;
+		const elapsed = now - (current.lastAutoSyncAt ?? 0);
+		// A stamp from the future means the device clock moved back: ignore it.
+		if (elapsed >= 0 && elapsed < cooldown) return false;
 		await db.Enrollment.update(ENROLLMENT_ID, { lastAutoSyncAt: now });
 		return true;
 	});

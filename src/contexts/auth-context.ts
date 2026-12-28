@@ -2,9 +2,14 @@ import { createContext } from "react";
 import type * as authApi from "@/lib/api/auth";
 import type { WorkspaceSnapshot } from "@/lib/api/workspace";
 
+export const JOURNAL_TOO_LARGE =
+	"Your journal is too large for the cloud. It is safe in this browser; export a backup to be sure.";
+
 export type AuthStatus =
 	| "loading"
 	| "local"
+	/** Enrolled, and the cloud has not answered yet since opening. */
+	| "checking"
 	| "active"
 	| "paused"
 	| "disconnected"
