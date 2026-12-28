@@ -6,7 +6,9 @@ import {
 	beanDominantNoteValues,
 	beanStatusValues,
 } from "@/lib/api/schema.gen";
+import { bootstrapCsrf } from "@/lib/api/auth";
 import { api } from "@/lib/axios";
+import { getCsrfToken } from "@/lib/csrf";
 import {
 	canonicalJson,
 	snapshotHash,
@@ -415,6 +417,8 @@ export async function putWorkspaceSnapshot(
 	expectedVersion: number,
 ): Promise<WorkspaceResponse> {
 	validateSnapshot(snapshot);
+	// Without a token the server refuses only after receiving the whole journal.
+	if (!getCsrfToken()) await bootstrapCsrf();
 	const response = await api.put<WorkspaceResponse>(
 		"/workspace/snapshot",
 		snapshot,

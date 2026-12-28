@@ -1,5 +1,5 @@
 import { BookmarkPlus, ChevronDown, Repeat, Trash2, X } from "lucide-react";
-import { type CSSProperties, useState } from "react";
+import { type CSSProperties, memo, useState } from "react";
 import { Link } from "react-router";
 import BrewFeedback from "@/components/feedback/BrewFeedback";
 import { deleteBrewById } from "@/lib/data";
@@ -169,7 +169,13 @@ export function TasteMark({
 	);
 }
 
-export function BrewLedgerRow({
+const dayFormat = new Intl.DateTimeFormat(undefined, {
+	month: "short",
+	day: "numeric",
+});
+
+/** Memoized: History redraws its list every time it grows. */
+export const BrewLedgerRow = memo(function BrewLedgerRow({
 	brew,
 	machineName,
 	bean,
@@ -266,10 +272,7 @@ export function BrewLedgerRow({
 					</span>
 				) : (
 					<span className="whitespace-nowrap text-ink-soft">
-						{new Date(brew.date).toLocaleDateString(undefined, {
-							month: "short",
-							day: "numeric",
-						})}
+						{dayFormat.format(new Date(brew.date))}
 					</span>
 				)}
 				{showMethod && <MethodIcon method={brew.method} />}
@@ -454,4 +457,4 @@ export function BrewLedgerRow({
 			)}
 		</article>
 	);
-}
+});

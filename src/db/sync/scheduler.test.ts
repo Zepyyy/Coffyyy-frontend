@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createSyncScheduler } from "./scheduler";
+import { createSyncScheduler, SYNC_DEBOUNCE_MS } from "./scheduler";
 
 describe("automatic sync scheduling", () => {
 	beforeEach(() => {
@@ -40,9 +40,9 @@ describe("automatic sync scheduling", () => {
 		const run = vi.fn().mockResolvedValue(undefined);
 		const scheduler = createSyncScheduler({ canRun: () => true, run });
 		scheduler.changed();
-		await vi.advanceTimersByTimeAsync(1_000);
+		await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS / 2);
 		scheduler.changed();
-		await vi.advanceTimersByTimeAsync(1_999);
+		await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS - 1);
 		expect(run).not.toHaveBeenCalled();
 		await vi.advanceTimersByTimeAsync(1);
 		expect(run).toHaveBeenCalledTimes(1);
@@ -77,6 +77,16 @@ describe("automatic sync scheduling", () => {
 		expect(run).toHaveBeenCalledTimes(2);
 	});
 
+	it("checks the cloud at once on opening, even as edits queue up", async () => {
+		const run = vi.fn().mockResolvedValue(undefined);
+		const scheduler = createSyncScheduler({ canRun: () => true, run });
+		scheduler.wake();
+		scheduler.changed();
+		scheduler.resume();
+		await vi.advanceTimersByTimeAsync(0);
+		expect(run.mock.calls).toEqual([[true]]);
+	});
+
 	it("checks returning devices at most once a minute", async () => {
 		const run = vi.fn().mockResolvedValue(undefined);
 		const scheduler = createSyncScheduler({ canRun: () => true, run });
@@ -94,7 +104,7 @@ describe("automatic sync scheduling", () => {
 		const run = vi.fn().mockRejectedValue(new Error("offline"));
 		const scheduler = createSyncScheduler({ canRun: () => true, run });
 		scheduler.changed();
-		await vi.advanceTimersByTimeAsync(2_000);
+		await vi.advanceTimersByTimeAsync(SYNC_DEBOUNCE_MS);
 		scheduler.changed();
 		await vi.advanceTimersByTimeAsync(29_999);
 		expect(run).toHaveBeenCalledTimes(1);

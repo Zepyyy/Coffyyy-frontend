@@ -169,7 +169,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			setLastError(null);
 			try {
 				const restore = () => restoreSession(current.syncCode, authApi);
-				await restore();
+				// The session is usually still good, so ask for the journal first.
 				const [local, remote] = await Promise.all([
 					readLocalSnapshot(),
 					retryAfterSessionExpiry(getWorkspaceSnapshot, restore),
@@ -456,10 +456,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			isFinal: (error) => isTooLarge(error) || needsRepair(error),
 		});
 		scheduler.current = next;
-		const subscription = liveQuery(async () => ({
-			current: await getEnrollment(),
-			hash: snapshotHash(await readLocalSnapshot()),
-		})).subscribe({
+		const subscription = liveQuery(async () => {
+			const current = await getEnrollment();
+			// Reading the whole journal is only worth it when it is synced.
+			const hash = current && snapshotHash(await readLocalSnapshot());
+			return { current, hash };
+		}).subscribe({
 			next: ({ current, hash }) => {
 				setEnrollment(current);
 				setLastSyncedAt(current?.lastSyncedAt ?? null);

@@ -1,5 +1,5 @@
 // Event driven: no polling. Timers exist only for queued work or bounded retries.
-export const SYNC_DEBOUNCE_MS = 2_000;
+export const SYNC_DEBOUNCE_MS = 500;
 export const SYNC_COOLDOWN_MS = 15_000;
 export const CLOUD_CHECK_COOLDOWN_MS = 60_000;
 const RETRY_DELAYS = [30_000, 60_000];
@@ -13,6 +13,8 @@ export function createSyncScheduler(options: {
 	let timer: ReturnType<typeof setTimeout> | undefined;
 	let pending = false;
 	let checkCloud = false;
+	/** Opening or returning: nothing to batch, so no debounce. */
+	let urgent = false;
 	let running = false;
 	let stopped = false;
 	let failures = 0;
@@ -21,12 +23,15 @@ export function createSyncScheduler(options: {
 
 	const retriesStopped = () => failures > RETRY_DELAYS.length;
 
-	function schedule(delay = SYNC_DEBOUNCE_MS) {
+	function schedule() {
 		clearTimeout(timer);
 		if (stopped || running || !pending || retriesStopped()) return;
 		// Capped, so a device clock that moves back cannot park the timer.
 		const wait = Math.min(nextAttempt - Date.now(), CLOUD_CHECK_COOLDOWN_MS);
-		timer = setTimeout(() => void flush(), Math.max(delay, wait));
+		timer = setTimeout(
+			() => void flush(),
+			Math.max(urgent ? 0 : SYNC_DEBOUNCE_MS, wait),
+		);
 	}
 
 	async function flush() {
@@ -34,6 +39,7 @@ export function createSyncScheduler(options: {
 		const check = checkCloud;
 		pending = false;
 		checkCloud = false;
+		urgent = false;
 		running = true;
 		const previousAttempt = nextAttempt;
 		nextAttempt = Date.now() + SYNC_COOLDOWN_MS;
@@ -77,6 +83,7 @@ export function createSyncScheduler(options: {
 			failures = 0;
 			pending = true;
 			checkCloud = true;
+			urgent = true;
 			schedule();
 		},
 		resume: () => schedule(),

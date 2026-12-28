@@ -19,3 +19,5 @@ Consequences: changes propagate with a short delay, and remote-only edits appear
 - An upload's hash is stored before it is sent. If the answer is lost, the next sync recognises its own upload.
 - A 413 or a cloud copy that needs repair is not retried automatically. A return event restarts retries once they have stopped.
 - Forgetting an enrollment also logs the browser's session out.
+- Edits batch for half a second instead of two, so a brew saved just before the phone is locked usually gets out. The fifteen-second cooldown still bounds uploads.
+- Opening or returning checks the cloud at once and asks for the snapshot first. The session is only restored when the server refuses.

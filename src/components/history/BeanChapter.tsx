@@ -15,6 +15,7 @@ export function BeanChapter({
 	machineNames,
 	recipes,
 	showMethod = false,
+	rows = brews.length,
 }: {
 	bean: Beans | undefined;
 	brews: Brews[];
@@ -22,6 +23,8 @@ export function BeanChapter({
 	recipes?: Map<number, Recipes>;
 	/** Label each brew's method (the journal has more than one). */
 	showMethod?: boolean;
+	/** Draw only this many; the best brew still counts them all. */
+	rows?: number;
 }) {
 	const swatch = getColorSwatch(bean?.dominantNote);
 	// The highest-rated brew (most recent on ties), once it earns 4★.
@@ -56,7 +59,7 @@ export function BeanChapter({
 			</header>
 
 			<div>
-				{brews.map((brew) => (
+				{brews.slice(0, rows).map((brew) => (
 					<BrewLedgerRow
 						key={brew.id}
 						brew={brew}

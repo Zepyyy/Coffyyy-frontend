@@ -13,7 +13,7 @@ export interface paths {
         };
         /**
          * Root endpoint
-         * @description Legacy root endpoint that returns a simple message
+         * @description Returns a greeting for the authenticated session.
          */
         get: operations["getHello"];
         put?: never;
@@ -53,7 +53,7 @@ export interface paths {
         };
         /**
          * Get CSRF token
-         * @description Returns a new CSRF token and sets the CSRF cookie. This endpoint is public and can be used to bootstrap the authentication flow.
+         * @description Returns the CSRF token and sets the matching cookie. A valid session can reuse its token.
          */
         get: operations["getCsrf"];
         put?: never;
@@ -193,12 +193,12 @@ export interface paths {
         };
         /**
          * Get workspace snapshot
-         * @description Returns the current workspace snapshot containing beans, machines, and brews. The snapshot includes version information for optimistic concurrency control.
+         * @description Reads the current workspace version and its beans, machines, brews and recipes. Older supported snapshots are upgraded in memory.
          */
         get: operations["getSnapshot"];
         /**
          * Update workspace snapshot
-         * @description Updates the workspace snapshot with new data. Uses If-Match header for optimistic concurrency control to prevent overwriting changes.
+         * @description Atomically replaces the whole snapshot when If-Match matches. A stale but equivalent retry returns the saved document and version. Unrecognized fields are stripped.
          */
         put: operations["putSnapshot"];
         post?: never;
@@ -244,11 +244,6 @@ export interface components {
              * @enum {string}
              */
             status: "up" | "down";
-            /**
-             * @description Error message if database is down
-             * @example null
-             */
-            message?: string;
         };
         CsrfResponse: {
             /**
@@ -310,21 +305,20 @@ export interface components {
             csrfToken: string;
         };
         SessionInfo: {
+            /** @example true */
+            authenticated: boolean;
+            /** @example 1 */
+            workspaceId: number;
             /**
-             * @description User ID (workspace owner)
-             * @example 1
+             * Format: date-time
+             * @description Current idle expiration, capped by absoluteExpiresAt.
              */
-            sub: number;
+            expiresAt: string;
             /**
-             * @description Current session ID
-             * @example session-uuid-string
+             * Format: date-time
+             * @description Last possible expiration of this session.
              */
-            sessionId: string;
-            /**
-             * @description Workspace ID
-             * @example 1
-             */
-            workspaceId?: number;
+            absoluteExpiresAt: string;
         };
         RotateCodeResponse: {
             /**
@@ -443,7 +437,7 @@ export interface components {
              * @description Error type
              * @example Bad Request
              */
-            error: string;
+            error?: string;
         };
         /** @description Saved brew targets for espresso or pour-over (no moka) */
         Recipe: {
@@ -487,7 +481,7 @@ export interface components {
                 /**
                  * @example {
                  *       "statusCode": 401,
-                 *       "message": "Unauthorized",
+                 *       "message": "Session required",
                  *       "error": "Unauthorized"
                  *     }
                  */
@@ -503,16 +497,34 @@ export interface components {
                 /**
                  * @example {
                  *       "statusCode": 403,
-                 *       "message": "Invalid CSRF token",
+                 *       "message": "CSRF validation failed",
                  *       "error": "Forbidden"
                  *     }
                  */
                 "application/json": components["schemas"]["ErrorResponse"];
             };
         };
+        /** @description Too many enrollment or pairing attempts. Wait for the rate-limit window to reset. */
+        RateLimited: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
+        /** @description Session service unavailable. Keep existing credentials and retry later. */
+        Unavailable: {
+            headers: {
+                [name: string]: unknown;
+            };
+            content: {
+                "application/json": components["schemas"]["ErrorResponse"];
+            };
+        };
     };
     parameters: {
-        /** @description Current snapshot version for optimistic concurrency control */
+        /** @description Current snapshot version as decimal digits from 0 to 2147483646. Use the version in the JSON response, not the ETag. */
         IfMatch: string;
     };
     requestBodies: never;
@@ -539,6 +551,8 @@ export interface operations {
                     "text/plain": string;
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            503: components["responses"]["Unavailable"];
         };
     };
     getHealth: {
@@ -581,6 +595,7 @@ export interface operations {
                     "application/json": components["schemas"]["CsrfResponse"];
                 };
             };
+            503: components["responses"]["Unavailable"];
         };
     };
     enableSync: {
@@ -609,6 +624,7 @@ export interface operations {
                 };
             };
             403: components["responses"]["CsrfInvalid"];
+            429: components["responses"]["RateLimited"];
         };
     };
     pair: {
@@ -635,9 +651,8 @@ export interface operations {
                     "application/json": components["schemas"]["PairResponse"];
                 };
             };
-            403: components["responses"]["CsrfInvalid"];
-            /** @description Sync code not found */
-            404: {
+            /** @description Unable to pair with the supplied code. */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -645,6 +660,8 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            403: components["responses"]["CsrfInvalid"];
+            429: components["responses"]["RateLimited"];
         };
     };
     getSession: {
@@ -666,6 +683,7 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            503: components["responses"]["Unavailable"];
         };
     };
     logout: {
@@ -687,6 +705,8 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["CsrfInvalid"];
+            503: components["responses"]["Unavailable"];
         };
     };
     rotateCode: {
@@ -699,7 +719,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description New sync code generated */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -708,6 +728,8 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["CsrfInvalid"];
+            503: components["responses"]["Unavailable"];
         };
     };
     revokeSessions: {
@@ -729,12 +751,17 @@ export interface operations {
                 content?: never;
             };
             401: components["responses"]["Unauthorized"];
+            403: components["responses"]["CsrfInvalid"];
+            503: components["responses"]["Unavailable"];
         };
     };
     getSnapshot: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description ETag from a previous GET for this workspace. A matching representation returns 304. */
+                "If-None-Match"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -743,15 +770,33 @@ export interface operations {
             /** @description Current workspace snapshot */
             200: {
                 headers: {
+                    /** @description Weak validator scoped to this workspace and snapshot schema. */
+                    ETag?: string;
+                    /** @description private, no-cache */
+                    "Cache-Control"?: string;
+                    /** @description Includes Cookie. */
+                    Vary?: string;
                     [name: string]: unknown;
                 };
                 content: {
                     "application/json": components["schemas"]["SnapshotResponse"];
                 };
             };
-            401: components["responses"]["Unauthorized"];
+            /** @description Use the previously fetched representation. */
+            304: {
+                headers: {
+                    /** @description Weak validator scoped to this workspace and snapshot schema. */
+                    ETag?: string;
+                    /** @description private, no-cache */
+                    "Cache-Control"?: string;
+                    /** @description Includes Cookie. */
+                    Vary?: string;
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
             /** @description Workspace not found */
-            404: {
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -759,18 +804,30 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            401: components["responses"]["Unauthorized"];
+            /** @description Stored snapshot needs repair. Keep local data and resolve before syncing. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            503: components["responses"]["Unavailable"];
         };
     };
     putSnapshot: {
         parameters: {
             query?: never;
             header: {
-                /** @description Current snapshot version for optimistic concurrency control */
+                /** @description Current snapshot version as decimal digits from 0 to 2147483646. Use the version in the JSON response, not the ETag. */
                 "If-Match": components["parameters"]["IfMatch"];
             };
             path?: never;
             cookie?: never;
         };
+        /** @description Current snapshot schema only. JSON body limit is 5 MiB (5,242,880 bytes). */
         requestBody: {
             content: {
                 "application/json": components["schemas"]["Snapshot"];
@@ -786,7 +843,7 @@ export interface operations {
                     "application/json": components["schemas"]["SnapshotResponse"];
                 };
             };
-            /** @description Invalid snapshot data */
+            /** @description Invalid snapshot data, invalid or missing If-Match, or missing workspace. */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -796,16 +853,8 @@ export interface operations {
                 };
             };
             401: components["responses"]["Unauthorized"];
-            /** @description Workspace not found */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ErrorResponse"];
-                };
-            };
-            /** @description Snapshot version conflict - data has changed ("Cloud snapshot changed"), or outdated client sent an older schema ("Client outdated: snapshot schema 1 is no longer accepted") */
+            403: components["responses"]["CsrfInvalid"];
+            /** @description Cloud snapshot changed, client schema outdated, or stored snapshot needs repair. Check the message before retrying. */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -814,6 +863,16 @@ export interface operations {
                     "application/json": components["schemas"]["ErrorResponse"];
                 };
             };
+            /** @description Snapshot exceeds 5 MiB. Reduce the payload before retrying. */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ErrorResponse"];
+                };
+            };
+            503: components["responses"]["Unavailable"];
         };
     };
 }

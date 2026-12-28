@@ -18,6 +18,7 @@ import { useHistoryBrews } from "@/hooks/api/useBrews";
 import { useAllMachines, useMachine } from "@/hooks/api/useMachines";
 import { useRecipes } from "@/hooks/api/useRecipes";
 import { useBrewMethodsInUse } from "@/hooks/api/useStats";
+import { useGrowingList } from "@/hooks/useGrowingList";
 import { useUrlParams } from "@/hooks/useUrlParams";
 import { useUrlSearch } from "@/hooks/useUrlSearch";
 import { cn, formatRelativeDay, idParam } from "@/lib/utils";
@@ -124,6 +125,21 @@ function StoryStrip({ brews }: { brews: Brews[] | undefined }) {
 			{average != null && <span>{average.toFixed(1)}★ avg</span>}
 		</p>
 	);
+}
+
+/** The groups holding the first `rows` entries, and how many each may draw. */
+function takeRows<T>(
+	groups: T[],
+	entries: (group: T) => Brews[],
+	rows: number,
+) {
+	const shown: Array<{ group: T; rows: number }> = [];
+	for (const group of groups) {
+		if (rows <= 0) break;
+		shown.push({ group, rows });
+		rows -= entries(group).length;
+	}
+	return shown;
 }
 
 export default function History() {
@@ -241,6 +257,13 @@ export default function History() {
 		}
 		return [...groups.entries()];
 	}, [brews, view]);
+
+	const { rows, hasMore, watchEnd, showAll } = useGrowingList(
+		params.toString(),
+		brews?.length ?? 0,
+	);
+	const shownChapters = takeRows(chapters, ([, brews]) => brews, rows);
+	const shownDays = takeRows(timeline, ([, day]) => day.entries, rows);
 
 	function clearFilters() {
 		searchField.clear();
@@ -413,7 +436,7 @@ export default function History() {
 						/>
 						<div className="space-y-4">
 							{view === "bean" &&
-								chapters.map(([beanId, beanBrews]) => (
+								shownChapters.map(({ group: [beanId, beanBrews], rows }) => (
 									<BeanChapter
 										key={beanId ?? "unknown"}
 										bean={beanMap.get(beanId)}
@@ -421,11 +444,12 @@ export default function History() {
 										machineNames={machineNameMap}
 										recipes={recipeMap}
 										showMethod={multiMethod}
+										rows={rows}
 									/>
 								))}
 
 							{view === "timeline" &&
-								timeline.map(([day, { label, entries }]) => (
+								shownDays.map(({ group: [day, { label, entries }], rows }) => (
 									<section
 										key={day}
 										className="rounded-xl border border-line bg-paper-raised shadow-card"
@@ -436,7 +460,7 @@ export default function History() {
 											</h2>
 										</header>
 										<div>
-											{entries.map((brew) => (
+											{entries.slice(0, rows).map((brew) => (
 												<BrewLedgerRow
 													key={brew.id}
 													brew={brew}
@@ -464,6 +488,13 @@ export default function History() {
 									</section>
 								))}
 						</div>
+						{hasMore && (
+							<div ref={watchEnd} className="pt-4 text-center">
+								<Button type="button" variant="secondary" onClick={showAll}>
+									Show all {brews.length} brews
+								</Button>
+							</div>
+						)}
 					</div>
 				)}
 			</div>

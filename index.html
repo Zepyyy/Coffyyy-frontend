@@ -1,11 +1,20 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en">
     <head>
         <meta charset="UTF-8" />
         <link rel="icon" type="image/x-icon" href="./src/assets/favicon.ico" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
         <meta name="theme-color" content="#151413" />
         <title>coffyyy</title>
+        <script>
+            // Before the first paint. ThemeProvider takes over from here.
+            try {
+                if (localStorage.getItem("theme") === "dark") document.documentElement.classList.add("dark");
+                else document.querySelector('meta[name="theme-color"]').content = "#fcfcfb";
+            } catch {
+                // Storage is blocked: light, like ThemeProvider.
+            }
+        </script>
         <script>
             // A dropped startup download happens before React can handle errors.
             // Retry the same URL: a different one would run a second copy of the

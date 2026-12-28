@@ -90,6 +90,9 @@ async function device(name, check) {
 		}
 		return json({ version: cloud.version, snapshot: cloud.snapshot });
 	});
+	await context.route(`${base}/seed-only`, (route) =>
+		route.fulfill({ contentType: "text/html", body: "<p>seeding</p>" }),
+	);
 	const page = await context.newPage();
 	page.setDefaultTimeout(10_000);
 	page.on("pageerror", (error) => errors.push(error.message));
@@ -101,7 +104,8 @@ async function device(name, check) {
 		});
 	/** Starts this device as already synced with the cloud. */
 	const enroll = async () => {
-		await page.goto(`${base}/library`);
+		// A page without the app, which would sync before the check is set up.
+		await page.goto(`${base}/seed-only`);
 		await page.evaluate(
 			async ({ snapshot, version, code }) => {
 				const workspace = await import("/src/lib/api/workspace.ts");
@@ -202,6 +206,29 @@ const checks = [
 		});
 		await d.page.goto(`${base}/library`);
 		await d.status("Saved here · journal too large for the cloud");
+	}),
+	device("opening asks once, an expired session recovers", async (d) => {
+		await d.enroll();
+		d.cloud.calls.length = 0;
+		d.cloud.snapshot = structuredClone(d.cloud.snapshot);
+		d.cloud.snapshot.beans.push(bean("new", "From my phone"));
+		d.cloud.version++;
+		await d.page.goto(`${base}/library`);
+		await d.page.getByText("From my phone").first().waitFor();
+		await d.status("Saved to cloud");
+		assert.deepEqual(d.cloud.calls, ["GET /workspace/snapshot"]);
+		d.cloud.get = (_route, json) => {
+			d.cloud.get = undefined;
+			return json({ message: "Session required" }, 401);
+		};
+		await d.page.evaluate(async () => {
+			const { updateEnrollment } = await import("/src/db/sync/enrollment.ts");
+			await updateEnrollment({ lastAutoSyncAt: 0 });
+		});
+		await d.page.reload();
+		await d.status("Saved to cloud");
+		assert.equal(d.cloud.calls.at(-1), "GET /workspace/snapshot");
+		assert.deepEqual(d.puts(), []);
 	}),
 	device("enabling sync offline stays a local journal", async (d) => {
 		await d.page.goto(`${base}/library`);
