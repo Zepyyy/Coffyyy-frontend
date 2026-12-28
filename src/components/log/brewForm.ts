@@ -4,7 +4,7 @@
  * from the method config.
  */
 import { type BrewMethod, methodConfig, ratioValue } from "@/lib/brewMethods";
-import { clampWeight, parseExtractionTime } from "@/lib/utils";
+import { clampWeight } from "@/lib/utils";
 import type { BrewHeat, Brews, NewBrew } from "@/types/BrewTypes";
 import type { Recipes } from "@/types/RecipeTypes";
 import type { RepeatSourceRows } from "@/lib/api/repeatSource";
@@ -18,10 +18,10 @@ export type BrewDials = {
 	targetRatio?: number;
 	/** Seconds as typed; empty = not timed. */
 	extractionTime: string;
-	/** Espresso only; empty = not judged. */
-	flow: string;
-	/** °C; only for methods with a water temperature. */
-	waterTemp: number | undefined;
+	/** Measured on espresso; empty = not judged. */
+	flow?: string;
+	/** °C, measured on pour-over. */
+	waterTemp?: number;
 	/** Only for methods with a heat setting. */
 	heat: BrewHeat | undefined;
 	notes: string;
@@ -46,18 +46,6 @@ function clampBrewWeight(value: number, method: BrewMethod) {
 	return round1(clampWeight({ value, min, max }));
 }
 
-function clampWaterTemp(value: number | undefined, method: BrewMethod) {
-	const range = methodConfig(method).waterTemp;
-	if (!range) return undefined;
-	if (value == null || !Number.isFinite(value)) return range.default;
-	return clampWeight({ value, min: range.min, max: range.max });
-}
-
-function secondsText(raw: string | null | undefined) {
-	const seconds = parseExtractionTime(raw);
-	return seconds != null ? String(seconds) : "";
-}
-
 /** Fresh dials for a method: config defaults, no time, no notes. */
 export function methodDefaults(method: BrewMethod): BrewDials {
 	const config = methodConfig(method);
@@ -67,8 +55,6 @@ export function methodDefaults(method: BrewMethod): BrewDials {
 		brewWeight: config.brewWeight.default,
 		targetRatio: undefined,
 		extractionTime: "",
-		flow: "",
-		waterTemp: config.waterTemp?.default,
 		heat: config.heat?.default,
 		notes: "",
 	};
@@ -83,15 +69,11 @@ export function dialsFromBrew(brew: Brews, method: BrewMethod): BrewDials {
 	const config = methodConfig(method);
 	const base = methodDefaults(method);
 	return {
+		...base,
 		grindSize: brew.grindSize ?? base.grindSize,
 		beanWeight: clampDose(brew.beanWeight ?? base.beanWeight, method),
 		brewWeight: clampBrewWeight(brew.brewWeight ?? base.brewWeight, method),
-		targetRatio: undefined,
-		extractionTime: "",
-		flow: "",
-		waterTemp: clampWaterTemp(brew.waterTemp, method),
 		heat: config.heat ? (brew.heat ?? config.heat.default) : undefined,
-		notes: "",
 	};
 }
 
@@ -125,10 +107,9 @@ export function repeatStart(source: RepeatSourceRows): RepeatStart {
 		source.machine?.method === method ? source.machine.id : undefined;
 	const recipe = source.recipe;
 	const recipeFits =
-		recipe != null &&
 		methodConfig(method).hasRecipes &&
-		recipe.method === method &&
-		(recipe.beanId == null || recipe.beanId === beanId);
+		recipe?.method === method &&
+		recipeFitsBean(recipe, beanId);
 	return {
 		method,
 		beanId,
@@ -177,21 +158,12 @@ export function dialsFromRecipe(
 		grindSize: recipe.grindSize ?? current.grindSize,
 		beanWeight: clampDose(recipe.beanWeight, method),
 		brewWeight: clampBrewWeight(recipe.brewWeight, method),
-		extractionTime: secondsText(recipe.extractionTime),
-		waterTemp: clampWaterTemp(recipe.waterTemp, method),
-		notes: recipe.notes ?? "",
 	};
 }
 
-/** Liquid weight for a `1:ratio` preset at the current dose, kept on the dial. */
-export function brewWeightForRatio(
-	beanWeight: number,
-	ratio: number,
-	method: BrewMethod,
-): number {
-	return method === "pour-over"
-		? Math.max(0.1, round1(beanWeight * ratio))
-		: clampBrewWeight(beanWeight * ratio, method);
+/** Pour-over water for a `1:ratio` preset at the current dose. */
+export function brewWeightForRatio(beanWeight: number, ratio: number): number {
+	return Math.max(0.1, round1(beanWeight * ratio));
 }
 
 /** A new dose, with the target weight moved along to hold the ratio. */

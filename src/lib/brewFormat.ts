@@ -15,12 +15,6 @@ export function strengthLabel(value: number | undefined | null): string | null {
 	return value < 0 ? `Weak ${value}` : `Strong +${value}`;
 }
 
-export function scoreClass(value: number | undefined | null): string {
-	if (value == null) return "text-muted-foreground";
-	if (value === 0) return "text-primary";
-	return value < 0 ? "text-tag-teal-500" : "text-tag-orange-500";
-}
-
 /** Words the flow question used before, and what they meant. */
 const FLOW_RENAMES: Record<string, string> = {
 	struggling: "Too slow",
@@ -57,14 +51,13 @@ export function recipeLine(
 	brew: Pick<
 		Brews,
 		| "method"
-		| "grindSize"
 		| "beanWeight"
 		| "brewWeight"
 		| "extractionTime"
 		| "flow"
 		| "waterTemp"
 		| "heat"
-	>,
+	> & { grindSize?: number },
 ): string {
 	return [
 		brew.grindSize != null ? `grind ${brew.grindSize}` : null,

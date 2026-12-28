@@ -14,7 +14,7 @@ import TasteStrengthChart from "@/components/home/TasteStrengthChart";
 import { Button } from "@/components/ui/button";
 import { methodConfig } from "@/lib/brewMethods";
 import { updateHeldBrew } from "@/lib/data";
-import { cn } from "@/lib/utils";
+import { cn, formatMoment } from "@/lib/utils";
 import type { Beans } from "@/types/BeanTypes";
 import type { Brews } from "@/types/BrewTypes";
 
@@ -84,15 +84,12 @@ export default function BrewFeedback({
 	onSaved,
 	onSavingChange,
 	onDismiss,
-	bare = false,
 }: {
 	brew: Brews;
 	bean?: { id: number; name?: string; status?: Beans["status"] } | null;
 	onSaved?: () => void;
 	onSavingChange?: (saving: boolean) => void;
 	onDismiss?: () => void;
-	/** Skip the card chrome when embedding in another surface. */
-	bare?: boolean;
 }) {
 	const [overallRating, setOverallRating] = useState(brew.overallRating ?? 0);
 	const [taste, setTaste] = useState<Answer>({
@@ -114,12 +111,7 @@ export default function BrewFeedback({
 		brew.tasteScore != null ||
 		brew.strengthScore != null;
 
-	const date = new Date(brew.date).toLocaleDateString(undefined, {
-		month: "short",
-		day: "numeric",
-		hour: "2-digit",
-		minute: "2-digit",
-	});
+	const date = formatMoment(brew.date);
 
 	const specs = [
 		brew.grindSize != null ? `grind ${brew.grindSize}` : null,
@@ -160,7 +152,7 @@ export default function BrewFeedback({
 		onSaved?.();
 	}
 
-	const body = (
+	return (
 		<div className="space-y-5">
 			<div className="flex items-start justify-between gap-4">
 				<div className="min-w-0">
@@ -314,8 +306,4 @@ export default function BrewFeedback({
 			)}
 		</div>
 	);
-
-	if (bare) return body;
-
-	return <div className="border border-line bg-paper-raised p-5">{body}</div>;
 }

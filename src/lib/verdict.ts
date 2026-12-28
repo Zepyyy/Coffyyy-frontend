@@ -55,10 +55,3 @@ export function verdictRank(
 	const index = VERDICT_OPTIONS.findIndex((option) => option.value === status);
 	return index === -1 ? VERDICT_OPTIONS.length : index;
 }
-
-/** True when the bean carries an actual preference (not "New" or empty). */
-export function hasVerdict(
-	status: Beans["status"] | null | undefined,
-): boolean {
-	return verdictOption(status) != null;
-}

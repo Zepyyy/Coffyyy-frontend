@@ -1,5 +1,5 @@
 import { db } from "@/db/db";
-import type { BeanFilters, BeanSuggestions, Beans } from "@/types/BeanTypes";
+import type { BeanSuggestions, Beans } from "@/types/BeanTypes";
 import { uniqueSorted } from "./utils";
 
 export async function getBean(
@@ -12,34 +12,6 @@ export async function getBean(
 
 export async function getAllBeans(): Promise<Array<Beans>> {
 	return db.Beans.toArray();
-}
-
-export async function getBeanCount(): Promise<number> {
-	return db.Beans.count();
-}
-
-export async function getAllBeanNames(): Promise<Array<Beans["name"]>> {
-	return getAllBeans().then((beans) => beans.map((b) => b.name));
-}
-
-export async function getBeanDominantNote(
-	beanId: number | undefined,
-): Promise<Beans["dominantNote"] | undefined> {
-	if (!beanId) return undefined;
-	const bean = await db.Beans.get(beanId);
-	return bean?.dominantNote;
-}
-
-export async function getBeanFilters(): Promise<Array<BeanFilters>> {
-	const beans = await getAllBeans();
-	return beans.map((b) => {
-		return {
-			origin: b.origin,
-			dominantNote: b.dominantNote,
-			roastLevel: b.roastLevel,
-			brand: b.brand,
-		};
-	});
 }
 
 export async function getBeanSuggestions(): Promise<BeanSuggestions> {

@@ -31,7 +31,7 @@ function LibraryPage() {
 	const query = search.trim().toLowerCase();
 	const allBeans = useAllBeans();
 	const allMachines = useAllMachines();
-	const beanDialInStates = useBeanDialInStates(allBeans.map((bean) => bean.id));
+	const beanDialInStates = useBeanDialInStates();
 	const dialInByBean = new Map(
 		beanDialInStates.map((state) => [state.beanId, state]),
 	);

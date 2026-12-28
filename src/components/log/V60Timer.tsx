@@ -1,12 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { BrewLogForm } from "./brewForm";
 import { Button } from "@/components/ui/button";
 
 import type { BrewSession } from "./brewSession";
+import { shotElapsed } from "./shotSession";
+import { useElapsed } from "./useElapsed";
 import { useKeepAwake } from "./useKeepAwake";
 import type { usePourChime } from "./usePourChime";
 import ChimeButton from "./ChimeButton";
-import { clockTime, pourGuide, pourProgress } from "@/lib/pourSchedule";
+import { clockTime, pourProgress } from "@/lib/pourSchedule";
 
 export default function V60Timer({
 	chime,
@@ -27,35 +29,10 @@ export default function V60Timer({
 	busy: boolean;
 	error: string;
 }) {
-	const elapsedNow = () =>
-		Math.max(0, Math.floor((Date.now() - session.startedAt) / 1000));
-	const [elapsed, setElapsed] = useState(elapsedNow);
-	useEffect(() => {
-		if (session.actuals) return;
-		const tick = () =>
-			setElapsed(
-				Math.max(0, Math.floor((Date.now() - session.startedAt) / 1000)),
-			);
-		tick();
-		const timer = window.setInterval(tick, 250);
-		document.addEventListener("visibilitychange", tick);
-		return () => {
-			clearInterval(timer);
-			document.removeEventListener("visibilitychange", tick);
-		};
-	}, [session.startedAt, session.actuals]);
 	const actuals = session.actuals;
-	// Also resume sessions started before countdown guides shipped.
-	const guide = session.steps.length
-		? {
-				steps: session.steps,
-				duration:
-					session.duration ??
-					Math.max(180, session.steps[session.steps.length - 1].atSeconds + 60),
-			}
-		: pourGuide(session.form.brewWeight);
+	const elapsed = useElapsed(session.startedAt, !actuals);
 	const { current, next, nextIn, remaining, index, add } = pourProgress(
-		guide,
+		session,
 		elapsed,
 	);
 	const done = remaining === 0;
@@ -151,15 +128,15 @@ export default function V60Timer({
 							<div
 								className="h-full origin-left bg-[#f7b478] motion-safe:transition-transform motion-safe:duration-500"
 								style={{
-									transform: `scaleX(${1 - remaining / guide.duration})`,
+									transform: `scaleX(${1 - remaining / session.duration})`,
 								}}
 							/>
-							{guide.steps.map((step) => (
+							{session.steps.map((step) => (
 								<span
 									key={step.atSeconds}
 									className="absolute -top-1 h-3 w-0.5 bg-[#fffaf0]"
 									style={{
-										left: `${(step.atSeconds / guide.duration) * 100}%`,
+										left: `${(step.atSeconds / session.duration) * 100}%`,
 									}}
 								/>
 							))}
@@ -175,7 +152,7 @@ export default function V60Timer({
 							) : (
 								<>
 									<p className="text-base text-[#ffca93]">
-										Pour {index + 1} of {guide.steps.length} · Add {add} g
+										Pour {index + 1} of {session.steps.length} · Add {add} g
 									</p>
 									<p className="my-1 font-display text-3xl italic sm:text-4xl">
 										<strong className="font-semibold">{current.grams} g</strong>{" "}
@@ -204,7 +181,7 @@ export default function V60Timer({
 							update({
 								...session,
 								actuals: {
-									seconds: String(elapsedNow()),
+									seconds: String(shotElapsed(session, Date.now())),
 									water: String(session.form.brewWeight),
 									temperature: "",
 								},

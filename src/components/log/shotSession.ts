@@ -129,7 +129,10 @@ export function openShot(
 	};
 }
 
-export function shotElapsed(session: ShotSession, now: number): number {
+export function shotElapsed(
+	session: Pick<ShotSession, "startedAt">,
+	now: number,
+): number {
 	if (session.startedAt == null) return 0;
 	return Math.max(0, Math.floor((now - session.startedAt) / 1000));
 }

@@ -2,10 +2,11 @@
  * Pure logic behind the Recipe form and Recipe cards: defaults, prefill from
  * a brew (promote) or a recipe (edit), save payloads and the one-line summary.
  */
+import { recipeLine } from "@/lib/brewFormat";
 import { formatRatio, isRecipeMethod, methodConfig } from "@/lib/brewMethods";
 import { autoPlan, poursFromSteps } from "@/lib/pourPlan";
 import { type Pour, V60_STARTER_POURS } from "@/lib/pourSchedule";
-import { formatExtractionTime, parseExtractionTime } from "@/lib/utils";
+import { parseExtractionTime } from "@/lib/utils";
 import type { Beans } from "@/types/BeanTypes";
 import type { Brews } from "@/types/BrewTypes";
 import type {
@@ -177,13 +178,5 @@ export function recipeSummaryLine(
 		"beanWeight" | "brewWeight" | "extractionTime" | "waterTemp" | "method"
 	>,
 ): string {
-	const hasTemp = methodConfig(recipe.method).waterTemp != null;
-	return [
-		`${recipe.beanWeight}g → ${recipe.brewWeight}g`,
-		formatRatio(recipe.beanWeight, recipe.brewWeight),
-		formatExtractionTime(recipe.extractionTime),
-		hasTemp && recipe.waterTemp != null ? `${recipe.waterTemp}°C` : null,
-	]
-		.filter(Boolean)
-		.join(" · ");
+	return recipeLine({ ...recipe, grindSize: undefined });
 }

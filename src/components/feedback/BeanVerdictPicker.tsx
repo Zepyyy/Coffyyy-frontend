@@ -12,11 +12,9 @@ import type { Beans } from "@/types/BeanTypes";
 export default function BeanVerdictPicker({
 	beanId,
 	status,
-	onChange,
 }: {
 	beanId: number;
 	status: Beans["status"] | null | undefined;
-	onChange?: (status: Beans["status"]) => void;
 }) {
 	const [pending, setPending] = useState<Beans["status"] | null>(null);
 	const [saving, setSaving] = useState(false);
@@ -38,12 +36,10 @@ export default function BeanVerdictPicker({
 			setSaved(true);
 		} catch {
 			setFailedValue(updated);
-			return;
 		} finally {
 			setPending(null);
 			setSaving(false);
 		}
-		onChange?.(updated);
 	}
 
 	return (

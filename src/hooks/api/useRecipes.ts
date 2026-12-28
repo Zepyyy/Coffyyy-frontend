@@ -7,11 +7,6 @@ export const useRecipes = () => {
 	return useLiveQuery(() => recipeApi.getAllRecipes(), []) ?? [];
 };
 
-/** One recipe; undefined while loading or when missing. */
-export const useRecipe = (recipeId: number | undefined) => {
-	return useLiveQuery(() => recipeApi.getRecipe(recipeId), [recipeId]);
-};
-
 /** Recipes a brew of `method` (with `beanId` selected) can follow. */
 export const useRecipesForMethod = (
 	method: BrewMethod | undefined,
@@ -23,8 +18,4 @@ export const useRecipesForMethod = (
 			[method, beanId],
 		) ?? []
 	);
-};
-
-export const useRecipeCount = () => {
-	return useLiveQuery(() => recipeApi.getRecipeCount(), []) ?? 0;
 };

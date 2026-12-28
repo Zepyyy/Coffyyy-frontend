@@ -2,7 +2,7 @@ import { AxiosError, AxiosHeaders, type AxiosAdapter } from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { enableSync, getSession, pairSync } from "./api/auth";
 import { api, API_ENV_KEY, BACKENDS } from "./axios";
-import { clearCsrfToken } from "./csrf";
+import { setCsrfToken } from "./csrf";
 import vercelConfig from "../../vercel.json";
 
 describe("fresh-browser sync transport", () => {
@@ -12,7 +12,7 @@ describe("fresh-browser sync transport", () => {
 	let requests: string[];
 
 	beforeEach(() => {
-		clearCsrfToken();
+		setCsrfToken(undefined);
 		storage = new Map();
 		requests = [];
 		vi.stubGlobal("localStorage", {
@@ -75,7 +75,7 @@ describe("fresh-browser sync transport", () => {
 
 	afterEach(() => {
 		api.defaults.adapter = originalAdapter;
-		clearCsrfToken();
+		setCsrfToken(undefined);
 		vi.unstubAllGlobals();
 	});
 

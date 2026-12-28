@@ -1,4 +1,14 @@
 import type { Scene } from "../engine";
+import {
+	type Ctx as C,
+	clamp,
+	lerp as mix,
+	sineHash as hash,
+	smooth,
+	TAU,
+	resample,
+	tangents,
+} from "./math";
 
 /**
  * A passion vine climbing the right of the page. Geometry lives in "design
@@ -10,19 +20,6 @@ import type { Scene } from "../engine";
  * the flower actually is and the flower answers its weight.
  */
 
-type C = CanvasRenderingContext2D;
-const TAU = Math.PI * 2;
-const clamp = (v: number, lo: number, hi: number) =>
-	v < lo ? lo : v > hi ? hi : v;
-const smooth = (a: number, b: number, v: number) => {
-	const q = clamp((v - a) / (b - a), 0, 1);
-	return q * q * (3 - 2 * q);
-};
-const mix = (a: number, b: number, q: number) => a + (b - a) * q;
-function hash(n: number) {
-	const v = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-	return v - Math.floor(v);
-}
 const angleMix = (a: number, b: number, q: number) => {
 	let d = (b - a) % TAU;
 	if (d > Math.PI) d -= TAU;
@@ -128,7 +125,7 @@ function leaf(c: C, length: number, angle: number, dark: boolean) {
 /** A bud: three sepals clasp a twisted ovoid, its petals just parting. */
 function bud(c: C, size: number, dark: boolean, ripe: number) {
 	for (const a of [-2.25, -1.57, -0.9])
-		blade(c, size * 1.05, size * 0.27, a + 1.57 - 1.57, false, dark, 1);
+		blade(c, size * 1.05, size * 0.27, a, false, dark, 1);
 	const p = new Path2D();
 	p.moveTo(0, 0);
 	p.bezierCurveTo(
@@ -180,8 +177,6 @@ function bud(c: C, size: number, dark: boolean, ripe: number) {
 	c.stroke(p);
 	c.globalAlpha = 1;
 }
-
-/* ---------------------------------------------------------------- blooms */
 
 type BloomSpec = {
 	/** Design-size multiplier over the 157 px hero petals. */
@@ -343,9 +338,8 @@ function stampFor(
 }
 
 /** Androgynophore with anthers and styles; leans a little with the breeze. */
-function stamens(c: C, lean: number) {
+function stamens(c: C) {
 	c.save();
-	c.rotate(lean);
 	c.lineCap = "round";
 	c.strokeStyle = "#b6bf92";
 	c.lineWidth = 9;
@@ -396,8 +390,6 @@ function stamens(c: C, lean: number) {
 	}
 	c.restore();
 }
-
-/* ------------------------------------------------------------- butterfly */
 
 /** `bank` leans into a turn: the inside wing closes a little, the outside opens. */
 function butterfly(c: C, opening: number, dark: boolean, bank = 0) {
@@ -470,8 +462,6 @@ function butterfly(c: C, opening: number, dark: boolean, bank = 0) {
 	}
 }
 
-/* ----------------------------------------------------------------- stems */
-
 type Stem = {
 	n: number;
 	x: Float32Array;
@@ -511,37 +501,20 @@ function buildStem(
 		}
 	const last = segs[segs.length - 1];
 	dense.push([last[6], last[7]]);
-	const cum = [0];
-	for (let i = 1; i < dense.length; i++)
-		cum.push(
-			cum[i - 1] +
-				Math.hypot(
-					dense[i][0] - dense[i - 1][0],
-					dense[i][1] - dense[i - 1][1],
-				),
-		);
-	const x = new Float32Array(N),
-		y = new Float32Array(N),
-		nx = new Float32Array(N),
-		ny = new Float32Array(N);
-	let j = 0;
-	for (let i = 0; i < N; i++) {
-		const d = (i / (N - 1)) * cum[cum.length - 1];
-		while (j < cum.length - 2 && cum[j + 1] < d) j++;
-		const f = (d - cum[j]) / Math.max(1e-6, cum[j + 1] - cum[j]);
-		x[i] = mix(dense[j][0], dense[j + 1][0], f);
-		y[i] = mix(dense[j][1], dense[j + 1][1], f);
-	}
-	for (let i = 0; i < N; i++) {
-		const a = Math.max(0, i - 1),
-			b = Math.min(N - 1, i + 1);
-		const tx = x[b] - x[a],
-			ty = y[b] - y[a];
-		const l = Math.hypot(tx, ty) || 1;
-		nx[i] = -ty / l;
-		ny[i] = tx / l;
-	}
-	return { n: N, x, y, nx, ny, amp, phase, w0, w1, parent };
+	const { x, y } = resample(dense, N);
+	const { tx, ty } = tangents(x, y);
+	return {
+		n: N,
+		x,
+		y,
+		nx: ty.map((v) => -v),
+		ny: tx,
+		amp,
+		phase,
+		w0,
+		w1,
+		parent,
+	};
 }
 
 const gust = (t: number) =>
@@ -666,8 +639,6 @@ function tendril(
 	}
 }
 
-/* ----------------------------------------------------------------- plant */
-
 const MAIN = buildStem(
 	[
 		[-60, 440, -120, 330, -70, 200, -30, 115],
@@ -763,8 +734,6 @@ type Pose = { x: number; y: number; rot: number };
 type Role = "hero" | "side" | "leaf" | "petal";
 type Off = "L" | "TR" | "T" | "R";
 type Spot = Role | Off;
-
-/* ------------------------------------------------------------ butterfly */
 
 const CYCLE = 96;
 const isOff = (s: Spot): s is Off =>
@@ -876,11 +845,6 @@ type Leg = {
 };
 type Plan = { nodes: Node[]; legs: Leg[] };
 type Lay = {
-	k: number;
-	hx: number;
-	hy: number;
-	W: number;
-	H: number;
 	/** Glass: field-space rect where dots are erased by cards and text. */
 	gx0: number;
 	gx1: number;
@@ -914,10 +878,7 @@ function restWings(t: number, nd: Node) {
 /** Eased progress along a leg: gentle takeoff and landing, steady between. */
 const legEase = (u: number) => mix(u, u * u * (3 - 2 * u), 0.8);
 
-export const moonflower: Scene = (
-	{ dither: c },
-	{ W, H, t, dark, anchors },
-) => {
+export const moonflower: Scene = (c, { W, H, t, dark, anchors }) => {
 	const k = clamp(Math.min(W / 1440, (H / 836) * 1.04), 0.8, 1.3);
 	const frame = anchors.frame;
 	const right = frame ? frame.x + frame.w : W * 0.833;
@@ -931,11 +892,6 @@ export const moonflower: Scene = (
 	/* --- where the cards erase the field, and what is left for a visitor --- */
 	const body = anchors.shelf ?? anchors.content;
 	const lay: Lay = {
-		k,
-		hx,
-		hy,
-		W,
-		H,
 		gx0: frame ? frame.x - 30 : 1e9,
 		gx1: frame ? right + 30 : -1e9,
 		gy1: body ? body.y + body.h + 30 : -1e9,
@@ -1369,7 +1325,7 @@ export const moonflower: Scene = (
 			70,
 			95,
 			pixel * spec.sc,
-			(g) => stamens(g, 0),
+			stamens,
 		);
 		c.rotate(0.018 * gust(t) * Math.sin(t * 0.9 + (id === "hero" ? 0 : 2)));
 		c.drawImage(st, -70, -95, 110, 125);

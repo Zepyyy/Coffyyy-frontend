@@ -4,9 +4,13 @@
  *
  * Grind numbers follow the app's grinder scale: lower is finer.
  */
-import { methodConfig } from "@/lib/brewMethods";
+import { methodConfig, ratioValue } from "@/lib/brewMethods";
 import { flowLabel } from "@/lib/brewFormat";
-import { formatExtractionTime, parseExtractionTime } from "@/lib/utils";
+import {
+	formatExtractionTime,
+	newestFirst,
+	parseExtractionTime,
+} from "@/lib/utils";
 import type { Brews } from "@/types/BrewTypes";
 
 /** The time to aim for, in seconds. */
@@ -101,9 +105,6 @@ function brewSeconds(brew: Brews): number | null {
 		: comparableSeconds(seconds, brew.beanWeight, brew.brewWeight);
 }
 
-const brewRatio = (brew: Brews): number | null =>
-	brew.beanWeight && brew.brewWeight ? brew.brewWeight / brew.beanWeight : null;
-
 /** "36 g in 9s", or what is known of it. */
 function ranLike(brew: Brews): string {
 	const time = formatExtractionTime(brew.extractionTime);
@@ -138,7 +139,7 @@ function nextStep(shots: readonly Brews[], ratio: number): Step {
 	const dose = last.beanWeight || config.dose.default;
 	const grind = last.grindSize;
 	const grams = (r: number) => Math.round(dose * r);
-	const lastRatio = brewRatio(last) ?? ratio;
+	const lastRatio = ratioValue(last.beanWeight, last.brewWeight) ?? ratio;
 	const nudge = (r: number, by: number) =>
 		Math.min(TARGET_RATIO.max, Math.max(TARGET_RATIO.min, round1(r + by)));
 
@@ -376,7 +377,7 @@ export function adviseShot(
 	const config = methodConfig("espresso");
 	const shots = brews
 		.filter((brew) => brew.method === "espresso" && brew.grindSize != null)
-		.sort((a, b) => +new Date(b.date) - +new Date(a.date))
+		.sort(newestFirst)
 		.slice(0, HISTORY);
 	const last = shots[0];
 

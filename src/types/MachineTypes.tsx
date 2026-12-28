@@ -30,12 +30,3 @@ export type MachineSuggestions = {
 	grindRanges: Array<string>;
 	capacities: Array<string>;
 };
-
-export type MachineFilters = {
-	name: string;
-	brand: string;
-	model: string;
-	method: BrewMethod;
-	grindRange: string;
-	capacity: string;
-};

@@ -90,4 +90,4 @@ scale it will be used, with motion running and with motion off. Keep text
 readable and controls easy to use, including on a phone. Use the shared grain
 engine, quiet zones, glass treatment, and saved motion and print preferences.
 
-Coffee branch is the default when there is no valid saved choice.
+Cloud forest is the default when there is no valid saved choice.

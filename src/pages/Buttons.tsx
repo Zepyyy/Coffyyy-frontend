@@ -117,69 +117,25 @@ export default function Buttons() {
 
 			<Section title="Buttons" note="every variant the app uses">
 				<div className="flex flex-wrap items-center gap-3 rounded-xl border border-line bg-paper-raised p-6 shadow-card">
-					<Button variant="add" size="md">
-						add
-					</Button>
-					<Button variant="chips" size="md">
-						chips
-					</Button>
-					<Button variant="default" size="md">
-						default
-					</Button>
-					<Button variant="destructive" size="md">
-						destructive
-					</Button>
-					<Button variant="ghost" size="md">
-						ghost
-					</Button>
-					<Button variant="ink" size="md">
-						ink
-					</Button>
-					<Button variant="link" size="md">
-						link
-					</Button>
-					<Button variant="option" size="md">
-						option
-					</Button>
-					<Button variant="outline" size="md">
-						outline
-					</Button>
-					<Button variant="outline-dashed" size="md">
-						dashed
-					</Button>
-					<Button variant="secondary" size="md">
-						secondary
-					</Button>
-					<Button variant="steps" size="md">
-						steps
-					</Button>
-					<Button variant="subtle-destructive" size="md">
-						subtle
-					</Button>
-					<Button variant="transparent" size="md">
-						transparent
-					</Button>
+					<Button variant="add">add</Button>
+					<Button variant="default">default</Button>
+					<Button variant="destructive">destructive</Button>
+					<Button variant="ghost">ghost</Button>
+					<Button variant="ink">ink</Button>
+					<Button variant="outline">outline</Button>
+					<Button variant="secondary">secondary</Button>
+					<Button variant="subtle-destructive">subtle</Button>
 				</div>
 
 				{/* The language: lines draw themselves, per family. */}
 				<div className="mt-4 space-y-3 rounded-xl border border-line bg-paper-raised p-6 shadow-card">
 					<p className="eyebrow">The language — hover them</p>
 					<div className="flex flex-wrap items-center gap-3">
-						<Button variant="default" size="md">
-							default
-						</Button>
-						<Button variant="ink" size="md">
-							ink
-						</Button>
-						<Button variant="destructive" size="md">
-							destructive
-						</Button>
-						<Button variant="outline" size="md">
-							outline
-						</Button>
-						<Button variant="add" size="md">
-							add
-						</Button>
+						<Button variant="default">default</Button>
+						<Button variant="ink">ink</Button>
+						<Button variant="destructive">destructive</Button>
+						<Button variant="outline">outline</Button>
+						<Button variant="add">add</Button>
 					</div>
 					<p className="font-sans text-xs text-ink-faint">
 						the frame draws · the ruler rises · the arms close · the border

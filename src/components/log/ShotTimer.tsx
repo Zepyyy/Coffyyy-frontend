@@ -1,12 +1,7 @@
-import { useEffect, useState } from "react";
 import { SHOT_TARGET } from "@/lib/espresso";
 import { cn } from "@/lib/utils";
-import {
-	type ShotReading,
-	type ShotSession,
-	shotElapsed,
-	shotReading,
-} from "./shotSession";
+import { type ShotReading, type ShotSession, shotReading } from "./shotSession";
+import { useElapsed } from "./useElapsed";
 import { useKeepAwake } from "./useKeepAwake";
 
 const SCALE_SECONDS = 45;
@@ -36,19 +31,7 @@ export default function ShotTimer({
 	busy: boolean;
 	error: string;
 }) {
-	const [elapsed, setElapsed] = useState(() =>
-		shotElapsed(session, Date.now()),
-	);
-	useEffect(() => {
-		const tick = () => setElapsed(shotElapsed(session, Date.now()));
-		tick();
-		const timer = window.setInterval(tick, 200);
-		document.addEventListener("visibilitychange", tick);
-		return () => {
-			clearInterval(timer);
-			document.removeEventListener("visibilitychange", tick);
-		};
-	}, [session]);
+	const elapsed = useElapsed(session.startedAt);
 	const reading = shotReading(elapsed);
 	const forgotten = reading === "forgotten";
 	useKeepAwake(!forgotten);

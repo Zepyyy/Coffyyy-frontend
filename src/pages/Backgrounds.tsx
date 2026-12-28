@@ -3,12 +3,8 @@ import Panorama from "@/components/grain/Panorama";
 import GrainField from "@/components/grain/GrainField";
 import { pageMotion } from "@/components/grain/motion";
 import { SCENES } from "@/components/grain/scenes";
-import {
-	BACKGROUNDS,
-	isPanorama,
-	LIVING_COFFEE_BACKGROUND,
-} from "@/components/grain/creatures";
-import LivingCoffeeBranch from "@/components/grain/LivingCoffeeBranch";
+import { BACKGROUNDS, isPanorama } from "@/components/grain/creatures";
+import { useMotionToggle } from "@/components/grain/useActiveBackground";
 import {
 	printFor,
 	setGrainPrefs,
@@ -24,6 +20,7 @@ export default function Backgrounds() {
 	const reducedMotion = useReducedMotion();
 	const requestedMotion = pageMotion(prefs.motion, true, params.get("motion"));
 	const playing = requestedMotion ?? !reducedMotion;
+	const toggleMotion = useMotionToggle(playing);
 	const selected =
 		BACKGROUNDS.find((s) => s.id === params.get("scene")) ??
 		BACKGROUNDS.find((s) => s.id === prefs.scene) ??
@@ -43,20 +40,6 @@ export default function Backgrounds() {
 	function useBackground() {
 		setGrainPrefs({ scene: selected.id, motion: requestedMotion });
 		navigate("/home");
-	}
-
-	function toggleMotion() {
-		setGrainPrefs({ motion: !playing });
-		if (params.has("motion")) {
-			setParams(
-				(current) => {
-					const next = new URLSearchParams(current);
-					next.delete("motion");
-					return next;
-				},
-				{ replace: true },
-			);
-		}
 	}
 
 	return (
@@ -88,11 +71,6 @@ export default function Backgrounds() {
 				{isPanorama(selected.id) ? (
 					<Panorama
 						scene={selected.id}
-						animated={requestedMotion ?? undefined}
-					/>
-				) : selected.id === LIVING_COFFEE_BACKGROUND ? (
-					<LivingCoffeeBranch
-						print={printFor(prefs, selected.id)}
 						animated={requestedMotion ?? undefined}
 					/>
 				) : (

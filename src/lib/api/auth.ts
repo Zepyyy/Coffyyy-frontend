@@ -1,5 +1,6 @@
+import type { components } from "@/lib/api/schema.gen";
 import { api } from "@/lib/axios";
-import { clearCsrfToken, setCsrfToken } from "../csrf";
+import { setCsrfToken } from "../csrf";
 
 export type SessionState = {
 	authenticated: true;
@@ -8,30 +9,10 @@ export type SessionState = {
 	absoluteExpiresAt: string;
 };
 
-export type EnableSyncResponse = {
-	workspaceId: number;
-	syncCode: string;
-	csrfToken: string | undefined;
-};
-
-export type PairResponse = {
-	connected: true;
-	workspaceId: number;
-	expiresAt: string;
-	csrfToken: string | undefined;
-};
-
-export type RotatedSyncCode = {
-	syncCode: string;
-};
-
-type BootstrapCsrfResponse = {
-	csrfRequired: true;
-	csrfToken: string;
-};
+type Schemas = components["schemas"];
 
 export async function bootstrapCsrf() {
-	const response = await api.get<BootstrapCsrfResponse>("/auth/sync/csrf");
+	const response = await api.get<Schemas["CsrfResponse"]>("/auth/sync/csrf");
 	setCsrfToken(response.data.csrfToken);
 	return response.data;
 }
@@ -43,14 +24,17 @@ export async function getSession() {
 
 export async function enableSync() {
 	await bootstrapCsrf();
-	const response = await api.post<EnableSyncResponse>(`/auth/sync/enable`);
+	const response =
+		await api.post<Schemas["EnableSyncResponse"]>(`/auth/sync/enable`);
 	setCsrfToken(response.data.csrfToken);
 	return response.data;
 }
 
 export async function pairSync(code: string) {
 	await bootstrapCsrf();
-	const response = await api.post<PairResponse>("/auth/sync/pair", { code });
+	const response = await api.post<Schemas["PairResponse"]>("/auth/sync/pair", {
+		code,
+	});
 	setCsrfToken(response.data.csrfToken);
 	return response.data;
 }
@@ -59,15 +43,13 @@ export async function logout() {
 	try {
 		await api.post("/auth/sync/logout");
 	} finally {
-		clearCsrfToken();
+		setCsrfToken(undefined);
 	}
 }
 
-export async function revokeSessions() {
-	await api.post("/auth/sync/sessions/revoke");
-}
-
 export async function rotateSyncCode() {
-	const response = await api.post<RotatedSyncCode>("/auth/sync/code/rotate");
+	const response = await api.post<Schemas["RotateCodeResponse"]>(
+		"/auth/sync/code/rotate",
+	);
 	return response.data;
 }

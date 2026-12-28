@@ -6,12 +6,14 @@ import { V60_STARTER_POURS } from "@/lib/pourSchedule";
 import {
 	readLocalSnapshot,
 	replaceLocalSnapshot,
-	snapshotHash,
 	validateSnapshot,
+} from "./workspace";
+import {
+	snapshotHash,
 	upgradeSnapshot,
 	type WorkspaceSnapshot,
 	type WorkspaceSnapshotV1,
-} from "./workspace";
+} from "./snapshotSchema";
 
 const snapshot: WorkspaceSnapshot = {
 	schemaVersion: 3,
@@ -228,16 +230,15 @@ describe("workspace snapshot seam", () => {
 		expect(await db.Beans.get({ localId: "bean-2" })).toBeUndefined();
 	});
 
-	it("rejects relationships that do not exist before writing", async () => {
+	it("rejects relationships that do not exist", () => {
 		const invalid = {
 			...snapshot,
 			brews: [{ ...snapshot.brews[0], beanLocalId: "missing" }],
 		};
 		expect(() => validateSnapshot(invalid)).toThrow("invalid relationships");
-		expect(await db.Beans.count()).toBe(0);
 	});
 
-	it("rejects empty and duplicate brew IDs before replacing data", async () => {
+	it("rejects empty and duplicate brew IDs", () => {
 		const invalid = {
 			...snapshot,
 			brews: [
@@ -251,8 +252,6 @@ describe("workspace snapshot seam", () => {
 		};
 
 		expect(() => validateSnapshot(invalid)).toThrow("duplicate IDs");
-		await db.Beans.add({ ...snapshot.beans[0], id: 7 });
-		expect(await db.Beans.get(7)).toBeDefined();
 	});
 
 	it("hashes the same content independent of key order", () => {

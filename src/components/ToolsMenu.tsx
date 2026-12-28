@@ -2,17 +2,15 @@ import { Check, Settings2 } from "lucide-react";
 import { Popover } from "radix-ui";
 import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
+import { BACKGROUNDS, isPanorama } from "@/components/grain/creatures";
 import {
-	BACKGROUNDS,
-	isPanorama,
-	LIVING_COFFEE_BACKGROUND,
-} from "@/components/grain/creatures";
-import { pageMotion } from "@/components/grain/motion";
+	useActiveBackground,
+	useMotionToggle,
+} from "@/components/grain/useActiveBackground";
 import {
 	printFor,
 	setGrainPrefs,
 	setPrint,
-	useGrainPrefs,
 } from "@/components/grain/useGrainPrefs";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/utils";
@@ -28,45 +26,23 @@ const row =
 /** Settings: the Home background, then the workshop pages. */
 export default function ToolsMenu() {
 	const [open, setOpen] = useState(false);
-	const prefs = useGrainPrefs();
+	// Grain belongs to the background on screen: each scene keeps its own.
+	const { id: shown, prefs, animated } = useActiveBackground();
 	const [params, setParams] = useSearchParams();
 	const reducedMotion = useReducedMotion();
-	const preview = BACKGROUNDS.some(({ id }) => id === params.get("grain"));
-	const motion =
-		pageMotion(prefs.motion, preview, params.get("motion")) ?? !reducedMotion;
-	// Grain belongs to the background on screen: each scene keeps its own.
-	const shown = preview ? (params.get("grain") ?? prefs.scene) : prefs.scene;
+	const motion = animated ?? !reducedMotion;
+	const toggleMotion = useMotionToggle(motion);
 	const print = printFor(prefs, shown);
 	const otherPrint = print === "fine" ? "coarse" : "fine";
 
 	// A lingering ?grain= from the lab would otherwise outrank this choice.
 	function pick(scene: string) {
 		setGrainPrefs({ scene });
-		if (
-			params.has("grain") ||
-			params.has("motion") ||
-			params.get("variant") === LIVING_COFFEE_BACKGROUND
-		) {
+		if (params.has("grain") || params.has("motion")) {
 			setParams(
 				(current) => {
 					const next = new URLSearchParams(current);
 					next.delete("grain");
-					if (next.get("variant") === LIVING_COFFEE_BACKGROUND)
-						next.delete("variant");
-					next.delete("motion");
-					return next;
-				},
-				{ replace: true },
-			);
-		}
-	}
-
-	function toggleMotion() {
-		setGrainPrefs({ motion: !motion });
-		if (params.has("motion")) {
-			setParams(
-				(current) => {
-					const next = new URLSearchParams(current);
 					next.delete("motion");
 					return next;
 				},

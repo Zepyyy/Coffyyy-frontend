@@ -4,13 +4,8 @@ import { Link, useSearchParams } from "react-router";
 import Panorama from "@/components/grain/Panorama";
 import MethodEngraving from "@/components/method/MethodEngraving";
 import { useRecipes } from "@/hooks/api/useRecipes";
-import {
-	isPanorama,
-	LIVING_COFFEE_BACKGROUND,
-} from "@/components/grain/creatures";
-import LivingCoffeeBranch from "@/components/grain/LivingCoffeeBranch";
+import { isPanorama } from "@/components/grain/creatures";
 import { useActiveBackground } from "@/components/grain/useActiveBackground";
-import { printFor } from "@/components/grain/useGrainPrefs";
 import JournalPage from "@/components/layout/JournalPage";
 import { readBrewSelection } from "@/components/log/brewSelection";
 import BeanSelectorCard from "@/components/home/BeanSelectorCard";
@@ -20,7 +15,7 @@ import NoBrewsPanel from "@/components/home/NoBrewsPanel";
 import PendingTasting from "@/components/home/PendingTasting";
 import WhatToBrew from "@/components/home/WhatToBrew";
 import AddCard from "@/components/library/AddCard";
-import { Button } from "@/components/ui/button";
+import Notice from "@/components/ui/Notice";
 import { useBeanPicks, useShelfInsights } from "@/hooks/api/useBeanPicks";
 import { useAllBeans } from "@/hooks/api/useBeans";
 import { useLatestUnratedBrew, useRecentBrews } from "@/hooks/api/useBrews";
@@ -200,10 +195,6 @@ function BeanSection({
 							insights={beanInsights}
 							brewCount={brewCount}
 							bean={selectedBean}
-							withBarChart
-							withHeader
-							withGraph
-							withLastBrew
 							onMethodChange={selectMethod}
 						/>
 					)}
@@ -259,7 +250,11 @@ export default function Home() {
 	const otherMethod = method === "pour-over" ? "espresso" : "pour-over";
 	const now = new Date();
 	const background = useActiveBackground();
-	const showCoffeeBranch = background.id === LIVING_COFFEE_BACKGROUND;
+	const today = now.toLocaleDateString(undefined, {
+		weekday: "long",
+		month: "long",
+		day: "numeric",
+	});
 
 	return (
 		<>
@@ -267,13 +262,7 @@ export default function Home() {
 				<section className="journal-cover">
 					<Panorama scene={background.id} animated={background.animated} />
 					<div className="journal-page cover-copy">
-						<p className="text-sm">
-							{now.toLocaleDateString(undefined, {
-								weekday: "long",
-								month: "long",
-								day: "numeric",
-							})}
-						</p>
+						<p className="text-sm">{today}</p>
 						<h1>{greetingForHour(now.getHours())}</h1>
 						<p className="text-sm">{dailyLine(recentBrews, allBeans.length)}</p>
 						<div className="cover-actions">
@@ -294,17 +283,10 @@ export default function Home() {
 			<JournalPage className="space-y-8 sm:space-y-10">
 				{/* The journal opens by talking to you */}
 				{!isPanorama(background.id) && (
-					<section
-						className="rise flex flex-col gap-5 pt-2 sm:pt-0 xl:flex-row xl:items-end xl:justify-between sm:gap-8"
-						data-coffee-branch-hero={showCoffeeBranch || undefined}
-					>
+					<section className="rise flex flex-col gap-5 pt-2 sm:pt-0 xl:flex-row xl:items-end xl:justify-between sm:gap-8">
 						<div className="min-w-0">
 							<p className="eyebrow" data-grain-quiet>
-								{now.toLocaleDateString(undefined, {
-									weekday: "long",
-									month: "long",
-									day: "numeric",
-								})}
+								{today}
 							</p>
 							<h1
 								data-grain-quiet
@@ -332,12 +314,6 @@ export default function Home() {
 							</span>
 							<ArrowRight className="relative z-10 ml-auto size-5 text-ink-faint transition-all duration-300 ease-soft group-hover:translate-x-1 group-hover:text-ink" />
 						</Link>
-						{showCoffeeBranch && (
-							<LivingCoffeeBranch
-								print={printFor(background.prefs, background.id)}
-								animated={background.animated}
-							/>
-						)}
 					</section>
 				)}
 				{(!isPanorama(background.id) || lastRecipe) && (
@@ -423,22 +399,14 @@ export default function Home() {
 					/>
 				)}
 
-				{/* Empty state */}
 				{isEmpty && (
-					<div
-						className="rise rounded-xl border border-dashed border-line-strong bg-paper-raised/60 p-12 text-center space-y-3"
-						style={{ "--rise-delay": "160ms" } as React.CSSProperties}
-					>
-						<p className="font-display text-2xl italic text-foreground/70">
-							No beans yet
-						</p>
-						<p className="font-sans text-sm text-ink-soft">
-							Add your first bean — the story starts there.
-						</p>
-						<Button asChild variant="ink" className="mt-2">
-							<Link to="/log/bean">Add a bean</Link>
-						</Button>
-					</div>
+					<Notice
+						className="rise [--rise-delay:160ms]"
+						title="No beans yet"
+						body="Add your first bean — the story starts there."
+						to="/log/bean"
+						action="Add a bean"
+					/>
 				)}
 			</JournalPage>
 		</>

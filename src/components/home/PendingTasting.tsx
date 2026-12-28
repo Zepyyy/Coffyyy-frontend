@@ -8,7 +8,9 @@ import {
 	useState,
 } from "react";
 import BrewFeedback from "@/components/feedback/BrewFeedback";
+import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { methodConfig } from "@/lib/brewMethods";
+import { formatMoment } from "@/lib/utils";
 import type { Beans } from "@/types/BeanTypes";
 import type { Brews } from "@/types/BrewTypes";
 import "./PendingTasting.css";
@@ -44,14 +46,11 @@ export default function PendingTasting({
 	bean,
 	onSaved,
 	onDismiss,
-	animated,
 }: {
 	brew: Brews;
 	bean?: { id: number; name?: string; status?: Beans["status"] } | null;
 	onSaved?: () => void;
 	onDismiss?: () => void;
-	/** Explicit preview override; production follows the OS motion preference. */
-	animated?: boolean;
 }) {
 	const [open, setOpen] = useState(false);
 	const [saving, setSaving] = useState(false);
@@ -63,10 +62,7 @@ export default function PendingTasting({
 	const animations = useRef<Animation[]>([]);
 	const generation = useRef(0);
 	const snapshot = useRef<TastingSnapshot | null>(null);
-	const [reduced, setReduced] = useState(
-		() => window.matchMedia("(prefers-reduced-motion: reduce)").matches,
-	);
-	const motion = animated ?? !reduced;
+	const reduced = useReducedMotion();
 
 	const clearMotion = useCallback(() => {
 		generation.current += 1;
@@ -76,23 +72,13 @@ export default function PendingTasting({
 		frameRef.current?.style.removeProperty("overflow");
 	}, []);
 
-	useEffect(() => {
-		const query = window.matchMedia("(prefers-reduced-motion: reduce)");
-		const update = () => setReduced(query.matches);
-		query.addEventListener("change", update);
-		return () => query.removeEventListener("change", update);
-	}, []);
-
 	useEffect(() => clearMotion, [clearMotion]);
 
 	useLayoutEffect(() => {
 		const before = snapshot.current;
 		snapshot.current = null;
 		const frame = frameRef.current;
-		const allowed =
-			animated ??
-			!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-		if (!allowed || !before || !frame) {
+		if (reduced || !before || !frame) {
 			clearMotion();
 			return;
 		}
@@ -173,7 +159,7 @@ export default function PendingTasting({
 		).then(() => {
 			if (generation.current === current) clearMotion();
 		});
-	}, [open, motion, animated, clearMotion]);
+	}, [open, reduced, clearMotion]);
 
 	// Keyboard users keep their place: the trigger hides on expand, so focus
 	// goes to the form region, and back to the trigger on fold.
@@ -218,10 +204,7 @@ export default function PendingTasting({
 					});
 			});
 		clearMotion();
-		const allowed =
-			animated ??
-			!window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-		if (allowed && frame && before) {
+		if (!reduced && frame && before) {
 			snapshot.current = { height: before.height, top: before.top, anchors };
 			// Freeze the current height before swapping visibility so scroll position
 			// cannot clamp to the short state before the closing animation starts.
@@ -233,12 +216,7 @@ export default function PendingTasting({
 	}
 
 	const name = bean?.name ?? methodConfig(brew.method).label;
-	const date = new Date(brew.date).toLocaleDateString(undefined, {
-		month: "short",
-		day: "numeric",
-		hour: "2-digit",
-		minute: "2-digit",
-	});
+	const date = formatMoment(brew.date);
 	const missing = openFields(brew);
 
 	return (
@@ -260,7 +238,6 @@ export default function PendingTasting({
 				className="pending-editor space-y-1 outline-none"
 			>
 				<BrewFeedback
-					bare
 					brew={brew}
 					bean={bean}
 					onSavingChange={setSaving}

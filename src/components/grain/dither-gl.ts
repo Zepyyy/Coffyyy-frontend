@@ -228,11 +228,8 @@ export type DitherGL = {
 		instant: boolean,
 		hold?: number,
 	) => void;
-	/** Repaints the current state, e.g. after a palette change. */
-	redraw: () => void;
 	/** Displayed step per dot (0..255 = 0..LEVELS), for tests. */
 	readSteps: () => Uint8Array;
-	readonly lost: boolean;
 	/** WebGL runs on the CPU (blocklisted or missing GPU): spend fewer dots. */
 	readonly software: boolean;
 	dispose: () => void;
@@ -470,9 +467,6 @@ export function createDitherGL(
 	}
 
 	return {
-		get lost() {
-			return lost;
-		},
 		software,
 		resize(nw, nh) {
 			w = Math.max(1, nw);
@@ -548,9 +542,6 @@ export function createDitherGL(
 			gl.drawArrays(gl.TRIANGLES, 0, 3);
 			read = write;
 			display();
-		},
-		redraw() {
-			if (!lost) display();
 		},
 		readSteps() {
 			const out = new Uint8Array(w * h * 4);

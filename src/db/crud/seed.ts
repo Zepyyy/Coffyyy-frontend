@@ -1,6 +1,6 @@
 import type { Beans } from "@/types/BeanTypes";
 import { methodConfig } from "@/lib/brewMethods";
-import { DEFAULT_FLOW } from "@/lib/defaults";
+import { DEFAULT_DOMINANT_NOTES, DEFAULT_FLOW } from "@/lib/defaults";
 import { randomId } from "@/lib/randomId";
 import type { BrewMethod, Brews } from "@/types/BrewTypes";
 import type { Machines } from "@/types/MachineTypes";
@@ -12,8 +12,6 @@ export type DatabaseSeedCounts = {
 	machines: number;
 	brews: number;
 };
-
-export type DatabaseSeedSummary = DatabaseSeedCounts;
 
 const ROASTERS = ["Kawa", "The Barn", "April", "Tim Wendelboe", "Nomad"];
 const ORIGINS = [
@@ -43,16 +41,6 @@ const ORIGINS = [
 		process: "Honey",
 		variety: "Caturra",
 	},
-];
-const DOMINANT_NOTES: Array<Beans["dominantNote"]> = [
-	"Floral",
-	"Fruity",
-	"Green",
-	"Nutty",
-	"Roasted",
-	"Sour",
-	"Spices",
-	"Sweet",
 ];
 const TASTING_NOTES = [
 	"chocolate",
@@ -144,7 +132,7 @@ function dateWithinLastMonths() {
 function createBean(index: number): Omit<Beans, "id"> {
 	const origin = ORIGINS[index % ORIGINS.length];
 	const roaster = pick(ROASTERS);
-	const note = pick(DOMINANT_NOTES);
+	const note = pick(DEFAULT_DOMINANT_NOTES);
 
 	return {
 		botanic: "Arabica",
@@ -292,19 +280,14 @@ export async function clearDatabase() {
 
 export async function resetDatabaseWithSeed(
 	counts: DatabaseSeedCounts,
-): Promise<DatabaseSeedSummary> {
+): Promise<DatabaseSeedCounts> {
 	validateCounts(counts);
 
 	return db.transaction(
 		"rw",
 		[db.Beans, db.Machines, db.Brews, db.Recipes],
 		async () => {
-			await Promise.all([
-				db.Brews.clear(),
-				db.Beans.clear(),
-				db.Machines.clear(),
-				db.Recipes.clear(),
-			]);
+			await clearDatabase();
 
 			const beanIds: number[] = [];
 			for (let index = 0; index < counts.beans; index += 1) {

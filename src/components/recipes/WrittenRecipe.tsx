@@ -7,21 +7,20 @@
 import { ArrowRight, X } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Link } from "react-router";
-import QuickBeanCard from "@/components/log/QuickBeanCard";
+import PickCard from "@/components/log/PickCard";
 import { MethodIcon } from "@/components/method/MethodMarks";
 import MethodTiles from "@/components/method/MethodTiles";
 import type { RecipeEditor } from "@/hooks/useRecipeEditor";
 import { RECIPE_METHODS } from "@/lib/brewMethods";
 import { methodInkClass } from "@/lib/methodIdentity";
-import { clock } from "@/lib/pourPlan";
-import { pourScheduleError } from "@/lib/pourSchedule";
+import { clockTime, pourScheduleError } from "@/lib/pourSchedule";
 import {
 	fmtRatio as fmt,
 	type RatioPoint,
 	type SweetSpot,
 } from "@/lib/ratioHistory";
 import type { RecipeFormState } from "@/lib/recipeForm";
-import { cn } from "@/lib/utils";
+import { cn, getColorSwatch } from "@/lib/utils";
 import PourScript from "./PourScript";
 import { RatioScale, Stepper, TickRuler } from "./RecipeControls";
 
@@ -118,7 +117,6 @@ function RatioTimeline({
 		>
 			{spot && (
 				<rect
-					className="method-wash"
 					style={{
 						fill: "color-mix(in oklab, var(--method) 9%, transparent)",
 					}}
@@ -253,13 +251,9 @@ export default function WrittenRecipe({
 						.filter((b) => !b.finished || b.id === form.beanId)
 						.map((b) => (
 							<div key={b.id} className="w-44 shrink-0 [&>button]:w-full">
-								<QuickBeanCard
-									bean={{
-										id: b.id,
-										name: b.name,
-										origin: b.origin ?? [],
-										dominantNote: b.dominantNote,
-									}}
+								<PickCard
+									name={b.name}
+									stripe={getColorSwatch(b.dominantNote).stripe}
 									selected={form.beanId === b.id}
 									onClick={() =>
 										editor.set(
@@ -267,7 +261,11 @@ export default function WrittenRecipe({
 											form.beanId === b.id ? undefined : b.id,
 										)
 									}
-								/>
+								>
+									<p className="mt-0.5 font-data text-[10px] uppercase tracking-[0.14em] text-ink-faint">
+										{b.origin?.join(", ")}
+									</p>
+								</PickCard>
 							</div>
 						))}
 				</div>
@@ -284,7 +282,6 @@ export default function WrittenRecipe({
 					onChange={editor.setRatio}
 					points={editor.history}
 					spot={editor.spot}
-					height={70}
 				/>
 				<div className="flex flex-wrap items-center gap-2">
 					<Stepper
@@ -470,7 +467,7 @@ export default function WrittenRecipe({
 						<>
 							, done by{" "}
 							<span className="font-data not-italic">
-								{editor.seconds != null ? clock(editor.seconds) : "—"}
+								{editor.seconds != null ? clockTime(editor.seconds) : "—"}
 							</span>
 							.
 						</>

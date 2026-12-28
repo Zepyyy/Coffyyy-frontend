@@ -1,4 +1,3 @@
-import { useQueryClient } from "@tanstack/react-query";
 import { liveQuery } from "dexie";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -22,10 +21,12 @@ import {
 	putWorkspaceSnapshot,
 	readLocalSnapshot,
 	replaceLocalSnapshot,
+} from "@/lib/api/workspace";
+import {
 	snapshotHash,
 	type WorkspaceResponse,
 	type WorkspaceSnapshot,
-} from "@/lib/api/workspace";
+} from "@/lib/api/snapshotSchema";
 import {
 	AuthContext,
 	JOURNAL_TOO_LARGE,
@@ -62,13 +63,9 @@ function errorMessage(error: unknown) {
 const SYNCING_STATUSES: AuthStatus[] = ["checking", "active", "disconnected"];
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
-	const queryClient = useQueryClient();
 	const [status, setStatusState] = useState<AuthStatus>("loading");
-	const [session, setSession] = useState<authApi.SessionState | null>(null);
 	const [enrollment, setEnrollment] =
 		useState<Awaited<ReturnType<typeof getEnrollment>>>(undefined);
-	const [conflictSnapshot, setConflictSnapshot] =
-		useState<WorkspaceSnapshot | null>(null);
 	const [isBusy, setIsBusy] = useState(false);
 	const [lastError, setLastError] = useState<string | null>(null);
 	const [hasPendingChanges, setHasPendingChanges] = useState(false);
@@ -81,7 +78,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	const currentStatus = useRef<AuthStatus>("loading");
 	const scheduler = useRef<ReturnType<typeof createSyncScheduler> | null>(null);
 	const reconnecting = useRef<Promise<void> | null>(null);
-	const channel = useRef<BroadcastChannel | null>(null);
 	const setStatus = useCallback((value: AuthStatus) => {
 		currentStatus.current = value;
 		setStatusState(value);
@@ -93,14 +89,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		if (!value) scheduler.current?.resume();
 	}, []);
 
-	const broadcast = useCallback((type: string, workspaceId: number) => {
-		channel.current?.postMessage({ type, workspaceId });
-	}, []);
-
-	const invalidate = useCallback(
-		() => void queryClient.invalidateQueries(),
-		[queryClient],
-	);
 	const syncRemote = useCallback(
 		async (remote: WorkspaceResponse, expectedHash?: string) => {
 			if (!(await replaceLocalSnapshot(remote.snapshot, expectedHash))) {
@@ -116,12 +104,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 				baseSnapshot: remote.snapshot,
 				lastSyncedAt: Date.now(),
 			});
-			setConflictSnapshot(null);
 			setLastError(null);
-			broadcast("snapshot-updated", (await getEnrollment())?.workspaceId ?? 0);
-			invalidate();
 		},
-		[broadcast, invalidate],
+		[],
 	);
 
 	const pushSnapshot = useCallback(
@@ -137,13 +122,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 				baseSnapshot: response.snapshot,
 				lastSyncedAt: Date.now(),
 			});
-			setConflictSnapshot(null);
 			setLastError(null);
 			setStatus("active");
-			broadcast("snapshot-updated", (await getEnrollment())?.workspaceId ?? 0);
-			invalidate();
 		},
-		[broadcast, invalidate, setStatus],
+		[setStatus],
 	);
 
 	/** Makes this browser and the cloud equal, or surfaces a conflict. */
@@ -154,7 +136,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			const plan = planSync(local, remote, current);
 			if (plan.action === "conflict") {
 				await updateEnrollment({ conflictVersion: remote.version });
-				setConflictSnapshot(remote.snapshot);
 				setStatus("conflict");
 				return;
 			}
@@ -188,7 +169,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			setLastError(null);
 			try {
 				const restore = () => restoreSession(current.syncCode, authApi);
-				setSession(await restore());
+				await restore();
 				const [local, remote] = await Promise.all([
 					readLocalSnapshot(),
 					retryAfterSessionExpiry(getWorkspaceSnapshot, restore),
@@ -226,7 +207,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 				lastSyncedHash: "",
 			});
 			setEnrollment(await getEnrollment());
-			setSession(await authApi.getSession());
 			await pushSnapshot(0);
 			setStatus("active");
 		} catch (error) {
@@ -268,7 +248,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 					});
 				}
 				setEnrollment(await getEnrollment());
-				setSession(await authApi.getSession());
 				if (!sameWorkspace) {
 					await syncRemote(await getWorkspaceSnapshot());
 					setStatus("active");
@@ -325,7 +304,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		try {
 			await retryAfterSessionExpiry(
 				() => pushSnapshot(current.conflictVersion ?? current.cloudVersion),
-				async () => setSession(await restoreSession(current.syncCode, authApi)),
+				() => restoreSession(current.syncCode, authApi),
 			);
 		} catch (error) {
 			if (
@@ -336,7 +315,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 				try {
 					const remote = await getWorkspaceSnapshot();
 					await updateEnrollment({ conflictVersion: remote.version });
-					setConflictSnapshot(remote.snapshot);
 				} catch {
 					/* keep the conflict state */
 				}
@@ -355,8 +333,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		setBusy(true);
 		try {
 			await syncRemote(
-				await retryAfterSessionExpiry(getWorkspaceSnapshot, async () =>
-					setSession(await restoreSession(current.syncCode, authApi)),
+				await retryAfterSessionExpiry(getWorkspaceSnapshot, () =>
+					restoreSession(current.syncCode, authApi),
 				),
 			);
 			setStatus("active");
@@ -371,8 +349,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	const forget = useCallback(async () => {
 		await forgetEnrollment();
 		setEnrollment(undefined);
-		setSession(null);
-		setConflictSnapshot(null);
 		setLastError(null);
 		setStatus("local");
 		setBusy(true);
@@ -425,8 +401,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 				}
 				setBusy(true);
 				setLastError(null);
-				const restore = async () =>
-					setSession(await restoreSession(current.syncCode, authApi));
+				const restore = () => restoreSession(current.syncCode, authApi);
 				try {
 					if (dirty) {
 						try {
@@ -526,20 +501,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	}, [autoSync, setStatus]);
 
 	useEffect(() => {
-		if (typeof BroadcastChannel === "undefined") return;
-		const next = new BroadcastChannel("coffyyy:workspace-sync");
-		channel.current = next;
-		next.onmessage = (event) => {
-			if (event.data?.workspaceId !== enrollment?.workspaceId) return;
-			if (event.data.type === "snapshot-updated") invalidate();
-		};
-		return () => {
-			next.close();
-			channel.current = null;
-		};
-	}, [enrollment?.workspaceId, invalidate]);
-
-	useEffect(() => {
 		let active = true;
 		void getEnrollment().then((current) => {
 			if (!active) return;
@@ -594,7 +555,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 	const value = useMemo<AuthContextValue>(
 		() => ({
 			status,
-			session,
 			enrollment: enrollment
 				? { workspaceId: enrollment.workspaceId, syncCode: enrollment.syncCode }
 				: null,
@@ -602,7 +562,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 			hasPendingChanges,
 			lastSyncedAt,
 			lastError,
-			conflictSnapshot,
 			linkState,
 			connectLink,
 			dismissLink,
@@ -619,13 +578,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 		}),
 		[
 			status,
-			session,
 			enrollment,
 			isBusy,
 			hasPendingChanges,
 			lastSyncedAt,
 			lastError,
-			conflictSnapshot,
 			linkState,
 			connectLink,
 			dismissLink,

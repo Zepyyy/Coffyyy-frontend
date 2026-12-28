@@ -13,12 +13,13 @@ import SegmentedControl from "@/components/ui/SegmentedControl";
 import { MethodIcon, MethodStamp } from "@/components/method/MethodMarks";
 import { methodInkClass } from "@/lib/methodIdentity";
 import { isBrewMethod, methodConfig } from "@/lib/brewMethods";
-import { useBrewSuggestions, useHistoryBrews } from "@/hooks/api/useBrews";
-import { useMachine } from "@/hooks/api/useMachines";
+import { useAllBeans } from "@/hooks/api/useBeans";
+import { useHistoryBrews } from "@/hooks/api/useBrews";
+import { useAllMachines, useMachine } from "@/hooks/api/useMachines";
 import { useRecipes } from "@/hooks/api/useRecipes";
 import { useBrewMethodsInUse } from "@/hooks/api/useStats";
 import { useUrlSearch } from "@/hooks/useUrlSearch";
-import { cn, formatRelativeDay } from "@/lib/utils";
+import { cn, formatRelativeDay, idParam } from "@/lib/utils";
 import type { Beans } from "@/types/BeanTypes";
 import type { BrewMethod, Brews } from "@/types/BrewTypes";
 
@@ -134,11 +135,7 @@ export default function History() {
 	const ratingParam = Number(params.get("rating"));
 	const ratingFilter = [2, 3, 4].includes(ratingParam) ? ratingParam : "all";
 	const brewerScoped = params.has("brewer");
-	const rawBrewerId = Number(params.get("brewer"));
-	const brewerId =
-		Number.isSafeInteger(rawBrewerId) && rawBrewerId > 0
-			? rawBrewerId
-			: undefined;
+	const brewerId = idParam(params.get("brewer"));
 	const loadedBrewer = useMachine(brewerId);
 	const brewer = loadedBrewer?.id === brewerId ? loadedBrewer : undefined;
 	const brewerUnavailable =
@@ -172,7 +169,8 @@ export default function History() {
 
 	const minRating = ratingFilter === "all" ? null : ratingFilter;
 	const searchedBrews = useHistoryBrews(search, minRating);
-	const suggestions = useBrewSuggestions();
+	const beans = useAllBeans();
+	const machines = useAllMachines();
 	const allRecipes = useRecipes();
 	const methodsInUse = useBrewMethodsInUse();
 	const multiMethod = !brewerScoped && methodsInUse.length > 1;
@@ -208,15 +206,12 @@ export default function History() {
 
 	const beanMap = useMemo(
 		() =>
-			new Map<number | undefined, Beans>(
-				suggestions.bean.map((bean) => [bean.id, bean as Beans]),
-			),
-		[suggestions.bean],
+			new Map<number | undefined, Beans>(beans.map((bean) => [bean.id, bean])),
+		[beans],
 	);
 	const machineNameMap = useMemo(
-		() =>
-			new Map(suggestions.machine.map((machine) => [machine.id, machine.name])),
-		[suggestions.machine],
+		() => new Map(machines.map((machine) => [machine.id, machine.name])),
+		[machines],
 	);
 
 	const hasActiveFilters =
@@ -322,7 +317,6 @@ export default function History() {
 					</p>
 				)}
 
-				{/* Controls */}
 				<div className="flex flex-col gap-3 border-y border-line py-4 sm:flex-row sm:items-center">
 					{!brewerScoped && (
 						<SegmentedControl

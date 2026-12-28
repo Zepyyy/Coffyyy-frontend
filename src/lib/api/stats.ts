@@ -1,7 +1,11 @@
 import { db } from "@/db/db";
 import { BREW_METHODS, methodConfig } from "@/lib/brewMethods";
 import { flowLabel } from "@/lib/brewFormat";
-import { formatExtractionTime, parseExtractionTime } from "@/lib/utils";
+import {
+	formatExtractionTime,
+	newestFirst,
+	parseExtractionTime,
+} from "@/lib/utils";
 import type {
 	BeanBrewInsights,
 	BeanBrewParameterSummary,
@@ -14,15 +18,6 @@ import type {
 const TOP_RATED_THRESHOLD = 4;
 const MIN_BREWS_FOR_DIALED_IN = 3;
 const MAX_GRIND_SPREAD = 1;
-
-function sortByNewest(a: Brews, b: Brews) {
-	return +new Date(b.date) - +new Date(a.date);
-}
-
-/** A brew's method; legacy rows without one read as espresso. */
-function brewMethod(brew: Pick<Brews, "method">): BrewMethod {
-	return methodConfig(brew.method).method;
-}
 
 function average(values: Array<number | null>): number | null {
 	const numericValues = values.filter(
@@ -78,7 +73,7 @@ function mostCommon(values: Array<string | undefined | null>): string | null {
 export function methodsInBrews(
 	brews: Array<Pick<Brews, "method">>,
 ): BrewMethod[] {
-	const present = new Set(brews.map(brewMethod));
+	const present = new Set(brews.map((brew) => brew.method));
 	return BREW_METHODS.filter((method) => present.has(method));
 }
 
@@ -95,13 +90,12 @@ export function defaultMethodForBrews(
 			newest = brew;
 		}
 	}
-	return newest ? brewMethod(newest) : null;
+	return newest ? newest.method : null;
 }
 
 export function buildParameterSummary(
 	brews: Brews[],
 	method: BrewMethod,
-	usesTopRatedBrews: boolean,
 ): BeanBrewParameterSummary {
 	const config = methodConfig(method);
 	const averageBeanWeight = average(
@@ -140,11 +134,8 @@ export function buildParameterSummary(
 			? (mostCommon(brews.map((brew) => brew.heat)) as BrewHeat | null)
 			: null,
 		ratio: averageRatio,
-		_tasteScore: average(brews.map((brew) => brew.tasteScore ?? null)),
-		_strengthScore: average(brews.map((brew) => brew.strengthScore ?? null)),
 		_rating: average(brews.map((brew) => brew.overallRating ?? null)),
 		_basedOnCount: brews.length,
-		usesTopRatedBrews,
 	};
 }
 
@@ -162,14 +153,9 @@ function buildDialInState(
 		.map((brew) => brew.grindSize)
 		.filter((value): value is number => value != null);
 
-	const stableNumericGrind =
+	const stableGrind =
 		numericGrinds.length >= 2 &&
 		Math.max(...numericGrinds) - Math.min(...numericGrinds) <= MAX_GRIND_SPREAD;
-	const stableTextGrind =
-		numericGrinds.length === 0 &&
-		recentTopRatedBrews.length >= 2 &&
-		new Set(recentTopRatedBrews.map((brew) => brew.grindSize)).size === 1;
-	const stableGrind = stableNumericGrind || stableTextGrind;
 	const lastRating = brews[0]?.overallRating ?? null;
 
 	return {
@@ -181,9 +167,6 @@ function buildDialInState(
 			stableGrind &&
 			(lastRating ?? 0) >= TOP_RATED_THRESHOLD,
 		totalBrews: brews.length,
-		topRatedBrews: topRatedBrews.length,
-		lastRating,
-		stableGrind,
 	};
 }
 
@@ -205,8 +188,8 @@ export function buildBeanBrewInsights(
 	if (!chosen) return null;
 
 	const brews = allBrews
-		.filter((brew) => brewMethod(brew) === chosen)
-		.sort(sortByNewest);
+		.filter((brew) => brew.method === chosen)
+		.sort(newestFirst);
 
 	const topRatedBrews = brews.filter(
 		(brew) => (brew.overallRating ?? 0) >= TOP_RATED_THRESHOLD,
@@ -222,10 +205,10 @@ export function buildBeanBrewInsights(
 			: ratedBrews.filter((brew) => brew.overallRating === highestRating);
 	const bestSourceBrews =
 		topRatedBrews.length > 0 ? topRatedBrews : highestRatedBrews;
-	const averageTarget = buildParameterSummary(brews, chosen, false);
+	const averageTarget = buildParameterSummary(brews, chosen);
 	const bestTarget =
 		bestSourceBrews.length > 0
-			? buildParameterSummary(bestSourceBrews, chosen, topRatedBrews.length > 0)
+			? buildParameterSummary(bestSourceBrews, chosen)
 			: null;
 
 	const recentBrewScores = [...brews].reverse().map((brew) => ({
@@ -262,18 +245,8 @@ export function buildBeanDialInState(
 	return buildDialInState(
 		beanId,
 		method,
-		allBrews.filter((brew) => brewMethod(brew) === method).sort(sortByNewest),
+		allBrews.filter((brew) => brew.method === method).sort(newestFirst),
 	);
-}
-
-export async function getBrewCountForBean(bean: string): Promise<number> {
-	if (!bean) return 0;
-	return db.Brews.filter((brew) => String(brew.beanId) === bean).count();
-}
-
-export async function getUniqueBeansBrewedCount(): Promise<number> {
-	const beans = await db.Brews.toArray();
-	return new Set(beans.map((brew) => brew.beanId).filter(Boolean)).size;
 }
 
 /**
@@ -289,16 +262,6 @@ export async function getBeanBrewInsights(
 	return buildBeanBrewInsights(beanId, brews, method);
 }
 
-/** Methods a bean has brews in (BREW_METHODS order), for method switchers. */
-export async function getBeanMethods(
-	beanId: number | undefined,
-): Promise<BrewMethod[]> {
-	if (!beanId) return [];
-	return methodsInBrews(
-		await db.Brews.where("beanId").equals(beanId).toArray(),
-	);
-}
-
 /** Methods with at least one brew anywhere (BREW_METHODS order). */
 export async function getBrewMethodsInUse(): Promise<BrewMethod[]> {
 	return methodsInBrews(await db.Brews.toArray());
@@ -310,24 +273,17 @@ export async function getBrewCountForBeanId(
 ): Promise<number> {
 	if (!beanId) return 0;
 	return db.Brews.filter(
-		(b) => b.beanId === beanId && (!method || brewMethod(b) === method),
+		(b) => b.beanId === beanId && (!method || b.method === method),
 	).count();
 }
 
 /** Dial-in badge state per bean, each judged on the bean's most recent method. */
-export async function getBeanDialInStates(
-	beanIds?: number[],
-): Promise<BeanDialInState[]> {
+export async function getBeanDialInStates(): Promise<BeanDialInState[]> {
 	const brews = await db.Brews.toArray();
-	const relevantIds = new Set(
-		beanIds?.filter((beanId): beanId is number => typeof beanId === "number") ??
-			[],
-	);
 	const brewsByBean = new Map<number, Brews[]>();
 
 	for (const brew of brews) {
 		if (brew.beanId == null) continue;
-		if (relevantIds.size > 0 && !relevantIds.has(brew.beanId)) continue;
 
 		const existing = brewsByBean.get(brew.beanId) ?? [];
 		existing.push(brew);

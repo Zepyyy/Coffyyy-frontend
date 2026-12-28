@@ -70,11 +70,6 @@ function StepHeading({
 
 export default function BeansLog() {
 	const [form, setForm] = useState<BeanForm>(INITIAL);
-	const [customOrigin, setCustomOrigin] = useState("");
-	const [customVariety, setCustomVariety] = useState("");
-	const [customFlavor, setCustomFlavor] = useState("");
-	const [customProcess, setCustomProcess] = useState("");
-	const [customBrand, setCustomBrand] = useState("");
 	const [fieldErrors, setFieldErrors] = useState<
 		Partial<Record<keyof BeanForm, string>>
 	>({});
@@ -115,25 +110,6 @@ export default function BeansLog() {
 		clearFieldError(field);
 	}
 
-	function selectCustom(field: keyof BeanForm, value: string) {
-		setField(field, value.trim());
-	}
-
-	function addCustom(
-		field: "process" | "origin" | "variety" | "flavors",
-		value: string,
-		clearFn: () => void,
-	) {
-		const val = value.trim();
-		if (!val) return;
-		const current = form[field] as string[];
-		if (!current.includes(val)) {
-			setForm((f) => ({ ...f, [field]: [...(f[field] as string[]), val] }));
-		}
-		clearFieldError(field);
-		clearFn();
-	}
-
 	const moreFilled = [
 		form.roastLevel,
 		form.botanic,
@@ -152,33 +128,28 @@ export default function BeansLog() {
 		}
 
 		setIsSaving(true);
-		try {
-			const roast = Number(form.roastLevel);
-			const result = await addBean({
-				name: form.name,
-				brand: form.brand,
-				rating: 0,
-				status: "New",
-				process: form.process,
-				botanic: oneOf(beanBotanicValues, form.botanic, ""),
-				designation: oneOf(beanDesignationValues, form.designation, ""),
-				origin: form.origin,
-				variety: form.variety,
-				roastLevel: Number.isFinite(roast) && roast > 0 ? roast : -1,
-				dominantNote: oneOf(beanDominantNoteValues, form.dominantNote, ""),
-				flavors: form.flavors,
-				finished: false,
-			});
-			if (result instanceof Error) {
-				setStatus(result.message);
-			} else {
-				setSavedBeanId(result);
-			}
-		} catch {
-			setStatus("Save failed — try again.");
-		} finally {
-			setIsSaving(false);
+		const roast = Number(form.roastLevel);
+		const result = await addBean({
+			name: form.name,
+			brand: form.brand,
+			rating: 0,
+			status: "New",
+			process: form.process,
+			botanic: oneOf(beanBotanicValues, form.botanic, ""),
+			designation: oneOf(beanDesignationValues, form.designation, ""),
+			origin: form.origin,
+			variety: form.variety,
+			roastLevel: Number.isFinite(roast) && roast > 0 ? roast : -1,
+			dominantNote: oneOf(beanDominantNoteValues, form.dominantNote, ""),
+			flavors: form.flavors,
+			finished: false,
+		});
+		if (result instanceof Error) {
+			setStatus(result.message);
+		} else {
+			setSavedBeanId(result);
 		}
+		setIsSaving(false);
 	}
 
 	// Success: offer the natural next step.
@@ -239,7 +210,6 @@ export default function BeansLog() {
 
 				<section className="mb-8 rounded-xl border border-line bg-paper-raised p-4 shadow-card sm:p-6 lg:p-8">
 					<form onSubmit={handleSubmit} className="space-y-12">
-						{/* 01 — Identity */}
 						<section className="space-y-6">
 							<StepHeading
 								index="01"
@@ -279,14 +249,10 @@ export default function BeansLog() {
 									selected={form.brand}
 									onChange={(v) => setField("brand", v)}
 									placeholder="e.g. Onyx Coffee Lab"
-									customInput={customBrand}
-									onCustomChange={setCustomBrand}
-									onCustomAdd={() => selectCustom("brand", customBrand)}
 								/>
 							</div>
 						</section>
 
-						{/* 02 — Origin & process */}
 						<section className="space-y-6">
 							<StepHeading
 								index="02"
@@ -299,11 +265,6 @@ export default function BeansLog() {
 									suggestions={suggestions.origins}
 									selected={form.origin}
 									onToggle={(v) => toggleItem("origin", v)}
-									customInput={customOrigin}
-									onCustomChange={setCustomOrigin}
-									onCustomAdd={() =>
-										addCustom("origin", customOrigin, () => setCustomOrigin(""))
-									}
 									placeholder="Type a country or region…"
 									requiredField={fieldErrors.origin}
 								/>
@@ -315,20 +276,12 @@ export default function BeansLog() {
 									suggestions={suggestions.processes}
 									selected={form.process}
 									onToggle={(v) => toggleItem("process", v)}
-									customInput={customProcess}
-									onCustomChange={setCustomProcess}
-									onCustomAdd={() =>
-										addCustom("process", customProcess, () =>
-											setCustomProcess(""),
-										)
-									}
 									placeholder="e.g. Honey, Washed…"
 									requiredField={fieldErrors.process}
 								/>
 							</div>
 						</section>
 
-						{/* 03 — Flavor */}
 						<section className="space-y-6">
 							<StepHeading
 								index="03"
@@ -353,13 +306,6 @@ export default function BeansLog() {
 									suggestions={suggestions.flavors}
 									selected={form.flavors}
 									onToggle={(v) => toggleItem("flavors", v)}
-									customInput={customFlavor}
-									onCustomChange={setCustomFlavor}
-									onCustomAdd={() =>
-										addCustom("flavors", customFlavor, () =>
-											setCustomFlavor(""),
-										)
-									}
 									placeholder="e.g. Blueberry, Dark chocolate…"
 									requiredField={fieldErrors.flavors}
 								/>
@@ -472,13 +418,6 @@ export default function BeansLog() {
 											suggestions={suggestions.varieties}
 											selected={form.variety}
 											onToggle={(v) => toggleItem("variety", v)}
-											customInput={customVariety}
-											onCustomChange={setCustomVariety}
-											onCustomAdd={() =>
-												addCustom("variety", customVariety, () =>
-													setCustomVariety(""),
-												)
-											}
 											placeholder="e.g. Gesha, Bourbon…"
 										/>
 									</div>

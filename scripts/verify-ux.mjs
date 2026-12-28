@@ -1,8 +1,8 @@
-// Run against an isolated browser: npm run dev -- --host 127.0.0.1, then node scripts/verify-ux.mjs.
+// Run against an isolated browser: npm run dev -- --host 127.0.0.1 --port 5183, then node scripts/verify-ux.mjs.
 // Seeds only the disposable Playwright context. Screenshots go to /tmp.
 import { chromium } from "playwright";
 import assert from "node:assert/strict";
-const BASE = process.env.BASE_URL ?? "http://127.0.0.1:5173";
+import { BASE, seed } from "./seed.mjs";
 const browser = await chromium.launch({
 	headless: true,
 	...(process.env.CHROMIUM_EXECUTABLE_PATH
@@ -13,103 +13,35 @@ try {
 	const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 	page.setDefaultTimeout(10000);
 	const errors = [];
-	page.on("pageerror", (e) => {
-		errors.push(e.message);
-		undefined;
-	});
-	await page.goto(BASE);
+	page.on("pageerror", (e) => errors.push(e.message));
+	await seed(page);
 	await page.evaluate(async () => {
 		const { db } = await import("/src/db/db.ts");
-		const bean = {
-			id: 101,
-			localId: "ux-bean",
-			name: "Moonwalk",
-			rating: 0,
-			status: "New",
-			roastLevel: 3,
-			origin: ["Colombia"],
-			process: ["Washed"],
-			variety: [],
-			brand: "Test Roaster",
-			botanic: "Arabica",
-			designation: "Pure Origin",
-			flavors: [],
-			finished: false,
-			dominantNote: "Fruity",
-		};
-		await db.Beans.bulkPut([
-			bean,
-			{
-				...bean,
-				id: 102,
-				localId: "ux-bean-2",
-				name: "Altura",
-				process: ["Natural"],
-				status: "Excellent",
-			},
-		]);
-		const brewer = {
-			id: 201,
-			localId: "ux-brewer",
-			name: "Kitchen",
-			method: "espresso",
-			brand: "Test",
-			model: "One",
-		};
+		await db.Beans.put({
+			...(await db.Beans.get(101)),
+			id: 102,
+			localId: "ux-bean-2",
+			name: "Altura",
+			process: ["Natural"],
+			status: "Excellent",
+		});
 		await db.Machines.bulkPut([
-			brewer,
-			{ ...brewer, id: 202, localId: "ux-brewer-2" },
+			{
+				...(await db.Machines.get(201)),
+				id: 202,
+				localId: "ux-brewer-2",
+			},
 			{ id: 203, localId: "ux-brewer-3", name: "V60", method: "pour-over" },
 		]);
-		const recipe = {
-			id: 301,
-			localId: "ux-recipe",
-			name: "Morning target",
-			method: "espresso",
-			beanId: 101,
-			beanWeight: 18,
-			brewWeight: 36,
-			createdAt: new Date(),
-		};
-		await db.Recipes.bulkPut([
-			recipe,
-			{
-				...recipe,
-				id: 302,
-				localId: "ux-recipe-2",
-				name: "V60 target",
-				method: "pour-over",
-				waterTemp: 92,
-			},
-		]);
+		await db.Recipes.put({
+			...(await db.Recipes.get(301)),
+			id: 302,
+			localId: "ux-recipe-2",
+			name: "V60 target",
+			method: "pour-over",
+			waterTemp: 92,
+		});
 		await db.Brews.bulkPut([
-			{
-				id: 401,
-				localId: "ux-brew1",
-				beanId: 101,
-				machineId: 201,
-				recipeId: 301,
-				method: "espresso",
-				date: new Date(Date.now() - 86400000),
-				grindSize: 12,
-				beanWeight: 18,
-				brewWeight: 36,
-				extractionTime: "28",
-				overallRating: 5,
-				notes: "Chocolate finish",
-			},
-			{
-				id: 402,
-				localId: "ux-brew2",
-				beanId: 101,
-				machineId: 201,
-				method: "espresso",
-				date: new Date(),
-				grindSize: 15,
-				beanWeight: 18,
-				brewWeight: 40,
-				overallRating: 3,
-			},
 			{
 				id: 403,
 				localId: "ux-brew3",

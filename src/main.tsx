@@ -75,31 +75,11 @@ db.open().then(
 										<Route path="machine" element={<MachinesLog />} />
 										<Route path="recipe" element={<LegacyRecipeRedirect />} />
 									</Route>
-									{/* Legacy redirects */}
-									<Route
-										path="brew"
-										element={<Navigate to="/log/brew" replace />}
-									/>
 									<Route path="beans/:BeanId" element={<Bean />} />
 									<Route path="dev" element={<Dev />} />
-									<Route path="buttons" element={<Buttons />} />
-									{/*<Route path="beans" element={<Navigate to="/log/bean" replace />} />*/}
-									<Route
-										path="machines"
-										element={<Navigate to="/log/machine" replace />}
-									/>
-									<Route
-										path="database"
-										element={<Navigate to="/library" replace />}
-									/>
-									<Route
-										path="stats"
-										element={<Navigate to="/brews" replace />}
-									/>
-									<Route
-										path="workflows/*"
-										element={<Navigate to="/log" replace />}
-									/>
+									{import.meta.env.DEV && (
+										<Route path="buttons" element={<Buttons />} />
+									)}
 									<Route path="/*" element={<CatchAll />} />
 								</Route>
 							</Routes>

@@ -13,19 +13,6 @@ export const useHistoryBrews = (search: string, minRating: number | null) => {
 	);
 };
 
-export const useHistoryStats = () => {
-	return useLiveQuery(() => brewStatsApi.getHistorySidebarStats(), []);
-};
-
-export const useBrewSuggestions = () => {
-	return (
-		useLiveQuery(() => brewStatsApi.getBrewSuggestions(), []) ?? {
-			bean: [],
-			machine: [],
-		}
-	);
-};
-
 export const useLatestUnratedBrew = (excludedIds: readonly number[] = []) => {
 	return (
 		useLiveQuery(
@@ -70,10 +57,6 @@ export const useBrewFormStart = (entry: brewStatsApi.BrewEntry) => {
 		[beanParam, recipeParam, methodParam, brewerParam, preferredBrewers],
 	);
 	return result?.key === key ? result.start : undefined;
-};
-
-export const useLastBrew = () => {
-	return useLiveQuery(() => brewStatsApi.getLastBrew(), []) ?? null;
 };
 
 export const useBrewsForBeanId = (beanId: number | undefined) => {

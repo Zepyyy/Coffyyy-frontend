@@ -8,12 +8,7 @@
  * real colour and shading; the dither supplies the texture.
  */
 
-import {
-	createDitherGL,
-	type DitherGL,
-	type Mask,
-	type Zone,
-} from "./dither-gl";
+import { createDitherGL, type DitherGL, type Mask } from "./dither-gl";
 
 export type Box = { x: number; y: number; w: number; h: number };
 
@@ -32,20 +27,14 @@ export type SceneEnv = {
 	/** Field size in CSS pixels. */
 	W: number;
 	H: number;
-	/** Pointer in field space; `a` eases 0 (absent) to 1 (present). */
-	pointer: { x: number; y: number; a: number };
 	/** Live content rects, plus a shared horizontal `frame` for scene sizing. */
 	anchors: Record<string, Box>;
 	/** Dark paper: dots read lighter, so colours usually need their own values. */
 	dark: boolean;
 };
 
-export type Layers = {
-	dither: CanvasRenderingContext2D;
-};
-
 /** Draw with black (ink) or a colour at the wanted alpha. Erase with destination-out. */
-export type Scene = (layers: Layers, env: SceneEnv) => void;
+export type Scene = (c: CanvasRenderingContext2D, env: SceneEnv) => void;
 
 /**
  * The owner's print. Fine (1px dots, blue noise) dissolves into continuous
@@ -82,7 +71,7 @@ const RECOVER_BELOW = 4;
 const RELEASE_S = 0.6;
 const STILL_T = 30;
 type Rgb = [number, number, number];
-type Palette = { ink: Rgb; paper: Rgb; accent: Rgb; gain: number };
+type Palette = { ink: Rgb; paper: Rgb; gain: number };
 
 function colorReader() {
 	const c = document.createElement("canvas");
@@ -132,24 +121,10 @@ export function createGrain(options: GrainOptions): GrainEngine {
 	const ctx: CanvasRenderingContext2D = maybeCtx;
 	const readColor = colorReader();
 	// Dev only: `?grainDots=fine` keeps 1px dots on software WebGL, for stills.
-	const devParams = import.meta.env.DEV
-		? new URLSearchParams(location.search)
-		: new URLSearchParams();
-	const fine = devParams.get("grainDots") === "fine";
-	// Dev only: `?grainDot=2&grainMask=bayer&grainCoverage=0.8` overrides the
-	// print, to compare materials side by side.
-	const materialOf = (p: Print): Material => {
-		const base = MATERIALS[p];
-		const dot = Number(devParams.get("grainDot")) || base.dot;
-		const m = devParams.get("grainMask");
-		const cov = Number(devParams.get("grainCoverage")) || base.coverage;
-		return {
-			dot,
-			mask: m === "bayer" || m === "blue" ? m : base.mask,
-			coverage: cov,
-		};
-	};
-	let material = materialOf(options.print ?? "fine");
+	const fine =
+		import.meta.env.DEV &&
+		new URLSearchParams(location.search).get("grainDots") === "fine";
+	let material = MATERIALS[options.print ?? "fine"];
 
 	let W = 0;
 	let H = 0;
@@ -158,17 +133,12 @@ export function createGrain(options: GrainOptions): GrainEngine {
 	let palette: Palette = {
 		ink: [90, 80, 70],
 		paper: [252, 251, 248],
-		accent: [180, 130, 80],
 		gain: 1,
 	};
 	let anchors: Record<string, Box> = {};
 	let quietKey = "";
 	let lastScan = 0;
 
-	const pointer = { x: 0, y: 0, a: 0 };
-	let aimX = 0;
-	let aimY = 0;
-	let pointerOn = false;
 	let motion = true;
 	let visible = true;
 	let disposed = false;
@@ -192,7 +162,6 @@ export function createGrain(options: GrainOptions): GrainEngine {
 		palette = {
 			ink: readColor(cs.getPropertyValue("--grain-ink").trim(), palette.ink),
 			paper: readColor(cs.getPropertyValue("--paper").trim(), palette.paper),
-			accent: readColor(cs.getPropertyValue("--accent").trim(), palette.accent),
 			gain: Number.parseFloat(cs.getPropertyValue("--grain-gain")) || 1,
 		};
 		gl.setPalette({ ...palette, dark: isDark() });
@@ -236,7 +205,7 @@ export function createGrain(options: GrainOptions): GrainEngine {
 			.join(";")}`;
 		if (key === quietKey) return;
 		quietKey = key;
-		gl.setZones(zones as Zone[], 1 / ditherScale, H);
+		gl.setZones(zones, 1 / ditherScale, H);
 	}
 
 	function layout() {
@@ -281,18 +250,14 @@ export function createGrain(options: GrainOptions): GrainEngine {
 	function render(t: number, dt: number, instant: boolean) {
 		if (!W || !H) return;
 		prepare(ctx, ditherScale, ditherScale);
-		scene(
-			{ dither: ctx },
-			{
-				t,
-				dt,
-				W,
-				H,
-				pointer,
-				anchors,
-				dark: isDark(),
-			},
-		);
+		scene(ctx, {
+			t,
+			dt,
+			W,
+			H,
+			anchors,
+			dark: isDark(),
+		});
 		gl.frame(source, dt, instant, clock < releaseUntil ? 0 : 1);
 		frames++;
 	}
@@ -311,11 +276,6 @@ export function createGrain(options: GrainOptions): GrainEngine {
 		last = now;
 		lastDraw = now;
 		clock += dt;
-		// Scenes get a pointer with mass, so a flick of the mouse is a slow lean.
-		const glide = pointer.a < 0.02 ? 1 : 1 - Math.exp(-dt * 3.5);
-		pointer.x += (aimX - pointer.x) * glide;
-		pointer.y += (aimY - pointer.y) * glide;
-		pointer.a += ((pointerOn ? 1 : 0) - pointer.a) * (1 - Math.exp(-dt * 1.6));
 		if (now - lastScan > 900) {
 			lastScan = now;
 			scanDom();
@@ -338,28 +298,10 @@ export function createGrain(options: GrainOptions): GrainEngine {
 		raf = 0;
 	}
 
-	const onPointer = (e: PointerEvent) => {
-		if (e.pointerType !== "mouse" && e.type === "pointermove") return;
-		const b = root.getBoundingClientRect();
-		aimX = e.clientX - b.left;
-		aimY = e.clientY - b.top;
-		pointerOn = true;
-	};
-	const onLeave = () => {
-		pointerOn = false;
-	};
-	const onRelease = (e: PointerEvent) => {
-		if (e.pointerType !== "mouse") pointerOn = false;
-	};
 	const onVisibility = () => {
 		if (document.hidden) stop();
 		else start();
 	};
-	window.addEventListener("pointermove", onPointer, { passive: true });
-	window.addEventListener("pointerdown", onPointer, { passive: true });
-	window.addEventListener("pointerup", onRelease, { passive: true });
-	window.addEventListener("pointercancel", onRelease, { passive: true });
-	document.documentElement.addEventListener("pointerleave", onLeave);
 	document.addEventListener("visibilitychange", onVisibility);
 	const io = new IntersectionObserver(([entry]) => {
 		visible = entry.isIntersecting;
@@ -375,14 +317,8 @@ export function createGrain(options: GrainOptions): GrainEngine {
 			if (!motion) renderStill();
 		},
 		setPrint(next) {
-			const m = materialOf(next);
-			if (
-				m.dot === material.dot &&
-				m.mask === material.mask &&
-				m.coverage === material.coverage
-			)
-				return;
-			material = m;
+			if (material === MATERIALS[next]) return;
+			material = MATERIALS[next];
 			// A new lattice: re-dither from the source rather than re-map old dots.
 			layout();
 			if (motion) render(clock, 0, true);
@@ -417,11 +353,6 @@ export function createGrain(options: GrainOptions): GrainEngine {
 			disposed = true;
 			stop();
 			io.disconnect();
-			window.removeEventListener("pointermove", onPointer);
-			window.removeEventListener("pointerdown", onPointer);
-			window.removeEventListener("pointerup", onRelease);
-			window.removeEventListener("pointercancel", onRelease);
-			document.documentElement.removeEventListener("pointerleave", onLeave);
 			document.removeEventListener("visibilitychange", onVisibility);
 			gl.dispose();
 		},

@@ -1,28 +1,28 @@
+import { useState } from "react";
+import OptionChips from "@/components/log/OptionChips";
 import { cn } from "@/lib/utils";
 
 export default function SingleChoiceChips({
 	options,
-	unknown,
 	selected,
 	onChange,
-	customInput,
-	onCustomChange,
-	onCustomAdd,
 	placeholder,
 	requiredField,
 }: {
 	options: string[];
-	unknown?: string;
 	selected: string;
 	onChange: (v: string) => void;
-	customInput: string;
-	onCustomChange: (v: string) => void;
-	onCustomAdd: () => void;
 	placeholder: string;
 	requiredField?: string;
 }) {
+	const [draft, setDraft] = useState("");
+	const pending = draft.trim();
+	function commit() {
+		if (pending) onChange(pending);
+		setDraft("");
+	}
 	const allChips = [
-		...new Set([...options, selected, customInput.trim()].filter(Boolean)),
+		...new Set([...options, selected, pending].filter(Boolean)),
 	];
 	return (
 		<div
@@ -31,46 +31,20 @@ export default function SingleChoiceChips({
 				requiredField && "rounded-sm border border-destructive/60 p-2",
 			)}
 		>
-			<div className="flex flex-wrap gap-1.5">
-				{allChips.map((opt) => (
-					<button
-						key={opt}
-						type="button"
-						onClick={() => onChange(selected === opt ? "" : opt)}
-						className={cn(
-							"flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-sans text-sm transition-all",
-							opt === unknown
-								? selected === opt
-									? "border-primary bg-primary/5 text-primary-900 dark:text-primary-200 border-dashed"
-									: "border-primary/30 bg-background text-muted-foreground hover:border-primary hover:text-foreground border-dashed"
-								: selected === opt
-									? "border-primary/30 bg-primary/25 text-primary-900 dark:text-primary-200"
-									: "border-border bg-background text-muted-foreground hover:border-primary/60 hover:dark:border-primary/40 hover:text-foreground",
-						)}
-					>
-						{opt}
-					</button>
-				))}
-			</div>
+			<OptionChips options={allChips} value={selected} onChange={onChange} />
 			<div className="flex gap-2">
 				<input
 					className="flex-1 rounded-lg border border-line-strong bg-paper-raised px-3 py-1.5 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
 					placeholder={placeholder}
-					value={customInput}
-					onChange={(e) => onCustomChange(e.target.value)}
+					value={draft}
+					onChange={(e) => setDraft(e.target.value)}
 					onKeyDown={(e) => {
 						if (e.key === "Enter" || e.key === ",") {
 							e.preventDefault();
-							onCustomAdd();
+							commit();
 						}
 					}}
-					onBlur={() => {
-						const val = customInput.trim();
-						if (val) {
-							onChange(val);
-							onCustomChange("");
-						}
-					}}
+					onBlur={commit}
 				/>
 			</div>
 			{requiredField && (

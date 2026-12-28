@@ -38,7 +38,6 @@ export type BrewMethodConfig = {
 };
 
 export const BREW_METHODS: readonly BrewMethod[] = brewMethodValues;
-export const BREW_HEATS: readonly BrewHeat[] = brewHeatValues;
 
 const range = (from: number, to: number) =>
 	Array.from({ length: to - from + 1 }, (_, i) => from + i);

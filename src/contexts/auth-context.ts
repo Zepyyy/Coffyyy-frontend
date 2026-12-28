@@ -1,6 +1,4 @@
 import { createContext } from "react";
-import type * as authApi from "@/lib/api/auth";
-import type { WorkspaceSnapshot } from "@/lib/api/workspace";
 
 export const JOURNAL_TOO_LARGE =
 	"Your journal is too large for the cloud. It is safe in this browser; export a backup to be sure.";
@@ -23,13 +21,11 @@ export type LinkState = "connecting" | "confirm";
 
 export type AuthContextValue = {
 	status: AuthStatus;
-	session: authApi.SessionState | null;
 	enrollment: { workspaceId: number; syncCode: string } | null;
 	isBusy: boolean;
 	hasPendingChanges: boolean;
 	lastSyncedAt: number | null;
 	lastError: string | null;
-	conflictSnapshot: WorkspaceSnapshot | null;
 	linkState: LinkState | null;
 	connectLink: () => Promise<void>;
 	dismissLink: () => void;

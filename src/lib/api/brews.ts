@@ -1,29 +1,10 @@
 import { BREW_METHODS } from "@/lib/brewMethods";
 import { db } from "@/db/db";
 import { adviseShot, type ShotAdvice } from "@/lib/espresso";
-import type { BeanCardProps } from "@/types/BeanTypes";
-import type { BrewMethod, BrewSuggestions, Brews } from "@/types/BrewTypes";
-import type { MachineCardProps } from "@/types/MachineTypes";
+import { bestRated } from "@/lib/beanPicks";
+import { newestFirst } from "@/lib/utils";
+import type { BrewMethod, Brews } from "@/types/BrewTypes";
 import type { Recipes } from "@/types/RecipeTypes";
-
-export type HistorySidebarStats = {
-	total: number;
-	uniqueBeans: number;
-	avgRating: number | null;
-	last7Days: number;
-	topMachine: number | null;
-};
-
-function sortBrews(list: Brews[], order: "newest" | "oldest"): Brews[] {
-	const sorted = [...list];
-	const dateMs = (d: Date | string) => +new Date(d);
-	if (order === "newest") {
-		sorted.sort((a, b) => dateMs(b.date) - dateMs(a.date));
-	} else {
-		sorted.sort((a, b) => dateMs(a.date) - dateMs(b.date));
-	}
-	return sorted;
-}
 
 async function getBrewNameMaps() {
 	const [beans, machines, recipes] = await Promise.all([
@@ -95,10 +76,10 @@ export async function getGrindSettingsForBean(
 	return [...byGrind.entries()]
 		.map(([grindSize, list]) => ({
 			grindSize,
-			lastBrew: list.sort((a, b) => +new Date(b.date) - +new Date(a.date))[0],
+			lastBrew: list.sort(newestFirst)[0],
 			shotCount: list.length,
 		}))
-		.sort((a, b) => +new Date(b.lastBrew.date) - +new Date(a.lastBrew.date))
+		.sort((a, b) => newestFirst(a.lastBrew, b.lastBrew))
 		.slice(0, 6);
 }
 
@@ -110,29 +91,8 @@ export async function getLastBrewForBean(
 	beanId: number | undefined,
 	method?: BrewMethod,
 ): Promise<Brews | null> {
-	if (!beanId) return null;
-	const brews = await db.Brews.filter(
-		(b) => b.beanId === beanId && (!method || b.method === method),
-	).toArray();
-	if (brews.length === 0) return null;
-	return brews.sort((a, b) => +new Date(b.date) - +new Date(a.date))[0];
-}
-
-/**
- * The Brewer the next brew most likely uses: the one behind the newest brew
- * (of `method`, when given), else the first Brewer. Null when none exists.
- */
-export async function getLastUsedMachineId(
-	method?: BrewMethod,
-): Promise<number | null> {
-	const machines = (await db.Machines.toArray()).filter(
-		(m) => !method || m.method === method,
-	);
-	if (machines.length === 0) return null;
-	const ids = new Set(machines.map((m) => m.id));
-	const brews = await db.Brews.orderBy("date").reverse().toArray();
-	const last = brews.find((b) => b.machineId != null && ids.has(b.machineId));
-	return last?.machineId ?? machines[0].id;
+	const brews = await getBrewsForBeanId(beanId);
+	return brews.find((b) => !method || b.method === method) ?? null;
 }
 
 /** What to set for the next espresso of one bean; null without a bean. */
@@ -246,12 +206,6 @@ export async function getBrewFormStart({
 	};
 }
 
-/** The most recent brew overall. */
-export async function getLastBrew(): Promise<Brews | null> {
-	const brews = await db.Brews.orderBy("date").reverse().toArray();
-	return brews[0] ?? null;
-}
-
 export async function getBrewsForHistoryView(
 	search: string,
 	minRating: number | null,
@@ -283,56 +237,7 @@ export async function getBrewsForHistoryView(
 	if (minRating !== null) {
 		list = list.filter((b) => (b.overallRating ?? 0) >= minRating);
 	}
-	return sortBrews(list, "newest");
-}
-
-export async function getHistorySidebarStats(): Promise<HistorySidebarStats> {
-	const brews = await db.Brews.toArray();
-	if (brews.length === 0) {
-		return {
-			total: 0,
-			uniqueBeans: 0,
-			avgRating: null,
-			last7Days: 0,
-			topMachine: null,
-		};
-	}
-	const beans = new Set(
-		brews.map((b) => b.beanId).filter((n): n is number => Boolean(n)),
-	);
-	const ratedBrews = brews.filter((b) => b.overallRating != null);
-	const sum = ratedBrews.reduce(
-		(s, b) => s + (Number(b.overallRating) || 0),
-		0,
-	);
-	const avg = ratedBrews.length > 0 ? sum / ratedBrews.length : null;
-	const now = Date.now();
-	const weekMs = 7 * 24 * 60 * 60 * 1000;
-	const last7Days = brews.filter(
-		(b) => now - +new Date(b.date) <= weekMs,
-	).length;
-
-	const machineCounts = new Map<number, number>();
-	for (const b of brews) {
-		if (!b.machineId) continue;
-		machineCounts.set(b.machineId, (machineCounts.get(b.machineId) ?? 0) + 1);
-	}
-	let topMachine: number | null = null;
-	let top = 0;
-	for (const [name, count] of machineCounts) {
-		if (count > top) {
-			top = count;
-			topMachine = name;
-		}
-	}
-
-	return {
-		total: brews.length,
-		uniqueBeans: beans.size,
-		avgRating: avg,
-		last7Days,
-		topMachine,
-	};
+	return list.sort(newestFirst);
 }
 
 export async function getBrewsForBeanId(
@@ -340,7 +245,7 @@ export async function getBrewsForBeanId(
 ): Promise<Brews[]> {
 	if (!beanId) return [];
 	const brews = await db.Brews.filter((b) => b.beanId === beanId).toArray();
-	return brews.sort((a, b) => +new Date(b.date) - +new Date(a.date));
+	return brews.sort(newestFirst);
 }
 
 /** Highest-rated pour-over for this bean, using recency to break ties. */
@@ -348,45 +253,5 @@ export async function getPourOverSetupBrew(
 	beanId: number | undefined,
 ): Promise<Brews | null> {
 	const brews = await getBrewsForBeanId(beanId);
-	let best: Brews | null = null;
-	for (const brew of brews) {
-		if (brew.method !== "pour-over") continue;
-		if (
-			!best ||
-			(brew.overallRating ?? -Infinity) > (best.overallRating ?? -Infinity)
-		) {
-			best = brew;
-		}
-	}
-	return best;
-}
-
-export async function getBrewSuggestions(): Promise<BrewSuggestions> {
-	const beans = await db.Beans.toArray().then((b) =>
-		b.map((b) => ({
-			id: b.id,
-			localId: b.localId,
-			name: b.name,
-			origin: b.origin,
-			dominantNote: b.dominantNote,
-			process: b.process,
-			roastLevel: b.roastLevel,
-			status: b.status,
-		})),
-	);
-	const machines = await db.Machines.toArray().then((b) =>
-		b.map((b) => ({
-			id: b.id,
-			localId: b.localId,
-			name: b.name,
-			method: b.method,
-		})),
-	);
-	const BeanCardProps = beans as Array<BeanCardProps>;
-	const MachineCardProps = machines as Array<MachineCardProps>;
-
-	return {
-		bean: BeanCardProps,
-		machine: MachineCardProps,
-	};
+	return bestRated(brews.filter((brew) => brew.method === "pour-over"));
 }

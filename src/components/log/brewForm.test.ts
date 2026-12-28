@@ -52,13 +52,10 @@ describe("methodDefaults", () => {
 			brewWeight: pourOver.brewWeight.default,
 			targetRatio: undefined,
 			extractionTime: "",
-			flow: "",
-			waterTemp: pourOver.waterTemp?.default,
 			heat: undefined,
 			notes: "",
 		});
 		expect(methodDefaults("moka").heat).toBe("medium");
-		expect(methodDefaults("espresso").waterTemp).toBeUndefined();
 	});
 });
 
@@ -73,9 +70,9 @@ describe("dialsFromBrew", () => {
 			beanWeight: 18,
 			brewWeight: 40,
 			extractionTime: "",
-			flow: "",
 			notes: "",
 		});
+		expect(dials.flow).toBeUndefined();
 	});
 
 	it("only carries extras the method shows", () => {
@@ -90,17 +87,8 @@ describe("dialsFromBrew", () => {
 			"moka",
 		);
 		expect(moka.extractionTime).toBe("");
-		expect(moka.flow).toBe("");
+		expect(moka.flow).toBeUndefined();
 		expect(moka.heat).toBe("low");
-		expect(moka.waterTemp).toBeUndefined();
-
-		const pourOver = dialsFromBrew(
-			brew({ method: "pour-over", brewWeight: 250 }),
-			"pour-over",
-		);
-		expect(pourOver.waterTemp).toBe(
-			methodConfig("pour-over").waterTemp?.default,
-		);
 	});
 
 	it("clamps weights to the method's dial range", () => {
@@ -116,11 +104,7 @@ describe("dialsFromBrew", () => {
 
 describe("dialsFromRecipe", () => {
 	it("sets the recipe's targets and keeps the grind it leaves open", () => {
-		const current = {
-			...methodDefaults("pour-over"),
-			grindSize: 22,
-			flow: "x",
-		};
+		const current = { ...methodDefaults("pour-over"), grindSize: 22 };
 		const dials = dialsFromRecipe(
 			recipe({ extractionTime: "180", waterTemp: 94, notes: "50g bloom" }),
 			current,
@@ -131,9 +115,6 @@ describe("dialsFromRecipe", () => {
 			grindSize: 22,
 			beanWeight: 15,
 			brewWeight: 250,
-			extractionTime: "180",
-			waterTemp: 94,
-			notes: "50g bloom",
 		});
 	});
 
@@ -144,18 +125,13 @@ describe("dialsFromRecipe", () => {
 			"pour-over",
 		);
 		expect(dials.grindSize).toBe(18);
-		expect(dials.extractionTime).toBe("");
 	});
 });
 
 describe("brewWeightForRatio", () => {
-	it("multiplies the dose and stays on the dial", () => {
-		expect(brewWeightForRatio(18, 2, "espresso")).toBe(36);
-		expect(brewWeightForRatio(15, 16, "pour-over")).toBe(240);
-		expect(brewWeightForRatio(30, 17, "pour-over")).toBe(510);
-		expect(brewWeightForRatio(24, 2.5, "espresso")).toBe(
-			methodConfig("espresso").brewWeight.max,
-		);
+	it("multiplies the dose, past the dial's range too", () => {
+		expect(brewWeightForRatio(15, 16)).toBe(240);
+		expect(brewWeightForRatio(30, 17)).toBe(510);
 	});
 });
 
@@ -175,6 +151,7 @@ describe("toNewBrew", () => {
 		machineId: 2,
 		recipeId: 7,
 		...methodDefaults("pour-over"),
+		waterTemp: 93,
 		flow: "Even",
 		heat: "high",
 		notes: "  slow pours ",
@@ -222,18 +199,12 @@ describe("dialsForRepeat", () => {
 			beanWeight: 18,
 			brewWeight: 40,
 			extractionTime: "",
-			flow: "",
 			notes: "",
 		});
+		expect(dials.flow).toBeUndefined();
 	});
 
-	it("keeps pour-over temp and moka heat", () => {
-		expect(
-			dialsForRepeat(
-				brew({ method: "pour-over", brewWeight: 250, waterTemp: 92 }),
-				"pour-over",
-			).waterTemp,
-		).toBe(92);
+	it("keeps moka heat", () => {
 		expect(
 			dialsForRepeat(
 				brew({ method: "moka", brewWeight: 100, heat: "low" }),

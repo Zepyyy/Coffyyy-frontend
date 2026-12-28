@@ -9,7 +9,8 @@ import {
 	type BrewSession,
 } from "@/components/log/brewSession";
 import { clockTime, pourGuide, V60_STARTER_POURS } from "@/lib/pourSchedule";
-import { chipClass, inputClass } from "@/components/log/formStyles";
+import Chip from "@/components/log/Chip";
+import { inputClass } from "@/components/log/formStyles";
 import ShotPlan from "@/components/log/ShotPlan";
 import ShotResultForm from "@/components/log/ShotResultForm";
 import ShotTimer from "@/components/log/ShotTimer";
@@ -25,14 +26,15 @@ import { ChevronDown, Plus, RotateCcw, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createSearchParams, Link, useSearchParams } from "react-router";
 import { Button } from "@/components/ui/button";
+import Notice from "@/components/ui/Notice";
 import BeanSelectorCard from "@/components/home/BeanSelectorCard";
 import Dial from "@/components/log/Dial";
 import PourOverRatioInput from "@/components/log/PourOverRatioInput";
 import GrindHistoryStrip from "@/components/log/GrindHistoryStrip";
-import QuickMachineCard from "@/components/log/QuickMachineCard";
+import PickCard from "@/components/log/PickCard";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import { methodOption } from "@/components/method/methodOption";
-import { MethodStamp } from "@/components/method/MethodMarks";
+import { MethodStamp, MethodTag } from "@/components/method/MethodMarks";
 import {
 	readBrewSelection,
 	rememberBrewSelection,
@@ -43,11 +45,12 @@ import { addBrew, restoreBrewSession, saveBrewSession } from "@/lib/data";
 import { randomId } from "@/lib/randomId";
 import {
 	useBrewFormStart,
-	useBrewSuggestions,
 	useBrewSetupHistory,
 	useGrindSettingsForBean,
 	useShotAdvice,
 } from "@/hooks/api/useBrews";
+import { useAllBeans } from "@/hooks/api/useBeans";
+import { useAllMachines } from "@/hooks/api/useMachines";
 import { useRecipesForMethod } from "@/hooks/api/useRecipes";
 import { useRepeatSource } from "@/hooks/api/useRepeatSource";
 import { recipeLine } from "@/lib/brewFormat";
@@ -72,10 +75,10 @@ import {
 	withDose,
 } from "@/components/log/brewForm";
 import {
-	clampWeight,
 	cn,
 	formatExtractionTime,
 	formatRelativeDay,
+	idParam,
 	parseExtractionTime,
 } from "@/lib/utils";
 import type { Brews } from "@/types/BrewTypes";
@@ -88,12 +91,6 @@ const INITIAL: BrewLogForm = {
 	recipeId: undefined,
 	...methodDefaults("espresso"),
 };
-
-/** A positive integer search param, else undefined. */
-function idParam(raw: string | null): number | undefined {
-	const id = Number(raw);
-	return raw != null && Number.isInteger(id) && id > 0 ? id : undefined;
-}
 
 const capitalize = (text: string) =>
 	text.charAt(0).toUpperCase() + text.slice(1);
@@ -163,8 +160,9 @@ export default function BrewLog() {
 
 	const [searchParams] = useSearchParams();
 
-	const suggestions = useBrewSuggestions();
-	const compatibleBrewers = suggestions.machine.filter(
+	const beans = useAllBeans();
+	const brewers = useAllMachines();
+	const compatibleBrewers = brewers.filter(
 		(brewer) => brewer.method === method,
 	);
 	const machine = compatibleBrewers.find(
@@ -174,8 +172,6 @@ export default function BrewLog() {
 	const methodLabel =
 		METHOD_OPTIONS.find((option) => option.value === method)?.label ??
 		config.label;
-	// Espresso speaks in shots; every other method in brews.
-	const noun = config.method === "espresso" ? "shot" : "brew";
 
 	const setupHistory = useBrewSetupHistory(form.beanId, method);
 	const advice = useShotAdvice(method === "espresso" ? form.beanId : undefined);
@@ -218,9 +214,7 @@ export default function BrewLog() {
 					((beanParam && beanParam !== shot?.form.beanId) ||
 						(isBrewMethod(rawMethod) && rawMethod !== "espresso")))),
 	);
-	const machineFromEntry = suggestions.machine.find(
-		(m) => m.id === brewerParam,
-	);
+	const machineFromEntry = brewers.find((m) => m.id === brewerParam);
 	useEffect(() => {
 		if (resuming && machineFromEntry?.localId)
 			rememberBrewSelection(machineFromEntry.method, machineFromEntry.localId);
@@ -358,11 +352,6 @@ export default function BrewLog() {
 		brewing,
 	]);
 
-	const [selectedBeanId, setSelectedBeanId] = useState<number | null>(null);
-	useEffect(() => {
-		setSelectedBeanId(form.beanId ?? null);
-	}, [form.beanId]);
-
 	function keepManualSetup() {
 		if (method === "pour-over") appliedPrefill.current = prefillKey;
 	}
@@ -386,7 +375,7 @@ export default function BrewLog() {
 				const ratio = f.targetRatio ?? measureRatio(f.beanWeight, f.brewWeight);
 				if (ratio != null) {
 					next.targetRatio = ratio;
-					next.brewWeight = brewWeightForRatio(next.beanWeight, ratio, method);
+					next.brewWeight = brewWeightForRatio(next.beanWeight, ratio);
 				}
 			}
 			if (field === "brewWeight") next.targetRatio = undefined;
@@ -398,8 +387,8 @@ export default function BrewLog() {
 		keepManualSetup();
 		setForm((f) => ({
 			...f,
-			brewWeight: brewWeightForRatio(f.beanWeight, value, method),
-			targetRatio: method === "pour-over" ? value : undefined,
+			brewWeight: brewWeightForRatio(f.beanWeight, value),
+			targetRatio: value,
 		}));
 	}
 
@@ -407,7 +396,7 @@ export default function BrewLog() {
 		if (next === method) return;
 		const remembered = readBrewSelection().brewers?.[next];
 		const machineId =
-			suggestions.machine.find(
+			brewers.find(
 				(brewer) =>
 					remembered && brewer.localId === remembered && brewer.method === next,
 			)?.id ?? start?.brewers[next];
@@ -511,8 +500,6 @@ export default function BrewLog() {
 			beanWeight: advice.beanWeight,
 			brewWeight: advice.brewWeight,
 			recipeId: undefined,
-			extractionTime: "",
-			flow: "",
 			notes: "",
 		}));
 	}
@@ -706,35 +693,13 @@ export default function BrewLog() {
 			followAdvice();
 			return;
 		}
-		setForm((f) => ({
-			...f,
-			flow: "",
-			extractionTime: "",
-			notes: linkedRecipe?.notes ?? "",
-		}));
+		setForm((f) => ({ ...f, extractionTime: "", notes: "" }));
 	}
 
-	const setBeanWeight = (value: number) => {
-		const next = clampWeight({
-			value,
-			min: config.dose.min,
-			max: config.dose.max,
-		});
-		setField("beanWeight", Number(next.toFixed(1)));
-	};
+	const setBeanWeight = (value: number) =>
+		setField("beanWeight", Number(value.toFixed(1)));
 	const waterMin = Math.min(config.brewWeight.min, form.brewWeight);
 	const waterMax = Math.max(config.brewWeight.max, form.brewWeight);
-	const setBrewWeight = (value: number) => {
-		const next = clampWeight({
-			value,
-			min: waterMin,
-			max: waterMax,
-		});
-		setField("brewWeight", Number(next.toFixed(1)));
-	};
-	// Wide ranges (pour-over water, moka output) step in whole grams.
-	const brewWeightStep =
-		config.brewWeight.max - config.brewWeight.min > 100 ? 1 : 0.1;
 
 	const ratio = formatRatio(form.beanWeight, form.brewWeight);
 	const ratioValue = ratio?.slice(2) ?? null;
@@ -745,18 +710,18 @@ export default function BrewLog() {
 
 	const filteredBeans = useMemo(() => {
 		const q = beanSearch.trim().toLowerCase();
-		if (!q) return suggestions.bean;
-		return suggestions.bean.filter((b) =>
+		if (!q) return beans;
+		return beans.filter((b) =>
 			[b.name, b.origin?.join(" ")]
 				.filter(Boolean)
 				.join(" ")
 				.toLowerCase()
 				.includes(q),
 		);
-	}, [beanSearch, suggestions.bean]);
+	}, [beanSearch, beans]);
 
-	const selectedBean = suggestions.bean.find((b) => b.id === form.beanId);
-	const isEmpty = suggestions.bean.length === 0;
+	const selectedBean = beans.find((b) => b.id === form.beanId);
+	const isEmpty = beans.length === 0;
 	const addBrewerSearch = createSearchParams({
 		brew: "1",
 		method,
@@ -768,7 +733,7 @@ export default function BrewLog() {
 
 	const repeatNote = repeat?.applied && (
 		<p className="font-sans text-xs text-muted-foreground">
-			Repeating your {noun} of {formatRelativeDay(repeat.brew.date)} ·{" "}
+			Repeating your brew of {formatRelativeDay(repeat.brew.date)} ·{" "}
 			{recipeLine(repeat.brew)}
 			{repeat.brew.overallRating != null
 				? ` · ${repeat.brew.overallRating}★`
@@ -777,7 +742,7 @@ export default function BrewLog() {
 	);
 	const prefillNote = prefill && (
 		<p className="font-sans text-xs text-muted-foreground">
-			Started from your last {noun} of this bean ·{" "}
+			Started from your last brew of this bean ·{" "}
 			{formatRelativeDay(prefill.date)}
 			{prefill.overallRating != null ? ` · ${prefill.overallRating}★` : ""}
 		</p>
@@ -786,6 +751,20 @@ export default function BrewLog() {
 	const startNote =
 		method !== "espresso" &&
 		(repeatNote || (method !== "pour-over" && prefillNote));
+	const startFreshNote = (className: string) =>
+		startNote && (
+			<div className={className}>
+				{startNote}
+				<button
+					type="button"
+					onClick={startFresh}
+					className="inline-flex shrink-0 items-center gap-1.5 font-sans text-xs text-muted-foreground transition-colors hover:text-foreground"
+				>
+					<RotateCcw className="size-3" />
+					Start fresh
+				</button>
+			</div>
+		);
 	const plan = repeat
 		? {
 				headline: `Same as ${formatRelativeDay(repeat.brew.date).toLowerCase()}`,
@@ -946,19 +925,7 @@ export default function BrewLog() {
 						</div>
 					)}
 
-					{startNote && (
-						<div className="space-y-1.5">
-							{startNote}
-							<button
-								type="button"
-								onClick={startFresh}
-								className="inline-flex items-center gap-1.5 font-sans text-xs text-muted-foreground transition-colors hover:text-foreground"
-							>
-								<RotateCcw className="size-3" />
-								Start fresh
-							</button>
-						</div>
-					)}
+					{startFreshNote("space-y-1.5")}
 					{saveError && (
 						<p className="font-sans text-xs text-destructive">{saveError}</p>
 					)}
@@ -971,21 +938,13 @@ export default function BrewLog() {
 					)}
 				>
 					<h1 className="mb-2 font-display text-3xl italic tracking-tight lg:hidden">
-						{method === "pour-over" ? "Pour-over guide" : `Log a ${noun}`}
+						{method === "pour-over"
+							? "Pour-over guide"
+							: `Log a ${method === "espresso" ? "shot" : "brew"}`}
 					</h1>
 					{/* Mobile: the aside is hidden, so the prefill note travels with the form */}
-					{startNote && (
-						<div className="mb-6 flex items-center justify-between gap-3 lg:hidden">
-							{startNote}
-							<button
-								type="button"
-								onClick={startFresh}
-								className="inline-flex shrink-0 items-center gap-1.5 font-sans text-xs text-muted-foreground transition-colors hover:text-foreground"
-							>
-								<RotateCcw className="size-3" />
-								Start fresh
-							</button>
-						</div>
+					{startFreshNote(
+						"mb-6 flex items-center justify-between gap-3 lg:hidden",
 					)}
 					{notices.length > 0 && (
 						<div
@@ -1073,14 +1032,10 @@ export default function BrewLog() {
 													</p>
 												)}
 												{compatibleBrewers.map((machineInfo) => (
-													<QuickMachineCard
+													<PickCard
 														key={machineInfo.id}
 														selected={form.machineId === machineInfo.id}
-														machine={{
-															id: machineInfo.id,
-															name: machineInfo.name,
-															method: machineInfo.method,
-														}}
+														name={machineInfo.name}
 														onClick={() => {
 															selectBrewer(machineInfo.id);
 															setBrewerOpen(false);
@@ -1088,7 +1043,12 @@ export default function BrewLog() {
 																brewerToggle.current?.focus(),
 															);
 														}}
-													/>
+													>
+														<MethodTag
+															method={machineInfo.method}
+															className="mt-1"
+														/>
+													</PickCard>
 												))}
 											</div>
 										)}
@@ -1096,7 +1056,6 @@ export default function BrewLog() {
 								)}
 							</section>
 
-							{/* 02 — The bean */}
 							<section className="space-y-4">
 								{selectedBean ? (
 									<h2>
@@ -1133,20 +1092,15 @@ export default function BrewLog() {
 								{(!selectedBean || beanOpen) && (
 									<div id="bean-picker">
 										{isEmpty ? (
-											<div className="rounded-xl border border-dashed border-line-strong bg-paper-sunken/40 p-10 text-center space-y-3">
-												<p className="font-display text-2xl text-foreground/60">
-													No beans yet
-												</p>
-												<p className="font-sans text-sm text-muted-foreground">
-													Add a bean first — it takes a minute.
-												</p>
-												<Button asChild variant="ink">
-													<Link to="/log/bean">Add a bean</Link>
-												</Button>
-											</div>
+											<Notice
+												title="No beans yet"
+												body="Add a bean first — it takes a minute."
+												to="/log/bean"
+												action="Add a bean"
+											/>
 										) : (
 											<>
-												{suggestions.bean.length > 8 && (
+												{beans.length > 8 && (
 													<label className="relative block max-w-xs">
 														<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60" />
 														<input
@@ -1171,7 +1125,7 @@ export default function BrewLog() {
 																roastLevel: beanInfo.roastLevel,
 																variety: beanInfo.variety,
 															}}
-															selected={selectedBeanId === beanInfo.id}
+															selected={form.beanId === beanInfo.id}
 															onClick={() => {
 																selectBean(beanInfo.id);
 																setBeanOpen(false);
@@ -1275,15 +1229,13 @@ export default function BrewLog() {
 												className="h-11 w-24 border border-line-strong bg-paper-raised px-3 font-data"
 											/>
 											{[...new Set([22, 23, suggestedGrind])].map((g) => (
-												<button
+												<Chip
+													active={g === form.grindSize}
 													key={g}
-													type="button"
-													className={chipClass(g === form.grindSize)}
-													aria-pressed={g === form.grindSize}
 													onClick={() => setField("grindSize", g)}
 												>
 													{g}
-												</button>
+												</Chip>
 											))}
 											{grindSettings.length > 0 && (
 												<details className="w-full">
@@ -1367,8 +1319,6 @@ export default function BrewLog() {
 											Dose · g
 										</p>
 										<Dial
-											compact
-											helpers={false}
 											value={form.beanWeight}
 											onChange={setBeanWeight}
 											onEdit={keepManualSetup}
@@ -1413,14 +1363,12 @@ export default function BrewLog() {
 											{config.brewWeight.label} · g
 										</p>
 										<Dial
-											compact
-											helpers={false}
 											value={form.brewWeight}
-											onChange={setBrewWeight}
+											onChange={(value) => setField("brewWeight", value)}
 											onEdit={keepManualSetup}
 											min={waterMin}
 											max={waterMax}
-											step={brewWeightStep}
+											step={1}
 											label={`${config.brewWeight.label} dial`}
 										/>
 									</div>
@@ -1431,20 +1379,15 @@ export default function BrewLog() {
 										{config.ratioPresets.map((preset) => {
 											const active = ratioValue === String(preset);
 											return (
-												<button
+												<Chip
+													active={active}
 													key={preset}
-													type="button"
 													onClick={() => setRatio(preset)}
-													className={cn(
-														chipClass(active),
-														"min-h-11 min-w-14 px-3 py-1 text-xs",
-													)}
-													data-active={active}
-													aria-pressed={active}
+													className="min-h-11 min-w-14 px-3 py-1 text-xs"
 													aria-label={`Set ratio 1 to ${preset}`}
 												>
 													1:{preset}
-												</button>
+												</Chip>
 											);
 										})}
 									</div>
@@ -1461,18 +1404,15 @@ export default function BrewLog() {
 													{config.time.presets.map((t) => {
 														const active = timeSeconds === t;
 														return (
-															<button
+															<Chip
+																active={active}
 																key={t}
-																type="button"
 																onClick={() =>
 																	setField("extractionTime", String(t))
 																}
-																className={chipClass(active)}
-																data-active={active}
-																aria-pressed={active}
 															>
 																{formatExtractionTime(t)}
-															</button>
+															</Chip>
 														);
 													})}
 													<input
@@ -1500,16 +1440,13 @@ export default function BrewLog() {
 													</p>
 													<div className="flex flex-wrap gap-1.5">
 														{config.heat.options.map((heat) => (
-															<button
+															<Chip
+																active={form.heat === heat}
 																key={heat}
-																type="button"
 																onClick={() => setField("heat", heat)}
-																className={chipClass(form.heat === heat)}
-																data-active={form.heat === heat}
-																aria-pressed={form.heat === heat}
 															>
 																{capitalize(heat)}
-															</button>
+															</Chip>
 														))}
 													</div>
 													<p className="font-sans text-xs text-muted-foreground">
@@ -1607,7 +1544,7 @@ export default function BrewLog() {
 										? "Start the shot"
 										: isSaving
 											? "Saving…"
-											: `Save the ${noun}`}
+											: "Save the brew"}
 							</button>
 						</div>
 					</form>

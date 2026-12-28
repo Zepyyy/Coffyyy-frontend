@@ -18,10 +18,6 @@ export type BeanCardProps = {
 	status?: Beans["status"];
 };
 
-export type MultiTagInputProps = {
-	name: string;
-};
-
 export type BeanForm = {
 	name: string;
 	brand: string;
@@ -41,11 +37,4 @@ export type BeanSuggestions = {
 	origins: Array<string>;
 	varieties: Array<string>;
 	flavors: Array<string>;
-};
-
-export type BeanFilters = {
-	origin: string[];
-	dominantNote: Beans["dominantNote"] | "";
-	brand: string;
-	roastLevel: number | null;
 };

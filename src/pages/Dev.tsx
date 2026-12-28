@@ -17,7 +17,6 @@ export default function Dev() {
 
 	return (
 		<div className="w-full mx-auto max-w-4xl px-6 py-8 space-y-8">
-			{/* Header */}
 			<div>
 				<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
 					Dev only
@@ -27,9 +26,7 @@ export default function Dev() {
 				</h1>
 			</div>
 
-			{/* Controls row */}
 			<div className="flex flex-wrap items-center gap-6 border border-border px-4 py-3">
-				{/* Env switcher */}
 				<div className="flex items-center gap-2">
 					<span className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
 						Backend

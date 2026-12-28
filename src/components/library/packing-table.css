@@ -39,7 +39,7 @@
 	outline-offset: -1px;
 }
 /* The counter line, at the foot of each bag and under each brewer. */
-.pack-table-bag::before, .counter-brewer-art::before {
+.pack-table-bag::before, .counter-brewer-art::before, .bean-portrait::before {
 	position: absolute;
 	top: 87%;
 	right: 0;
@@ -191,8 +191,6 @@
 		top: calc(412 * var(--mm) + 0.25rem);
 		bottom: auto;
 	}
-}
-@media (max-width: 500px) {
 	.pack-table-actions { column-gap: 0.75rem; }
 	.pack-table-actions :is(a, button) { letter-spacing: 0.08em; }
 }
@@ -207,15 +205,7 @@
 	width: min(100%, 14rem);
 	aspect-ratio: 425 / 455;
 }
-.bean-portrait::before {
-	position: absolute;
-	top: 87%;
-	right: -0.5rem;
-	left: -0.5rem;
-	height: 1px;
-	content: "";
-	background: var(--line-strong);
-}
+.bean-portrait::before { right: -0.5rem; left: -0.5rem; }
 .bean-portrait img { position: relative; }
 @media (max-width: 639px) {
 	.bean-portrait { width: 11rem; }
