@@ -13,11 +13,12 @@
                 "Vercel-CDN-Cache-Control": "no-store"
             }
         },
+        { "src": "/[^.]+", "dest": "/", "status": 200 },
+        { "handle": "hit" },
         {
             "src": "/assets/(.*)",
             "headers": { "Cache-Control": "public, max-age=31536000, immutable" },
             "continue": true
-        },
-        { "src": "/[^.]+", "dest": "/", "status": 200 }
+        }
     ]
 }
