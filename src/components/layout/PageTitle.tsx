@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 /**
- * Every journal page opens the same way: the page's name in italic Fraunces.
+ * Every journal page opens the same way: the page's name in the display face.
  * A subtitle only when it says something specific (the brewer being edited).
  */
 export default function PageTitle({
@@ -16,7 +16,7 @@ export default function PageTitle({
 }) {
 	return (
 		<div className={cn("min-w-0", className)} data-grain-quiet>
-			<h1 className="break-words font-display text-4xl italic tracking-tight text-foreground/90">
+			<h1 className="break-words font-display text-[2.75rem] leading-[1.1] text-foreground">
 				{children}
 			</h1>
 			{subtitle && (

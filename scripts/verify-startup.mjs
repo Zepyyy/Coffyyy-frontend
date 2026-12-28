@@ -1,7 +1,9 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
-const browser = await chromium.launch();
+const browser = await chromium.launch({
+	executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined,
+});
 const base = process.env.BASE_URL ?? "http://127.0.0.1:5183";
 try {
 	// Vite emits the entry module and stylesheet as separate tags in production.
@@ -10,6 +12,10 @@ try {
 	await probe.close();
 	if (html.includes('src="/assets/index-')) {
 		const page = await browser.newPage();
+		// A painted background is one more download to recover, in Original.
+		await page.addInitScript(() =>
+			localStorage.setItem("coffyyy:look", "original"),
+		);
 		const attempts = new Map();
 		await page.route(
 			(url) => /^\/assets\/.*\.(js|css)$/.test(url.pathname),
@@ -58,6 +64,10 @@ try {
 			viewport: { width, height: 800 },
 			isMobile: width < 640,
 		});
+		// The painted backgrounds belong to the Original theme.
+		await page.addInitScript(() =>
+			localStorage.setItem("coffyyy:look", "original"),
+		);
 		page.setDefaultTimeout(7500);
 		const errors = [];
 		page.on("pageerror", (error) => errors.push(error.message));

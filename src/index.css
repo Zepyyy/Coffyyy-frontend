@@ -1,28 +1,31 @@
-/* Self-hosted variable fonts: same-origin, cached, and no CDN round trip
- * that reflows the page mid-scroll on a slow connection. */
-@import "@fontsource-variable/fraunces/opsz.css";
-@import "@fontsource-variable/fraunces/opsz-italic.css";
-@import "@fontsource-variable/instrument-sans/index.css";
-@import "@fontsource-variable/instrument-sans/wght-italic.css";
-@import "@fontsource-variable/spline-sans-mono/index.css";
-@import "@fontsource-variable/spline-sans-mono/wght-italic.css";
+@import "./styles/fonts.css";
 @import "tailwindcss";
 @import "tw-animate-css";
 
+@import "./styles/looks/original.css";
+@import "./styles/looks/whitework.css";
+
 @custom-variant dark (&:is(.dark *));
+/* For the few places where the original journal is laid out differently. */
+@custom-variant original (&:is([data-look="original"] *));
 
 /*
- * Coffyyy design tokens — "calm instrument" (v3).
- * Neutral paper, near-black ink, fine hairlines, square corners. One dusty
- * caramel accent, used sparingly: the needle, active states, focus. Flavor
- * hues exist only as small square swatches. See docs/design-notes.md.
+ * Coffyyy design tokens. The names say what a colour is for; each look in
+ * styles/looks says what it is. `paper` page, `ink` text, `line` structure,
+ * `cloth` the look's own material (keys, the timer, Home), `dye` what is chosen
+ * or active, `berry` the one tiny accent, `vine` fine lines drawn on cloth.
+ * See docs/design-notes.md.
  */
 @theme inline {
     --font-*: initial;
-    --font-display: "Fraunces Variable", Georgia, "Times New Roman", serif;
-    --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
-    --font-data: "Spline Sans Mono Variable", ui-monospace, "Cascadia Mono", monospace;
+    --font-display: var(--face-display);
+    --font-display--font-feature-settings: "lnum";
+    --font-sans: var(--face-text);
+    /* Numbers that line up: tabular. */
+    --font-data: var(--face-data);
+    --font-data--font-feature-settings: "tnum", "lnum";
 
+    /* Cloth is cut square. Curves belong to plants and to round things. */
     --radius-sm: 0rem;
     --radius-md: 0rem;
     --radius-lg: 0rem;
@@ -33,7 +36,7 @@
 
     --color-background: var(--paper);
     --color-foreground: var(--ink);
-    --color-primary: var(--accent);
+    --color-primary: var(--dye-deep);
     --color-primary-foreground: var(--paper);
     --color-secondary: var(--paper-sunken);
     --color-secondary-foreground: var(--ink);
@@ -43,20 +46,22 @@
     --color-destructive: var(--destructive);
     --color-border: var(--line);
     --color-input: var(--line-strong);
-    --color-ring: var(--accent);
+    --color-ring: var(--dye-deep);
 
-    /* First-class semantic colors — prefer these in new code. */
+    /* First-class semantic colors: prefer these in new code. */
     --color-paper: var(--paper);
     --color-paper-raised: var(--paper-raised);
     --color-paper-sunken: var(--paper-sunken);
     --color-ink: var(--ink);
     --color-ink-soft: var(--ink-soft);
     --color-ink-faint: var(--ink-faint);
-    /* The single accent, dusty caramel. Kept the crema* names: they read
-     * "coffee" and the whole app already speaks them. */
-    --color-crema: var(--accent);
-    --color-crema-deep: var(--accent-deep);
-    --color-crema-tint: var(--accent-tint);
+    --color-dye: var(--dye);
+    --color-dye-deep: var(--dye-deep);
+    --color-dye-tint: var(--dye-tint);
+    --color-cloth: var(--cloth);
+    --color-cloth-deep: var(--cloth-deep);
+    --color-band: var(--band);
+    --color-berry: var(--berry);
     --color-line: var(--line);
     --color-line-strong: var(--line-strong);
 
@@ -65,12 +70,6 @@
     --shadow-knob: var(--elev-knob);
 
     --ease-soft: cubic-bezier(0.23, 1, 0.32, 1);
-
-    /* Legacy ramps kept alive for older components; now neutral-warm. */
-    --color-primary-200: oklch(0.88 0.03 80);
-    --color-primary-700: var(--accent-deep);
-    --color-primary-800: var(--accent-deep);
-    --color-primary-900: var(--ink);
 
     --color-tag-teal-100: var(--tag-teal-100);
     --color-tag-teal-500: var(--tag-teal-500);
@@ -87,6 +86,7 @@
     --color-tag-purple-100: var(--tag-purple-100);
     --color-tag-orange-500: var(--tag-orange-500);
     --color-tag-orange-100: var(--tag-orange-100);
+    --color-tag-pink-500: var(--tag-pink-500);
     --color-tag-gray-500: var(--tag-gray-500);
     --color-tag-gray-100: var(--tag-gray-100);
 }
@@ -95,82 +95,37 @@
     font-family: var(--font-sans);
 
     line-height: 1.5;
-    font-weight: 400;
+    font-weight: var(--face-weight);
     font-size: 16px;
 
-    color-scheme: light dark;
+    color-scheme: light;
     font-synthesis: none;
     text-rendering: optimizeLegibility;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
 
-    /* Light — drawing paper: near-white, quiet warmth in the ink only */
-    --paper: oklch(0.988 0.002 90);
-    --paper-raised: oklch(1 0 0);
-    --paper-sunken: oklch(0.965 0.003 90);
-    --ink: oklch(0.235 0.008 60);
-    --ink-soft: oklch(0.43 0.01 60);
-    --ink-faint: oklch(0.585 0.01 65);
-    --accent: oklch(0.64 0.09 62);
-    --accent-deep: oklch(0.52 0.08 58);
-    --accent-tint: oklch(0.945 0.02 82);
-    --line: oklch(0.9 0.004 90);
-    --line-strong: oklch(0.82 0.006 85);
-    --destructive: oklch(0.55 0.16 27);
+}
 
-    /* Flat world: borders carry structure; shadows are barely-there. */
+/* Faces and tokens a look may leave as they are. No specificity, so a look's
+   own value always wins. */
+:where(:root) {
+    --face-text: "Coffyyy Text", "Gill Sans", ui-sans-serif, system-ui, sans-serif;
+    --face-data: var(--face-text);
+    --face-weight: 450;
     --elev-card: 0 0 #0000;
-    --elev-lift: 0 8px 24px -14px oklch(0.235 0.008 60 / 0.25);
-    --elev-knob: inset 0 0 0 1px var(--line-strong);
-
-    /* Flavor-note swatches: small square chips only, never surfaces. */
-    --tag-teal-500: oklch(0.58 0.06 180);
-    --tag-teal-100: oklch(0.4 0.05 185);
-    --tag-green-500: oklch(0.56 0.07 150);
-    --tag-green-100: oklch(0.38 0.06 152);
-    --tag-blue-500: oklch(0.52 0.07 255);
-    --tag-blue-100: oklch(0.36 0.06 258);
-    --tag-yellow-500: oklch(0.63 0.08 78);
-    --tag-yellow-100: oklch(0.44 0.07 70);
-    --tag-red-900: oklch(0.955 0.014 25);
-    --tag-red-500: oklch(0.54 0.09 25);
-    --tag-red-100: oklch(0.4 0.08 22);
-    --tag-purple-500: oklch(0.5 0.07 305);
-    --tag-purple-100: oklch(0.34 0.05 305);
-    --tag-orange-500: oklch(0.58 0.08 58);
-    --tag-orange-100: oklch(0.4 0.06 50);
-    --tag-gray-500: oklch(0.58 0.006 75);
-    --tag-gray-100: oklch(0.4 0.008 60);
+    /* Keys are cut from the look's cloth unless it says otherwise. */
+    --key: var(--cloth);
+    --key-deep: var(--cloth-deep);
+    --on-key: var(--ink);
+    --linen: var(--paper);
+    --on-linen: var(--ink);
+    --linen-vine: var(--dye);
+    /* The window to aim for on a gauge. */
+    --band: var(--cloth);
 }
 
 .dark {
-    /* Dark — the instrument panel: near-black, no brown cast */
-    --paper: oklch(0.185 0.004 60);
-    --paper-raised: oklch(0.222 0.005 60);
-    --paper-sunken: oklch(0.155 0.004 60);
-    --ink: oklch(0.93 0.004 90);
-    --ink-soft: oklch(0.7 0.006 85);
-    --ink-faint: oklch(0.53 0.006 80);
-    --accent: oklch(0.72 0.09 68);
-    --accent-deep: oklch(0.62 0.08 64);
-    --accent-tint: oklch(0.27 0.022 70);
-    --line: oklch(1 0 0 / 9%);
-    --line-strong: oklch(1 0 0 / 16%);
-    --destructive: oklch(0.68 0.14 25);
-
-    --elev-card: 0 0 0 1px oklch(1 0 0 / 9%);
-    --elev-lift: 0 8px 24px -14px oklch(0 0 0 / 0.6);
-    --elev-knob: inset 0 0 0 1px oklch(1 0 0 / 16%);
-
-    --tag-teal-100: oklch(0.78 0.05 180);
-    --tag-green-100: oklch(0.76 0.06 150);
-    --tag-blue-100: oklch(0.74 0.05 250);
-    --tag-yellow-100: oklch(0.79 0.06 88);
-    --tag-red-900: oklch(0.28 0.02 22);
-    --tag-red-100: oklch(0.74 0.06 25);
-    --tag-purple-100: oklch(0.74 0.05 305);
-    --tag-orange-100: oklch(0.77 0.06 62);
-    --tag-gray-100: oklch(0.74 0.004 80);
+    color-scheme: dark;
 }
 
 @layer base {
@@ -179,6 +134,7 @@
     }
     html {
         scrollbar-gutter: stable;
+        scrollbar-color: var(--line-strong) transparent;
     }
     body {
         @apply bg-paper text-ink;
@@ -192,7 +148,7 @@
         touch-action: manipulation;
     }
     ::selection {
-        background: var(--accent-tint);
+        background: var(--cloth);
         color: var(--ink);
     }
     button:focus-visible,
@@ -200,20 +156,76 @@
     input:focus-visible,
     select:focus-visible,
     [tabindex]:focus-visible {
-        outline: 2px solid var(--accent);
+        outline: 2px solid var(--dye-deep);
         outline-offset: 2px;
+    }
+    select {
+        font-weight: inherit;
     }
 }
 
 /* ---- Shared vocabulary ---------------------------------------------------- */
 
-/* Small uppercase data label: the app's signposting voice. */
-.eyebrow {
-    font-family: var(--font-data);
-    font-size: 0.625rem;
-    letter-spacing: 0.16em;
-    text-transform: uppercase;
-    color: var(--ink-faint);
+@layer components {
+    /* A quiet label: small, plain, never shouted. */
+    .eyebrow {
+        font-size: 0.8125rem;
+        line-height: 1.4;
+        font-weight: 500;
+        color: var(--ink-faint);
+    }
+
+    /* The thing to press: a plain cut of the look's cloth. Point at it and the
+       look draws a fine line on it, its own way (::before, in styles/looks). */
+    .cloth-key {
+        position: relative;
+        isolation: isolate;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.6rem;
+        background-color: var(--key);
+        color: var(--on-key);
+        font-family: var(--font-display);
+        font-feature-settings: "lnum";
+        font-weight: 600;
+        transition:
+            background-color 0.25s ease,
+            opacity 0.2s ease;
+    }
+    .cloth-key:hover {
+        background-color: var(--key-deep);
+    }
+    .cloth-key::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        pointer-events: none;
+    }
+    .cloth-key:active {
+        transform: translateY(1px);
+    }
+    .cloth-key:disabled {
+        opacity: 0.45;
+    }
+
+    /* The same key where it lies on cloth: cut from the page instead. */
+    .linen-key {
+        background-color: var(--linen);
+        color: var(--on-linen);
+        --vine: var(--linen-vine);
+    }
+    .linen-key:hover {
+        background-color: var(--linen);
+    }
+
+    /* Everything written on the cloth. A look whose cloth is dark by day
+       changes the ink here (styles/looks). */
+    .on-cloth {
+        background-color: var(--cloth);
+        color: var(--ink);
+    }
 }
 
 /* Main journal pages share their reading width and leave space for the plate.
@@ -232,12 +244,171 @@
     }
 }
 
-/* Load choreography: stagger with `style={{ "--rise-delay": "60ms" }}`. */
-/* Fills backwards only: a forwards fill leaves opacity and transform on the
-   element for good, and that would stop `.grain-glass` seeing past it. */
-.rise {
-    animation: rise 0.25s var(--ease-soft) backwards;
-    animation-delay: var(--rise-delay, 0ms);
+/* ---- Fine line -------------------------------------------------------------
+   Everything that edges, frames or underlines is one solid hairline, and it is
+   drawn rather than switched on. */
+
+/* The look's frame over a piece of cloth: two halves, drawn one after the
+   other. What they look like is up to each look. */
+.cover-lines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    --inset: 14px;
+    --draw: linear-gradient(var(--vine), var(--vine)) no-repeat;
+}
+@media (max-width: 639px) {
+    .cover-lines {
+        --inset: 9px;
+    }
+}
+.cover-lines::before,
+.cover-lines::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    animation: draw-in 1.5s var(--ease-soft) backwards;
+}
+.cover-lines::after {
+    animation-delay: 0.15s;
+}
+.cover-lines[data-still="true"]::before,
+.cover-lines[data-still="true"]::after {
+    animation: none;
+}
+@keyframes draw-in {
+    from {
+        clip-path: var(--from);
+    }
+    to {
+        clip-path: inset(0);
+    }
+}
+
+/* Brushed silver, for the one thing that is a machined knob. */
+.silver {
+    background: conic-gradient(
+        from 24deg,
+        var(--paper),
+        var(--line-strong) 9%,
+        var(--paper-sunken) 21%,
+        var(--line) 33%,
+        var(--paper) 46%,
+        var(--line-strong) 59%,
+        var(--paper-sunken) 71%,
+        var(--line) 84%,
+        var(--paper)
+    );
+}
+
+/* Time as a stem: it grows from left to right as it passes. */
+.stem {
+    position: relative;
+    height: 1px;
+    background: color-mix(in oklab, var(--ink) 22%, transparent);
+}
+.stem::before {
+    content: "";
+    position: absolute;
+    inset: -0.5px 0;
+    background: var(--stem-c, var(--dye-deep));
+    clip-path: inset(0 calc(100% - var(--grown, 0%)) 0 0);
+    transition: clip-path 0.5s linear;
+}
+
+/* The look's own small mark (a leaf, a square), always in its one accent
+   colour. */
+.mark {
+    display: inline-block;
+    flex-shrink: 0;
+    width: 11px;
+    height: 11px;
+    background: var(--berry);
+    mask: var(--mark) center / contain no-repeat;
+}
+
+/* A hairline traced round a box, corner to corner. */
+.traced {
+    position: relative;
+}
+.traced::after {
+    content: "";
+    position: absolute;
+    inset: -1px;
+    pointer-events: none;
+    --draw: linear-gradient(var(--trace-c, var(--dye-deep)), var(--trace-c, var(--dye-deep))) no-repeat;
+    background:
+        var(--draw) 0 0 / var(--across, 0%) 1px,
+        var(--draw) 100% 0 / 1px var(--down, 0%),
+        var(--draw) 100% 100% / var(--across, 0%) 1px,
+        var(--draw) 0 100% / 1px var(--down, 0%);
+    transition: background-size 0.5s var(--ease-soft);
+}
+.traced[data-active="true"]::after,
+.traced[data-trace="hover"]:hover::after {
+    --across: 100%;
+    --down: 100%;
+}
+
+/* A hairline underline, drawn left to right. */
+.key-line,
+.word-link,
+.opt-key {
+    position: relative;
+}
+.key-line::after,
+.word-link::after,
+.opt-key::after {
+    content: "";
+    position: absolute;
+    inset-inline: 0;
+    bottom: -1px;
+    height: 1px;
+    pointer-events: none;
+    background: var(--key-line-c, var(--dye-deep));
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.45s var(--ease-soft);
+}
+.key-line::after {
+    inset-inline: 0.6rem;
+    bottom: 4px;
+}
+.key-line:hover::after,
+.word-link:hover::after,
+.group:hover .word-link::after,
+.opt-key[data-active="true"]::after {
+    transform: none;
+}
+.opt-key:hover:not([data-active="true"])::after {
+    transform: scaleX(0.4);
+}
+
+/* A place where something could be added: the look's line drawing waits in the
+   corner, and the rest of it is drawn on hover. */
+.sprouting {
+    position: relative;
+    isolation: isolate;
+}
+.sprouting::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background: var(--dye);
+    mask: var(--sprout) 100% 100% / auto min(100%, 4.5rem) no-repeat;
+    clip-path: inset(0 0 0 calc(100% - 3.25rem));
+    transition: clip-path 0.7s var(--ease-soft);
+}
+.sprouting:hover::before {
+    clip-path: inset(0);
+}
+
+/* Long tails need room when a name is clamped or cut short. */
+.font-display:is(.line-clamp-1, .line-clamp-2, .truncate) {
+    padding-bottom: 0.16em;
+    margin-bottom: -0.16em;
 }
 
 /* Crisp hover for quiet surfaces: the border answers, nothing moves. */
@@ -247,35 +418,18 @@
         background-color 0.15s ease;
 }
 .hover-line:hover {
-    border-color: var(--ink-faint);
-}
-
-/* Blueprint grid — straight hairlines, no dots, no glow. */
-.blueprint-grid {
-    background-image: linear-gradient(
-            to right,
-            oklch(0.235 0.008 60 / 0.045) 1px,
-            transparent 1px
-        ),
-        linear-gradient(
-            to bottom,
-            oklch(0.235 0.008 60 / 0.045) 1px,
-            transparent 1px
-        );
-    background-size: 32px 32px;
-}
-
-.dark .blueprint-grid {
-    background-image: linear-gradient(
-            to right,
-            oklch(1 0 0 / 0.035) 1px,
-            transparent 1px
-        ),
-        linear-gradient(to bottom, oklch(1 0 0 / 0.035) 1px, transparent 1px);
+    border-color: var(--dye);
 }
 
 /* ---- Motion ---------------------------------------------------------------- */
 
+/* Load choreography: stagger with `style={{ "--rise-delay": "60ms" }}`. */
+/* Fills backwards only: a forwards fill leaves opacity and transform on the
+   element for good, and that would stop `.grain-glass` seeing past it. */
+.rise {
+    animation: rise 0.25s var(--ease-soft) backwards;
+    animation-delay: var(--rise-delay, 0ms);
+}
 @keyframes rise {
     from {
         opacity: 0;
@@ -285,318 +439,6 @@
         opacity: 1;
         transform: translateY(0);
     }
-}
-
-/* The button language — built from the system's own geometry: straight
-   lines, sharp corners, hairlines that draw themselves (the same stroke the
-   nav and view switches use). One mechanism per family:
-   · filled keys draw an inner frame on hover (default, ink, destructive)
-   · quiet keys draw the crema underline on hover (secondary, ghost,
-     subtle-destructive); the outline key's border retraces itself
-   · slot keys draw their corner marks (add) — "place here"
-   · everything presses 1px while held. */
-.key-frame {
-    position: relative;
-    --key-frame-c: color-mix(in oklab, var(--ink) 45%, transparent);
-}
-.key-frame.key-frame-light {
-    --key-frame-c: color-mix(in oklab, var(--background) 40%, transparent);
-}
-.key-frame::after {
-    content: "";
-    position: absolute;
-    inset: 2px;
-    border: 1px solid var(--key-frame-c);
-    pointer-events: none;
-    opacity: 0;
-    clip-path: inset(0 100% 0 0);
-    transition:
-        clip-path 0.45s var(--ease-soft),
-        opacity 0.3s ease;
-}
-.key-frame:hover::after {
-    opacity: 1;
-    clip-path: inset(0 0 0 0);
-    transition-delay: 0.03s;
-}
-.key-line {
-    position: relative;
-    --key-line-c: var(--accent);
-}
-.key-line::after {
-    content: "";
-    position: absolute;
-    left: 0.6rem;
-    right: 0.6rem;
-    bottom: 2px;
-    height: 1px;
-    background: var(--key-line-c);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.35s var(--ease-soft);
-}
-.key-line:hover::after {
-    transform: scaleX(1);
-    transition-delay: 0.04s;
-}
-.key-ticks {
-    position: relative;
-    /* The tick overlay scales past the card while animating in; without
-       clipping it widens the document on full-width phone layouts. */
-    overflow: clip;
-}
-.key-ticks::after {
-    content: "";
-    position: absolute;
-    inset: 3px;
-    pointer-events: none;
-    opacity: 0;
-    transform: scale(1.15);
-    transition:
-        opacity 0.3s ease,
-        transform 0.3s var(--ease-soft);
-    background:
-        linear-gradient(to right, var(--accent) 0 7px, transparent 7px) left top /
-            7px 1px no-repeat,
-        linear-gradient(to bottom, var(--accent) 0 7px, transparent 7px) left top /
-            1px 7px no-repeat,
-        linear-gradient(to right, var(--accent) 0 7px, transparent 7px) right top /
-            7px 1px no-repeat,
-        linear-gradient(to bottom, var(--accent) 0 7px, transparent 7px) right top /
-            1px 7px no-repeat,
-        linear-gradient(to right, var(--accent) 0 7px, transparent 7px) left bottom /
-            7px 1px no-repeat,
-        linear-gradient(to bottom, var(--accent) 0 7px, transparent 7px) left bottom /
-            1px 7px no-repeat,
-        linear-gradient(to right, var(--accent) 0 7px, transparent 7px) right bottom /
-            7px 1px no-repeat,
-        linear-gradient(to bottom, var(--accent) 0 7px, transparent 7px) right bottom /
-            1px 7px no-repeat;
-}
-.key-ticks:hover::after {
-    opacity: 1;
-    transform: scale(1);
-}
-
-/* The ink key's ruler: a row of measure ticks rises along the bottom edge
-   when the key is addressed — Zed's ruler, in miniature. */
-.key-ruler {
-    position: relative;
-}
-.key-ruler::after {
-    content: "";
-    position: absolute;
-    left: 0.75rem;
-    right: 0.75rem;
-    bottom: 3px;
-    height: 4px;
-    pointer-events: none;
-    background-image: repeating-linear-gradient(
-        to right,
-        oklch(1 0 0 / 0.4) 0 1px,
-        transparent 1px 9px
-    );
-    opacity: 0;
-    transform: translateY(3px);
-    transition:
-        opacity 0.3s ease,
-        transform 0.3s var(--ease-soft);
-}
-.dark .key-ruler::after {
-    background-image: repeating-linear-gradient(
-        to right,
-        oklch(0 0 0 / 0.35) 0 1px,
-        transparent 1px 9px
-    );
-}
-.key-ruler:hover::after {
-    opacity: 1;
-    transform: translateY(0);
-    transition-delay: 0.05s;
-}
-
-/* The destructive key arms: two half-frames close toward the middle, like a
-   circuit being completed before the cut. */
-.key-arm {
-    position: relative;
-}
-.key-arm::before,
-.key-arm::after {
-    content: "";
-    position: absolute;
-    top: 2px;
-    bottom: 2px;
-    width: 50%;
-    pointer-events: none;
-    opacity: 0;
-    border-top: 1px solid oklch(1 0 0 / 0.55);
-    border-bottom: 1px solid oklch(1 0 0 / 0.55);
-    transform: scaleX(0);
-    transition:
-        transform 0.4s var(--ease-soft),
-        opacity 0.3s ease;
-}
-.key-arm::before {
-    left: 2px;
-    border-left: 1px solid oklch(1 0 0 / 0.55);
-    transform-origin: left;
-}
-.key-arm::after {
-    right: 2px;
-    border-right: 1px solid oklch(1 0 0 / 0.55);
-    transform-origin: right;
-}
-.key-arm:hover::before,
-.key-arm:hover::after {
-    opacity: 1;
-    transform: scaleX(1);
-    transition-delay: 0.03s;
-}
-
-/* The outline key's border retraces itself: an SVG hairline runs the
-   perimeter once on hover (pathLength-normalized, any button size). */
-.key-trace {
-    position: absolute;
-    inset: 0;
-    width: 100%;
-    height: 100%;
-    pointer-events: none;
-}
-.key-trace rect {
-    fill: none;
-    stroke: var(--accent);
-    stroke-width: 1;
-    vector-effect: non-scaling-stroke;
-    stroke-dasharray: 100;
-    stroke-dashoffset: 100;
-    transition: stroke-dashoffset 0.55s var(--ease-soft);
-}
-.key-trace-host:hover .key-trace rect {
-    stroke-dashoffset: 0;
-    transition-delay: 0.02s;
-}
-
-/* The option keys in the log forms: the bottom hairline draws on hover and
-   stays drawn while the option is true. */
-.opt-key {
-    position: relative;
-}
-.opt-key::after {
-    content: "";
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: -2px;
-    height: 2px;
-    background: var(--accent);
-    transform: scaleX(0);
-    transform-origin: left;
-    transition: transform 0.35s var(--ease-soft);
-}
-.opt-key:hover::after {
-    transform: scaleX(0.5);
-}
-.opt-key[data-active="true"]::after {
-    transform: scaleX(1);
-}
-/* The framed chips: the crema frame draws around the chip when it is true. */
-.opt-frame {
-    position: relative;
-}
-.opt-frame::after {
-    content: "";
-    position: absolute;
-    inset: 2px;
-    border: 1px solid var(--accent);
-    pointer-events: none;
-    clip-path: inset(0 100% 0 0);
-    transition: clip-path 0.4s var(--ease-soft);
-}
-.opt-frame:hover::after {
-    clip-path: inset(0 55% 0 0);
-}
-.opt-frame[data-active="true"]::after {
-    clip-path: inset(0 0 0 0);
-}
-
-/* The censer, softened: the page's own surfaces, the house accent as the one
-   warm light. Light theme: paper face, ink-drawn steam, a breath of warmth
-   behind the cup. Dark theme: crema cup with a faint glow on the theme's own
-   raised surface. It blends in — the motion is the charm, not the contrast. */
-.censer-key {
-    position: relative;
-    overflow: hidden;
-    isolation: isolate;
-    color: var(--ink);
-}
-.censer-halo {
-    position: absolute;
-    left: -8%;
-    top: -50%;
-    z-index: 0;
-    width: 58%;
-    height: 200%;
-    background: radial-gradient(
-        closest-side,
-        oklch(0.78 0.08 75 / 0.13),
-        transparent 72%
-    );
-    filter: blur(16px);
-    animation: censer-breathe 7s ease-in-out infinite;
-}
-.dark .censer-halo {
-    background: radial-gradient(
-        closest-side,
-        oklch(0.72 0.09 68 / 0.2),
-        transparent 72%
-    );
-}
-@keyframes censer-breathe {
-    0%,
-    100% {
-        opacity: 0.65;
-        transform: scale(1);
-    }
-    50% {
-        opacity: 1;
-        transform: scale(1.09);
-    }
-}
-.censer-key .steam {
-    stroke: var(--ink-soft);
-    stroke-width: 1.5;
-}
-.dark .censer-key .steam {
-    stroke: oklch(0.8 0.07 72);
-    filter: drop-shadow(0 0 4px oklch(0.72 0.09 68 / 0.3));
-}
-.steam-cup .coffee-line {
-    stroke: var(--accent);
-}
-
-/* Live word, tamed: the app's own quiet link voice (small mono uppercase).
-   At rest it is exactly the grey link the app already has — the amber band
-   sits fully off the visible window at both rest positions — and on hover
-   one amber light passes through the letters, once. */
-.word-link {
-    background: linear-gradient(
-        100deg,
-        var(--ink-faint) 35%,
-        var(--accent) 45%,
-        oklch(0.87 0.05 80) 50%,
-        var(--accent) 55%,
-        var(--ink-faint) 65%
-    );
-    background-size: 300% 100%;
-    background-position: 100% 0;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    transition: background-position 0.75s cubic-bezier(0.45, 0, 0.25, 1);
-}
-.word-link:hover,
-.group:hover .word-link {
-    background-position: 0% 0;
 }
 
 /* The steam: three wisps rise off the rim and dissolve, out of phase. */
@@ -611,6 +453,9 @@
 .steam-w3 {
     animation-duration: 2.9s;
     animation-delay: 0.8s;
+}
+.steam-cup .coffee-line {
+    stroke: var(--berry);
 }
 @keyframes steam-rise {
     0% {
@@ -629,8 +474,23 @@
     }
 }
 
+/* A changed dose/yield relation redraws locally; surrounding values stay still. */
+.measure-relation {
+    animation: measure-relation 180ms ease-out;
+    transform-origin: left;
+}
+@keyframes measure-relation {
+    from {
+        transform: scaleX(0);
+    }
+    to {
+        transform: scaleX(1);
+    }
+}
+
 @media (prefers-reduced-motion: reduce) {
-    .rise {
+    .rise,
+    .measure-relation {
         animation: none;
         opacity: 1;
         transform: none;
@@ -644,20 +504,12 @@
     }
 
     /*
-     * The CTA systems opt back in, by design: the owner runs a reduced-motion
-     * OS and still wants the pulse. Same importance as the blanket nuke
-     * above, higher specificity, so these win.
+     * These opt back in, by design: the owner runs a reduced-motion OS and
+     * still wants the steam and the line that answers a hover. Same
+     * importance as the rule above, higher specificity, so they win.
      */
-    .censer-key *,
-    .steam-cup * {
-        transition-duration: 400ms !important;
-        animation-duration: 8s !important;
-        animation-iteration-count: infinite !important;
-    }
-    .censer-key .censer-halo {
-        animation-duration: 7s !important;
-    }
     .steam-cup .steam {
+        animation-iteration-count: infinite !important;
         animation-duration: 3.4s !important;
     }
     .steam-cup .steam-w2 {
@@ -666,31 +518,22 @@
     .steam-cup .steam-w3 {
         animation-duration: 2.9s !important;
     }
-    .word-link {
-        transition-duration: 0.75s !important;
-    }
-
-    /*
-     * The button language answers hover with drawn lines — they animate on
-     * every machine, by design.
-     */
-    .key-frame::after,
+    .cloth-key::before,
+    .sprouting::before,
+    .traced::after,
     .key-line::after,
-    .key-ticks::after,
-    .key-ruler::after,
-    .key-arm::before,
-    .key-arm::after,
-    .opt-key::after,
-    .opt-frame::after {
-        transition-duration: 400ms !important;
+    .word-link::after,
+    .opt-key::after {
+        transition-duration: 500ms !important;
         transition-delay: 0ms !important;
     }
-    .key-trace rect {
-        transition-duration: 550ms !important;
-        transition-delay: 0ms !important;
+    .nav-line {
+        transition-duration: 380ms !important;
     }
-    .seg-underline {
-        transition-duration: 300ms !important;
+    /* Motion turned on by hand draws the cover's lines too. */
+    .cover-lines[data-still="false"]::before,
+    .cover-lines[data-still="false"]::after {
+        animation-duration: 1.5s !important;
     }
 }
 
@@ -705,25 +548,8 @@
     }
 }
 
-/* A changed dose/yield relation redraws locally; surrounding values stay still. */
-.measure-relation { animation: measure-relation 180ms ease-out; transform-origin: left; }
-@keyframes measure-relation { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-@media (prefers-reduced-motion: reduce) { .measure-relation { animation: none; } }
-
-/* Phone legibility floor. Unlayered so it beats Tailwind utilities.
-   Micro-labels (9-11px mono caps) read as 12px, small text as 13/15px.
-   Desktop (>=640px) keeps the original, denser sizes. */
+/* Phone legibility floor. Unlayered so it beats Tailwind utilities. */
 @media (max-width: 639px) {
-    [class*="text-[9px]"],
-    [class*="text-[10px]"],
-    [class*="text-[11px]"],
-    [class*="text-[0.6rem]"] {
-        font-size: 12px;
-        line-height: 1.35;
-    }
-    .eyebrow {
-        font-size: 12px;
-    }
     .text-xs {
         font-size: 13px;
         line-height: 1.45;
@@ -732,7 +558,7 @@
         font-size: 15px;
         line-height: 1.5;
     }
-    /* Tappable text/arrow controls: 44px hit area, optional hairline key. */
+    /* Tappable text/arrow controls: 44px hit area, optional silver key. */
     .tap {
         display: inline-flex;
         align-items: center;
@@ -743,7 +569,7 @@
         justify-content: center;
         padding-inline: 0.875rem;
         border: 1px solid var(--line-strong);
-        background: var(--paper-raised);
+        background: var(--paper);
         color: var(--ink);
     }
     .tap-key:active {
@@ -751,35 +577,33 @@
     }
 }
 
-/* ── Brew method identity ────────────────────────────────────────────────
- * Each method writes in its own ink: oxblood espresso, indigo pour-over,
- * verdigris moka. `.method-<method>` sets `--method` for everything inside;
- * ink only ever colours lines, glyphs and key numbers, never fills, so it
- * can't be mistaken for a bean's note colour (fills and top stripes). */
-:root {
-    --method-espresso: oklch(0.45 0.13 22);
-    --method-pour-over: oklch(0.47 0.13 272);
-    --method-moka: oklch(0.5 0.085 172);
+/* ---- Brew method identity --------------------------------------------------
+ * `.method-<method>` sets `--method` for everything inside; the ink only
+ * ever colours lines, glyphs and key numbers, never fills, so it can't be
+ * mistaken for a bean's note colour (swatches and bags). */
+.method-espresso {
+    --method: var(--method-espresso);
 }
-.dark {
-    --method-espresso: oklch(0.69 0.115 32);
-    --method-pour-over: oklch(0.75 0.1 280);
-    --method-moka: oklch(0.75 0.08 172);
+.method-pour-over {
+    --method: var(--method-pour-over);
 }
-.method-espresso { --method: var(--method-espresso); }
-.method-pour-over { --method: var(--method-pour-over); }
-.method-moka { --method: var(--method-moka); }
-.method-ink { color: var(--method, var(--ink)); }
+.method-moka {
+    --method: var(--method-moka);
+}
+.method-ink {
+    color: var(--method, var(--ink));
+}
 
-/* A method stamp: ink frame, inner hairline, a paper margin. Tilted ones
- * sit over a card's corner like a stamp stuck on a journal entry. */
+/* A method stamp: paper, framed twice in the method's ink. Tilted ones sit over
+ * a card's corner like something stuck on it. */
 .method-stamp {
     display: inline-flex;
     flex-shrink: 0;
-    padding: 2px;
-    border: 1.5px solid var(--method, var(--ink));
-    background: var(--paper-raised);
+    padding: 2.5px;
+    border: 1px solid color-mix(in oklab, var(--method, var(--ink)) 32%, var(--paper));
+    background: var(--paper);
     color: var(--method, var(--ink));
+    box-shadow: 0 2px 5px -2px color-mix(in oklab, var(--ink) 28%, transparent);
 }
 .method-stamp > span {
     display: flex;
@@ -788,8 +612,16 @@
     justify-content: center;
     border: 1px solid color-mix(in oklab, var(--method, var(--ink)) 45%, transparent);
 }
-.method-stamp[data-tilt="true"] { transform: rotate(4deg); }
+.method-stamp[data-tilt="true"] {
+    transform: rotate(4deg);
+}
 /* Quiet method-coloured surfaces: a selected state, a chart's water. */
-.method-wash { background: color-mix(in oklab, var(--method, var(--ink)) 8%, transparent); }
-.method-line { border-color: var(--method, var(--ink)); }
-.method-fill { background: var(--method, var(--ink)); }
+.method-wash {
+    background: color-mix(in oklab, var(--method, var(--ink)) 8%, transparent);
+}
+.method-line {
+    border-color: var(--method, var(--ink));
+}
+.method-fill {
+    background: var(--method, var(--ink));
+}

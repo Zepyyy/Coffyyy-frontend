@@ -9,6 +9,10 @@ const browser = await chromium.launch({
 const failures = [];
 try {
 	const page = await browser.newPage({ reducedMotion: "reduce" });
+	// The painted backgrounds belong to the Original theme.
+	await page.addInitScript(() =>
+		localStorage.setItem("coffyyy:look", "original"),
+	);
 	page.on("pageerror", (error) => failures.push(error.message));
 	await page.goto(`${base}/dev`);
 	await page.getByRole("button", { name: "Reset with demo data" }).click();

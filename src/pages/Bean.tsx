@@ -94,7 +94,7 @@ export default function Bean() {
 		<JournalPage className="space-y-8">
 			<Link
 				to={`/home?bean=${beanId}`}
-				className="inline-flex min-h-11 items-center gap-1.5 font-data text-[10px] uppercase tracking-[0.16em] text-ink-faint transition-colors hover:text-foreground"
+				className="inline-flex min-h-11 items-center gap-1.5 font-data text-xs text-ink-faint transition-colors hover:text-foreground"
 			>
 				<ArrowLeft className="size-3" aria-hidden />
 				All beans
@@ -108,14 +108,14 @@ export default function Bean() {
 				<div className="min-w-0 space-y-4 pb-6">
 					<div>
 						{bean.brand && <p className="eyebrow mb-1">{bean.brand}</p>}
-						<h1 className="break-words font-display text-4xl italic tracking-tight text-foreground/90">
+						<h1 className="break-words font-display text-5xl leading-[1.05] text-foreground">
 							{bean.name}
 						</h1>
 						{beanMeta && (
 							<p className="mt-2 font-sans text-sm text-ink-soft">{beanMeta}</p>
 						)}
 						{bean.flavors?.length > 0 && (
-							<p className="mt-1 font-display text-lg italic text-foreground/80">
+							<p className="mt-1 font-display text-xl text-foreground">
 								{bean.flavors.join(", ")}
 							</p>
 						)}
@@ -148,7 +148,7 @@ export default function Bean() {
 			)}
 
 			<div className="space-y-3">
-				<p className="font-data text-xs uppercase tracking-[0.16em] text-muted-foreground">
+				<p className="font-data text-xs text-muted-foreground">
 					{shownCount} {multiMethod ? `${methodLabel} ` : ""}brew
 					{shownCount !== 1 ? "s" : ""}
 					{multiMethod ? ` · ${brewCount} in all` : ""}

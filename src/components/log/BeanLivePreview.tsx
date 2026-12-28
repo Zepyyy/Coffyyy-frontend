@@ -14,7 +14,7 @@ export default function BeanLivePreview({ form }: { form: BeanForm }) {
 		<div className="rounded-xl border border-line bg-paper-raised shadow-card">
 			<div className="relative overflow-hidden border-b border-line/60 bg-paper-sunken/40 p-4">
 				<div className="flex items-start justify-between gap-2">
-					<p className="line-clamp-2 font-display text-lg font-semibold leading-snug tracking-tight text-foreground/90">
+					<p className="line-clamp-2 font-display text-lg font-semibold leading-snug text-foreground/90">
 						{form.name || "Bean name"}
 					</p>
 					<span
@@ -23,7 +23,7 @@ export default function BeanLivePreview({ form }: { form: BeanForm }) {
 					/>
 				</div>
 				<p
-					className={`mt-0.5 truncate font-data text-[9px] uppercase tracking-widest ${meta ? swatch.secondaryText : "text-muted-foreground/50"}`}
+					className={`mt-0.5 truncate font-data text-xs ${meta ? swatch.secondaryText : "text-muted-foreground/50"}`}
 				>
 					{meta || "Origin · roaster"}
 				</p>
@@ -38,7 +38,7 @@ export default function BeanLivePreview({ form }: { form: BeanForm }) {
 					{form.flavors.slice(0, 4).map((flavor) => (
 						<span
 							key={flavor}
-							className="rounded-md border border-line bg-paper-sunken px-1.5 py-0.5 font-data text-[9px] uppercase tracking-[0.1em] text-ink-faint"
+							className="rounded-md border border-line bg-paper-sunken px-1.5 py-0.5 font-data text-xs text-ink-faint"
 						>
 							{flavor}
 						</span>

@@ -45,13 +45,13 @@ export default function MachineCard({
 		<article className={cn("counter-brewer", methodInkClass(machine.method))}>
 			<Link
 				to={`/history?brewer=${machine.id}&view=timeline`}
-				className="counter-brewer-link min-h-11 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-crema"
+				className="counter-brewer-link min-h-11 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dye"
 			>
 				<div className="counter-brewer-art method-ink">{artwork}</div>
 				<div className="counter-brewer-caption">
 					<MethodStamp method={machine.method} size="sm" tilt label={false} />
 					<div className="min-w-0">
-						<p className="counter-brewer-name break-words font-display text-lg font-semibold leading-tight tracking-tight text-foreground">
+						<p className="counter-brewer-name break-words font-display text-lg font-semibold leading-tight text-foreground">
 							{name}
 							<span className="sr-only"> brew history</span>
 						</p>
@@ -72,7 +72,7 @@ export default function MachineCard({
 					<button
 						type="button"
 						aria-label={`Actions for ${name}`}
-						className="counter-brewer-actions flex size-11 shrink-0 items-center justify-center text-ink-soft transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-crema"
+						className="counter-brewer-actions flex size-11 shrink-0 items-center justify-center text-ink-soft transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-dye"
 					>
 						<Ellipsis className="size-4" aria-hidden />
 					</button>

@@ -1,8 +1,9 @@
-import { ArrowRight } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import Panorama from "@/components/grain/Panorama";
 import MethodEngraving from "@/components/method/MethodEngraving";
+import { MethodIcon } from "@/components/method/MethodMarks";
+import { useTheme } from "@/contexts/ThemeContext";
 import { useRecipes } from "@/hooks/api/useRecipes";
 import { isPanorama } from "@/components/grain/creatures";
 import { useActiveBackground } from "@/components/grain/useActiveBackground";
@@ -10,7 +11,8 @@ import JournalPage from "@/components/layout/JournalPage";
 import { readBrewSelection } from "@/components/log/brewSelection";
 import BeanSelectorCard from "@/components/home/BeanSelectorCard";
 import BestBrewPanel from "@/components/home/BestBrewPanel";
-import SteamCup from "@/components/ui/SteamCup";
+import JournalCloth from "@/components/home/JournalCloth";
+import JournalGreeting from "@/components/home/JournalGreeting";
 import NoBrewsPanel from "@/components/home/NoBrewsPanel";
 import PendingTasting from "@/components/home/PendingTasting";
 import WhatToBrew from "@/components/home/WhatToBrew";
@@ -106,9 +108,7 @@ function BeanSection({
 	method,
 }: Pick<BeanPicks, "shelf" | "glances" | "method">) {
 	const [searchParams, setSearchParams] = useSearchParams();
-	const selectedBeanId = searchParams.get("bean")
-		? Number(searchParams.get("bean"))
-		: undefined;
+	const selectedBeanId = Number(searchParams.get("bean")) || undefined;
 
 	// Unset = the method you brew with, or the bean's latest if it has none.
 	const methodParam = searchParams.get("method");
@@ -128,11 +128,8 @@ function BeanSection({
 		setSearchParams(
 			(prev) => {
 				prev.delete("method");
-				if (id === selectedBeanId) {
-					prev.delete("bean");
-				} else {
-					prev.set("bean", String(id));
-				}
+				if (id === selectedBeanId) prev.delete("bean");
+				else prev.set("bean", String(id));
 				return prev;
 			},
 			{ replace: true },
@@ -156,20 +153,18 @@ function BeanSection({
 				data-grain-anchor="shelf-heading"
 				data-grain-quiet
 			>
-				<h2 className="font-display text-2xl italic tracking-tight text-foreground/90">
-					Beans
-				</h2>
+				<h2 className="font-display text-3xl text-foreground">Beans</h2>
 				<Link
 					to="/library"
-					className="tap tap-key group -my-2 gap-2 font-data text-[12px] uppercase tracking-[0.12em] text-ink-soft transition-colors hover:text-foreground sm:text-[10px] sm:tracking-[0.16em] sm:text-ink-faint max-sm:justify-center sm:inline-flex sm:items-center sm:gap-2 sm:border-0 sm:bg-transparent sm:p-0 word-link"
+					className="tap group -my-2 justify-end text-sm font-medium text-ink-soft transition-colors hover:text-foreground"
 				>
-					<span className="word-link">Manage →</span>
+					<span className="word-link">Manage beans</span>
 				</Link>
 			</div>
 
 			<div
 				data-grain-anchor="shelf"
-				className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4"
+				className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4"
 			>
 				{shelf.map((bean) => (
 					<BeanSelectorCard
@@ -180,7 +175,7 @@ function BeanSection({
 						onClick={() => selectBean(bean.id)}
 					/>
 				))}
-				<AddCard label="Add Bean" to="/log/bean" className="min-h-32" />
+				<AddCard label="Add a bean" to="/log/bean" className="min-h-32" />
 			</div>
 
 			{selectedBean && (
@@ -269,6 +264,10 @@ export default function Home() {
 	const otherMethod = method === "pour-over" ? "espresso" : "pour-over";
 	const now = new Date();
 	const background = useActiveBackground();
+	const { look } = useTheme();
+	// Painted backgrounds belong to the original look; the others open on cloth.
+	const original = look === "original";
+	const panorama = original && isPanorama(background.id) ? background.id : null;
 	const today = now.toLocaleDateString(undefined, {
 		weekday: "long",
 		month: "long",
@@ -277,13 +276,9 @@ export default function Home() {
 
 	return (
 		<>
-			{isPanorama(background.id) && (
+			{panorama && (
 				<section className="journal-cover">
-					<Panorama
-						cover
-						scene={background.id}
-						animated={background.animated}
-					/>
+					<Panorama cover scene={panorama} animated={background.animated} />
 					<div className="journal-page cover-copy">
 						<p className="text-sm">{today}</p>
 						<h1>{greetingForHour(now.getHours())}</h1>
@@ -293,79 +288,65 @@ export default function Home() {
 								<MethodEngraving method={method} className="size-6" />
 								{COVER_ACTION[method]}
 							</Link>
-							<Link
-								className="censer-key !text-inherit"
-								to={brewLink(otherMethod)}
-							>
-								{COVER_ACTION[otherMethod]} <ArrowRight className="size-4" />
+							<Link className="!text-inherit" to={brewLink(otherMethod)}>
+								{COVER_ACTION[otherMethod]}
 							</Link>
 						</div>
 					</div>
 				</section>
 			)}
-			<JournalPage className="space-y-8 sm:space-y-10">
+			<JournalPage className="space-y-9 sm:space-y-12 original:space-y-8 original:sm:space-y-10">
 				{/* The journal opens by talking to you */}
-				{!isPanorama(background.id) && (
-					<section className="rise flex flex-col gap-5 pt-2 sm:pt-0 xl:flex-row xl:items-end xl:justify-between sm:gap-8">
-						<div className="min-w-0">
-							<p className="eyebrow" data-grain-quiet>
-								{today}
-							</p>
-							<h1
-								data-grain-quiet
-								className="mt-1 text-balance font-display text-[clamp(2.5rem,11.5vw,3.25rem)] italic leading-[1.02] tracking-tight text-foreground sm:text-5xl lg:text-6xl"
-							>
-								{greetingForHour(now.getHours())}
-							</h1>
-							<p
-								className="mt-3 font-sans text-sm text-ink-soft"
-								data-grain-quiet
-							>
-								{status}
-							</p>
-						</div>
-						{/* The censer, softened: the page's own paper, the house accent as
-				    the one warm light, with the original cup's own steam. */}
-						<Link
-							to={brewLink(method)}
-							className="censer-key key-line grain-glass group relative flex w-full shrink-0 items-center gap-4 overflow-hidden border border-line-strong px-5 py-4 active:translate-y-px xl:w-[22rem] sm:px-7"
-						>
-							<span aria-hidden className="censer-halo" />
-							<SteamCup className="relative z-10 size-12 shrink-0 text-crema" />
-							<span className="relative z-10 font-display text-[1.75rem] italic leading-none tracking-tight">
-								{COVER_ACTION[method]}
-							</span>
-							<ArrowRight className="relative z-10 ml-auto size-5 text-ink-faint transition-all duration-300 ease-soft group-hover:translate-x-1 group-hover:text-ink" />
-						</Link>
-					</section>
+				{original && !panorama && (
+					<JournalGreeting
+						today={today}
+						greeting={greetingForHour(now.getHours())}
+						status={status}
+						action={{ to: brewLink(method), label: COVER_ACTION[method] }}
+						other={{
+							to: brewLink(otherMethod),
+							label: COVER_ACTION[otherMethod],
+						}}
+					/>
 				)}
-				{(!isPanorama(background.id) || lastRecipe) && (
-					<div
-						className="-mt-3 flex flex-wrap items-center justify-between gap-x-6 border-b border-line pb-2 text-sm"
-						data-grain-quiet
-					>
-						{!isPanorama(background.id) && (
+				{!original && (
+					<JournalCloth animated={background.animated}>
+						<p className="text-[15px] font-medium text-ink-soft">{today}</p>
+						<h1 className="mt-1 whitespace-nowrap font-display text-[clamp(2.1rem,11vw,3.5rem)] leading-[1.05] text-foreground sm:text-[3.5rem] lg:text-[4.25rem]">
+							{greetingForHour(now.getHours())}
+						</h1>
+						<p className="mt-1.5 text-base text-ink-soft sm:mt-3">{status}</p>
+						<div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 sm:mt-7 sm:gap-x-7">
 							<Link
-								className="inline-flex min-h-11 items-center gap-2 underline underline-offset-4"
+								to={brewLink(method)}
+								className="cloth-key linen-key h-13 px-4 text-xl sm:h-14 sm:px-6"
+							>
+								<MethodEngraving method={method} className="size-7" />
+								{COVER_ACTION[method]}
+							</Link>
+							<Link
+								className="group inline-flex min-h-11 items-center text-[15px] font-medium"
 								to={brewLink(otherMethod)}
 							>
-								{COVER_ACTION[otherMethod]} <ArrowRight className="size-4" />
+								<span className="word-link">{COVER_ACTION[otherMethod]}</span>
 							</Link>
-						)}
-						{lastRecipe && (
-							<Link
-								className="inline-flex min-h-11 min-w-0 items-center gap-2 [overflow-wrap:anywhere] hover:underline underline-offset-4"
-								to={`/log/brew?recipe=${lastRecipe.id}${recipeBean ? `&bean=${recipeBean}` : ""}`}
-							>
-								<MethodEngraving
-									method={lastRecipe.method}
-									className="size-6 shrink-0 text-ink-soft"
-								/>{" "}
-								Brew {lastRecipe.name} again{" "}
-								<ArrowRight className="size-4 shrink-0" />
-							</Link>
-						)}
-					</div>
+						</div>
+					</JournalCloth>
+				)}
+				{lastRecipe && (
+					<Link
+						className="group -mt-2 inline-flex min-h-11 min-w-0 items-center gap-2.5 text-[15px] [overflow-wrap:anywhere]"
+						to={`/log/brew?recipe=${lastRecipe.id}${recipeBean ? `&bean=${recipeBean}` : ""}`}
+					>
+						<MethodIcon
+							method={lastRecipe.method}
+							label={false}
+							className="size-6"
+						/>
+						<span className="word-link plain">
+							Brew {lastRecipe.name} again
+						</span>
+					</Link>
 				)}
 
 				{/* A brew started but never saved: easy to leave behind */}
@@ -376,13 +357,12 @@ export default function Home() {
 					>
 						<span className="min-w-0">
 							<span className="eyebrow block">{openBrew.status}</span>
-							<span className="block truncate font-display text-xl italic tracking-tight">
+							<span className="block truncate font-display text-xl">
 								{openBrew.bean}
 							</span>
 						</span>
 						<span className="flex shrink-0 items-center gap-2 font-sans text-sm text-ink-soft group-hover:text-foreground">
 							{openBrew.action}
-							<ArrowRight className="size-4" aria-hidden />
 						</span>
 					</Link>
 				)}

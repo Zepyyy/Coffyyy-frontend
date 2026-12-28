@@ -46,7 +46,7 @@ export default function SingleChoiceChips({
 			<div className="flex gap-2">
 				<input
 					id={id}
-					className="flex-1 rounded-lg border border-line-strong bg-paper-raised px-3 py-1.5 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
+					className="flex-1 rounded-lg border border-line-strong bg-paper px-3 py-1.5 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-dye/60"
 					placeholder={placeholder}
 					value={draft}
 					onChange={(e) => setDraft(e.target.value)}

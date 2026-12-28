@@ -6,7 +6,7 @@
     min-width: 0;
     padding: 16px;
     border: 1px solid var(--line);
-    border-left: 2px solid var(--accent);
+    border-left: 2px solid var(--dye-deep);
 }
 .pending-tasting [data-tasting-anchor] {
     display: inline-block;

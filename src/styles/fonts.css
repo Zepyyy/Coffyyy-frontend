@@ -1,0 +1,124 @@
+/* Every look brings its own faces; a face is only downloaded once it is used.
+ * They are sized to match here (size-adjust), so one set of text sizes fits all
+ * of them. Self-hosted: no CDN round trip mid-scroll. */
+
+/* Whitework: Cormorant Upright, an upright cursive like an embroidered
+ * monogram. Ysabeau Office does the reading. */
+@font-face {
+    font-family: "Coffyyy Display";
+    font-weight: 300 500;
+    font-display: swap;
+    size-adjust: 120%;
+    src: url("@fontsource/cormorant-upright/files/cormorant-upright-latin-500-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+    font-family: "Coffyyy Display";
+    font-weight: 300 500;
+    font-display: swap;
+    size-adjust: 120%;
+    src: url("@fontsource/cormorant-upright/files/cormorant-upright-latin-ext-500-normal.woff2") format("woff2");
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF;
+}
+@font-face {
+    font-family: "Coffyyy Display";
+    font-weight: 600 700;
+    font-display: swap;
+    size-adjust: 120%;
+    src: url("@fontsource/cormorant-upright/files/cormorant-upright-latin-600-normal.woff2") format("woff2");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+    font-family: "Coffyyy Display";
+    font-weight: 600 700;
+    font-display: swap;
+    size-adjust: 120%;
+    src: url("@fontsource/cormorant-upright/files/cormorant-upright-latin-ext-600-normal.woff2") format("woff2");
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF;
+}
+@font-face {
+    font-family: "Coffyyy Text";
+    font-weight: 1 1000;
+    font-display: swap;
+    size-adjust: 108%;
+    src: url("@fontsource-variable/ysabeau-office/files/ysabeau-office-latin-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+    font-family: "Coffyyy Text";
+    font-weight: 1 1000;
+    font-display: swap;
+    size-adjust: 108%;
+    src: url("@fontsource-variable/ysabeau-office/files/ysabeau-office-latin-ext-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF;
+}
+
+/* Original: Fraunces, Instrument Sans and Spline Sans Mono. */
+@font-face {
+    font-family: "Coffyyy Fraunces";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    size-adjust: 82%;
+    src: url("@fontsource-variable/fraunces/files/fraunces-latin-opsz-normal.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+    font-family: "Coffyyy Fraunces";
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: swap;
+    size-adjust: 82%;
+    src: url("@fontsource-variable/fraunces/files/fraunces-latin-opsz-italic.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+    font-family: "Coffyyy Instrument";
+    font-weight: 400 700;
+    font-display: swap;
+    size-adjust: 96%;
+    src: url("@fontsource-variable/instrument-sans/files/instrument-sans-latin-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+    font-family: "Coffyyy Mono";
+    font-weight: 300 700;
+    font-display: swap;
+    size-adjust: 92%;
+    src: url("@fontsource-variable/spline-sans-mono/files/spline-sans-mono-latin-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+2000-206F, U+20AC, U+2122, U+2212;
+}
+@font-face {
+    font-family: "Coffyyy Fraunces";
+    font-style: normal;
+    font-weight: 100 900;
+    font-display: swap;
+    size-adjust: 82%;
+    src: url("@fontsource-variable/fraunces/files/fraunces-latin-ext-opsz-normal.woff2") format("woff2-variations");
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF;
+}
+@font-face {
+    font-family: "Coffyyy Fraunces";
+    font-style: italic;
+    font-weight: 100 900;
+    font-display: swap;
+    size-adjust: 82%;
+    src: url("@fontsource-variable/fraunces/files/fraunces-latin-ext-opsz-italic.woff2") format("woff2-variations");
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF;
+}
+@font-face {
+    font-family: "Coffyyy Instrument";
+    font-weight: 400 700;
+    font-display: swap;
+    size-adjust: 96%;
+    src: url("@fontsource-variable/instrument-sans/files/instrument-sans-latin-ext-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF;
+}
+@font-face {
+    font-family: "Coffyyy Mono";
+    font-weight: 300 700;
+    font-display: swap;
+    size-adjust: 92%;
+    src: url("@fontsource-variable/spline-sans-mono/files/spline-sans-mono-latin-ext-wght-normal.woff2") format("woff2-variations");
+    unicode-range: U+0100-0130, U+0132-0151, U+0154-02BA, U+1E00-1EFF;
+}

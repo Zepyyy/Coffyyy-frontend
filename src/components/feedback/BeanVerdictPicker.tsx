@@ -65,13 +65,8 @@ export default function BeanVerdictPicker({
 							aria-pressed={active}
 							disabled={saving}
 							className={cn(
-								"relative inline-flex min-h-11 items-center font-data text-[11px] uppercase tracking-[0.16em] transition-colors disabled:opacity-60",
-								active
-									? cn(
-											option.text,
-											"after:absolute after:inset-x-0 after:bottom-2 after:h-px after:bg-current",
-										)
-									: "text-ink-faint hover:text-foreground",
+								"opt-key inline-flex min-h-11 items-center text-[15px] font-medium transition-colors disabled:opacity-60",
+								active ? option.text : "text-ink-faint hover:text-foreground",
 							)}
 							data-active={active}
 						>

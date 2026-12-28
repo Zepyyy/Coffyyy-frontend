@@ -22,46 +22,52 @@ type TagColor =
 	| "yellow"
 	| "orange"
 	| "purple"
+	| "pink"
 	| "gray";
 
 const tagColors: Record<TagColor, Swatch> = {
 	teal: {
-		stripe: "bg-tag-teal-500",
+		stripe: "thread bg-tag-teal-500",
 		text: "text-tag-teal-100",
 		secondaryText: "text-tag-teal-100/75",
 	},
 	red: {
-		stripe: "bg-tag-red-500",
+		stripe: "thread bg-tag-red-500",
 		text: "text-tag-red-100",
 		secondaryText: "text-tag-red-100/75",
 	},
 	blue: {
-		stripe: "bg-tag-blue-500",
+		stripe: "thread bg-tag-blue-500",
 		text: "text-tag-blue-100",
 		secondaryText: "text-tag-blue-100/75",
 	},
 	green: {
-		stripe: "bg-tag-green-500",
+		stripe: "thread bg-tag-green-500",
 		text: "text-tag-green-100",
 		secondaryText: "text-tag-green-100/75",
 	},
 	yellow: {
-		stripe: "bg-tag-yellow-500",
+		stripe: "thread bg-tag-yellow-500",
 		text: "text-tag-yellow-100",
 		secondaryText: "text-tag-yellow-100/75",
 	},
 	orange: {
-		stripe: "bg-tag-orange-500",
+		stripe: "thread bg-tag-orange-500",
 		text: "text-tag-orange-100",
 		secondaryText: "text-tag-orange-100/75",
 	},
 	purple: {
-		stripe: "bg-tag-purple-500",
+		stripe: "thread bg-tag-purple-500",
 		text: "text-tag-purple-100",
 		secondaryText: "text-tag-purple-100/75",
 	},
+	pink: {
+		stripe: "thread bg-tag-pink-500",
+		text: "text-tag-teal-100",
+		secondaryText: "text-tag-teal-100/75",
+	},
 	gray: {
-		stripe: "bg-tag-gray-500",
+		stripe: "thread bg-tag-gray-500",
 		text: "text-tag-gray-100",
 		secondaryText: "text-tag-gray-100/75",
 	},
@@ -75,7 +81,7 @@ export const colorSwatch: Record<Note, Swatch> = {
 	Roasted: tagColors.yellow,
 	Sour: tagColors.orange,
 	Spices: tagColors.purple,
-	Sweet: tagColors.yellow,
+	Sweet: tagColors.pink,
 	default: tagColors.gray,
 };
 

@@ -1,0 +1,223 @@
+/*
+ * Original: the journal as it was before there was a choice. Near-black ink on
+ * drawing paper, one dusty caramel, monospaced labels, a blueprint grid, and
+ * the painted backgrounds, which belong to this look alone.
+ */
+[data-look="original"] {
+    --face-display: "Coffyyy Fraunces", Georgia, "Times New Roman", serif;
+    --face-text: "Coffyyy Instrument", ui-sans-serif, system-ui, sans-serif;
+    --face-data: "Coffyyy Mono", ui-monospace, "Cascadia Mono", monospace;
+    --face-weight: 400;
+
+    --paper: oklch(0.988 0.002 90);
+    --paper-raised: oklch(1 0 0);
+    --paper-sunken: oklch(0.965 0.003 90);
+    --ink: oklch(0.235 0.008 60);
+    --ink-soft: oklch(0.43 0.01 60);
+    --ink-faint: oklch(0.55 0.01 65);
+    --dye: oklch(0.64 0.09 62);
+    --dye-deep: oklch(0.52 0.08 58);
+    --dye-tint: oklch(0.945 0.02 82);
+    --line: oklch(0.9 0.004 90);
+    --line-strong: oklch(0.82 0.006 85);
+    --destructive: oklch(0.55 0.16 27);
+    --elev-card: 0 0 #0000;
+    --elev-lift: 0 8px 24px -14px oklch(0.235 0.008 60 / 0.25);
+    --elev-knob: inset 0 0 0 1px var(--line-strong);
+    --tag-teal-500: oklch(0.58 0.06 180);
+    --tag-teal-100: oklch(0.4 0.05 185);
+    --tag-green-500: oklch(0.56 0.07 150);
+    --tag-green-100: oklch(0.38 0.06 152);
+    --tag-blue-500: oklch(0.52 0.07 255);
+    --tag-blue-100: oklch(0.36 0.06 258);
+    --tag-yellow-500: oklch(0.63 0.08 78);
+    --tag-yellow-100: oklch(0.44 0.07 70);
+    --tag-red-900: oklch(0.955 0.014 25);
+    --tag-red-500: oklch(0.54 0.09 25);
+    --tag-red-100: oklch(0.4 0.08 22);
+    --tag-purple-500: oklch(0.5 0.07 305);
+    --tag-purple-100: oklch(0.34 0.05 305);
+    --tag-orange-500: oklch(0.58 0.08 58);
+    --tag-orange-100: oklch(0.4 0.06 50);
+    --tag-gray-500: oklch(0.58 0.006 75);
+    --tag-gray-100: oklch(0.4 0.008 60);
+    --tag-pink-500: var(--tag-yellow-500);
+
+    /* The timer's night-green panel. */
+    --cloth: #08272c;
+    --cloth-deep: #0d343a;
+    --berry: var(--dye);
+    --band: color-mix(in oklab, var(--dye) 35%, transparent);
+    --vine: transparent;
+    --key: var(--ink);
+    --key-deep: color-mix(in oklab, var(--ink) 85%, var(--paper));
+    --on-key: var(--paper);
+    --mark: linear-gradient(#000, #000);
+    --sprout: none;
+    --grid-line: oklch(0.235 0.008 60 / 0.045);
+
+    /* Oxblood espresso, indigo pour-over, verdigris moka. */
+    --method-espresso: oklch(0.45 0.13 22);
+    --method-pour-over: oklch(0.47 0.13 272);
+    --method-moka: oklch(0.5 0.085 172);
+}
+.dark[data-look="original"],
+.dark [data-look="original"] {
+    --paper: oklch(0.185 0.004 60);
+    --paper-raised: oklch(0.222 0.005 60);
+    --paper-sunken: oklch(0.155 0.004 60);
+    --ink: oklch(0.93 0.004 90);
+    --ink-soft: oklch(0.7 0.006 85);
+    --ink-faint: oklch(0.62 0.006 80);
+    --dye: oklch(0.72 0.09 68);
+    --dye-deep: oklch(0.67 0.085 65);
+    --dye-tint: oklch(0.27 0.022 70);
+    --line: oklch(1 0 0 / 9%);
+    --line-strong: oklch(1 0 0 / 16%);
+    --destructive: oklch(0.68 0.14 25);
+    --elev-card: 0 0 0 1px oklch(1 0 0 / 9%);
+    --elev-lift: 0 8px 24px -14px oklch(0 0 0 / 0.6);
+    --elev-knob: inset 0 0 0 1px oklch(1 0 0 / 16%);
+    --tag-teal-100: oklch(0.78 0.05 180);
+    --tag-green-100: oklch(0.76 0.06 150);
+    --tag-blue-100: oklch(0.74 0.05 250);
+    --tag-yellow-100: oklch(0.79 0.06 88);
+    --tag-red-900: oklch(0.28 0.02 22);
+    --tag-red-100: oklch(0.74 0.06 25);
+    --tag-purple-100: oklch(0.74 0.05 305);
+    --tag-orange-100: oklch(0.77 0.06 62);
+    --tag-gray-100: oklch(0.74 0.004 80);
+    --grid-line: oklch(1 0 0 / 0.035);
+    --method-espresso: oklch(0.69 0.115 32);
+    --method-pour-over: oklch(0.75 0.1 280);
+    --method-moka: oklch(0.75 0.08 172);
+}
+
+[data-look="original"] {
+    body {
+        background-image:
+            linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+            linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+        background-size: 32px 32px;
+    }
+    /* Titles speak in italic; names stand upright and bold. */
+    .font-display {
+        letter-spacing: -0.025em;
+    }
+    .font-display:not(.font-semibold),
+    .cloth-key {
+        font-style: italic;
+    }
+    .cloth-key {
+        font-weight: 400;
+        letter-spacing: -0.01em;
+    }
+    .on-cloth {
+        --ink: #fffaf0;
+        --ink-soft: #d3e2dd;
+        --berry: #ffca93;
+        --dye-deep: #f7b478;
+    }
+
+    /* Small monospaced capitals: the signposting voice. */
+    .eyebrow,
+    .word-link:not(.plain),
+    .opt-key {
+        font-family: var(--font-data);
+        font-size: 0.6875rem;
+        font-weight: 400;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+    }
+    .eyebrow {
+        font-size: 0.625rem;
+    }
+    /* A name stays a name when it is also a link. */
+    .font-display .word-link {
+        font: inherit;
+        letter-spacing: inherit;
+        text-transform: none;
+    }
+    .nav-line {
+        bottom: 1.1rem;
+        background: var(--dye);
+    }
+    @media (max-width: 639px) {
+        .eyebrow,
+        .word-link:not(.plain),
+        .opt-key {
+            font-size: 12px;
+            letter-spacing: 0.1em;
+        }
+    }
+
+    /* A ruler rises along the foot of the ink key. */
+    .cloth-key::before {
+        inset: auto 0.75rem 3px;
+        height: 4px;
+        background-image: repeating-linear-gradient(
+            to right,
+            color-mix(in oklab, var(--on-key) 45%, transparent) 0 1px,
+            transparent 1px 9px
+        );
+        opacity: 0;
+        transform: translateY(3px);
+        transition:
+            opacity 0.3s ease,
+            transform 0.3s var(--ease-soft);
+    }
+    .cloth-key:is(:hover, :active, :focus-visible):not(:disabled)::before {
+        opacity: 1;
+        transform: none;
+    }
+
+    /* Corner ticks close in on an empty slot. */
+    .sprouting {
+        border-style: dashed;
+        border-color: var(--line-strong);
+        overflow: clip;
+    }
+    .sprouting::before {
+        --tick: linear-gradient(var(--dye), var(--dye)) no-repeat;
+        inset: 3px;
+        clip-path: none;
+        opacity: 0;
+        transform: scale(1.15);
+        background:
+            var(--tick) 0 0 / 7px 1px,
+            var(--tick) 0 0 / 1px 7px,
+            var(--tick) 100% 0 / 7px 1px,
+            var(--tick) 100% 0 / 1px 7px,
+            var(--tick) 0 100% / 7px 1px,
+            var(--tick) 0 100% / 1px 7px,
+            var(--tick) 100% 100% / 7px 1px,
+            var(--tick) 100% 100% / 1px 7px;
+        transition:
+            opacity 0.3s ease,
+            transform 0.3s var(--ease-soft);
+    }
+    .sprouting:hover::before {
+        opacity: 1;
+        transform: none;
+    }
+
+    .hover-line:hover {
+        border-color: var(--ink-faint);
+    }
+    .cover-lines {
+        display: none;
+    }
+    .mark {
+        width: 7px;
+        height: 7px;
+    }
+    .stem .mark {
+        max-width: 2px;
+    }
+    .method-stamp {
+        padding: 2px;
+        border: 1.5px solid var(--method, var(--ink));
+        background: var(--paper-raised);
+        box-shadow: none;
+    }
+}

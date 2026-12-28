@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
+import Ornament from "@/components/ornament/Ornament";
 import { cn } from "@/lib/utils";
 
 /** Nothing here yet, and where to go next. */
@@ -19,11 +20,14 @@ export default function Notice({
 	return (
 		<div
 			className={cn(
-				"space-y-3 border border-dashed border-line-strong bg-paper-raised/50 p-12 text-center",
+				"flex flex-col items-center gap-3 px-6 py-12 text-center",
 				className,
 			)}
 		>
-			<p className="font-display text-2xl text-foreground/60">{title}</p>
+			<div className="relative h-28 w-60 max-w-full empty:hidden">
+				<Ornament piece="sprig" />
+			</div>
+			<p className="font-display text-3xl text-foreground">{title}</p>
 			<p className="font-sans text-sm text-muted-foreground">{body}</p>
 			<Button asChild variant="ink" className="mt-2">
 				<Link to={to}>{action}</Link>

@@ -9,6 +9,7 @@ import {
 	LedgerHeader,
 } from "@/components/history/BrewLedgerRow";
 import { Button } from "@/components/ui/button";
+import Ornament from "@/components/ornament/Ornament";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import { MethodIcon, MethodStamp } from "@/components/method/MethodMarks";
 import { methodInkClass } from "@/lib/methodIdentity";
@@ -63,10 +64,10 @@ function MethodChips({
 						aria-pressed={active}
 						className={cn(
 							ink(option.value),
-							"inline-flex items-center gap-1.5 border px-3 py-[13px] font-data text-[10px] sm:px-2.5 sm:py-1 uppercase tracking-[0.14em] transition-colors",
+							"inline-flex items-center gap-1.5 border px-3 py-[13px] font-data text-[13px] font-medium sm:px-2.5 sm:py-1 transition-colors",
 							active
-								? "border-[var(--method,var(--accent))] bg-crema-tint text-[var(--method,var(--ink))]"
-								: "border-line bg-paper-raised text-ink-faint hover:border-line-strong hover:text-foreground",
+								? "border-[var(--method,var(--dye-deep))] bg-dye-tint text-[var(--method,var(--ink))]"
+								: "border-line bg-paper text-ink-faint hover:border-dye hover:text-foreground",
 						)}
 					>
 						{option.value !== "all" && (
@@ -113,7 +114,7 @@ function StoryStrip({ brews }: { brews: Brews[] | undefined }) {
 	).size;
 	return (
 		<p
-			className="flex flex-wrap gap-x-4 gap-y-1 font-data text-xs text-ink-soft"
+			className="flex flex-wrap gap-x-5 gap-y-1 font-data text-[15px] text-ink-soft"
 			data-grain-quiet
 		>
 			<span>
@@ -286,7 +287,7 @@ export default function History() {
 						<div className="flex items-center gap-4">
 							{brewer && <MethodStamp method={brewer.method} size="md" />}
 							<div className="min-w-0">
-								<h1 className="break-words font-display text-4xl italic tracking-tight text-foreground/90">
+								<h1 className="break-words font-display text-[2.75rem] leading-[1.1] text-foreground">
 									{brewer ? brewer.name || "Unnamed brewer" : "Brewer history"}
 								</h1>
 								{brewer && (
@@ -311,11 +312,8 @@ export default function History() {
 								{recipeMap.get(recipeId)?.name ?? "this recipe"}
 							</strong>
 						</span>
-						<Link
-							to="/recipes"
-							className="word-link font-data text-[10px] uppercase tracking-[0.12em]"
-						>
-							Recipes →
+						<Link to="/recipes" className="word-link font-data text-xs">
+							All recipes
 						</Link>
 					</p>
 				)}
@@ -336,7 +334,7 @@ export default function History() {
 					<label className="relative block min-w-0 flex-1">
 						<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60" />
 						<input
-							className="h-11 w-full min-w-0 rounded-lg border border-line-strong bg-paper-raised pl-9 pr-3 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
+							className="h-11 w-full min-w-0 rounded-lg border border-line-strong bg-paper pl-9 pr-3 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-dye/60"
 							placeholder="Search brews…"
 							value={searchField.text}
 							onChange={(e) => searchField.type(e.target.value)}
@@ -345,7 +343,7 @@ export default function History() {
 					</label>
 					<label className="relative block">
 						<select
-							className="h-11 w-full appearance-none rounded-lg border border-line-strong bg-paper-raised px-3 font-sans text-sm text-ink-soft focus:outline-none focus:ring-1 focus:ring-crema/60"
+							className="h-11 w-full appearance-none rounded-lg border border-line-strong bg-paper px-3 font-sans text-sm text-ink-soft focus:outline-none focus:ring-1 focus:ring-dye/60"
 							value={ratingFilter === "all" ? "all" : String(ratingFilter)}
 							onChange={(e) => {
 								const v = e.target.value;
@@ -385,8 +383,11 @@ export default function History() {
 				{brews === undefined && <HistorySkeleton />}
 
 				{brews !== undefined && brews.length === 0 && (
-					<div className="space-y-3 rounded-xl border border-dashed border-line-strong bg-paper-raised/50 p-10 text-center">
-						<p className="font-display text-2xl text-foreground/60">
+					<div className="flex flex-col items-center gap-3 px-6 py-10 text-center">
+						<div className="relative h-28 w-60 max-w-full">
+							<Ornament piece="sprig" />
+						</div>
+						<p className="font-display text-3xl text-foreground">
 							{hasActiveFilters
 								? "Nothing matches"
 								: brewerUnavailable
@@ -455,7 +456,7 @@ export default function History() {
 										className="rounded-xl border border-line bg-paper-raised shadow-card"
 									>
 										<header className="border-b border-line/60 px-3 py-2.5 sm:px-4">
-											<h2 className="font-display text-xl italic tracking-tight text-foreground/90">
+											<h2 className="font-display text-2xl text-foreground">
 												{label}
 											</h2>
 										</header>

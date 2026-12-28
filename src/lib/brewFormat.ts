@@ -37,7 +37,7 @@ export function flowClass(flow: string | undefined | null): string {
 	if (normalized === "too slow") return "text-destructive";
 	if (normalized === "too fast" || normalized === "one-sided")
 		return "text-tag-orange-500";
-	if (normalized === "perfect" || normalized === "even") return "text-primary";
+	if (normalized === "perfect" || normalized === "even") return "text-dye";
 	return "text-foreground/80";
 }
 

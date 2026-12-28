@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { SHOT_TARGET } from "@/lib/espresso";
 import { cn } from "@/lib/utils";
 import { type ShotReading, type ShotSession, shotReading } from "./shotSession";
@@ -46,33 +47,40 @@ export default function ShotTimer({
 					Grind {session.form.grindSize} · {session.form.beanWeight} g ·{" "}
 					{session.brewer}
 				</p>
-				<h1 className="truncate font-display text-2xl italic tracking-tight">
-					{session.bean}
-				</h1>
+				<h1 className="truncate font-display text-2xl">{session.bean}</h1>
 			</header>
 
 			<div className="flex flex-1 flex-col justify-center py-5 text-center sm:py-10 [@media(max-height:610px)]:py-2">
 				<p
 					role="timer"
 					aria-label="Shot time in seconds"
-					className="font-data text-[clamp(5rem,min(42vw,24svh),11rem)] font-medium leading-none tracking-tighter tabular-nums"
+					className="font-data text-[clamp(5rem,min(42vw,24svh),11rem)] font-light leading-none tabular-nums"
 				>
 					{forgotten ? "–" : elapsed}
 				</p>
 				<div className="mt-5 [@media(max-height:610px)]:mt-3" aria-hidden>
-					<div className="relative h-4 border-x border-b border-line-strong">
+					<div className="relative h-4 border-x border-line-strong">
 						<div
-							className="absolute inset-y-0 bg-crema/35"
+							className="absolute inset-y-0 bg-band"
 							style={{
 								left: at(SHOT_TARGET.min),
 								width: at(SHOT_TARGET.max - SHOT_TARGET.min),
 							}}
 						/>
-						<div
-							className="absolute -top-1.5 -bottom-px w-0.5 -translate-x-1/2 bg-foreground"
+						<span
+							className={cn(
+								"absolute",
+								reading === "ready"
+									? "mark bottom-0 size-4!"
+									: "-top-1.5 -bottom-px w-px bg-foreground",
+							)}
 							style={{ left: at(elapsed) }}
 						/>
 					</div>
+					<div
+						className="stem"
+						style={{ "--grown": at(elapsed) } as CSSProperties}
+					/>
 					<div className="relative mt-1.5 h-4 font-data text-xs text-ink-soft">
 						{[SHOT_TARGET.min, SHOT_TARGET.max].map((seconds) => (
 							<span
@@ -88,10 +96,8 @@ export default function ShotTimer({
 				<p
 					role="status"
 					className={cn(
-						"mt-3 font-display text-2xl italic [@media(max-height:610px)]:mt-1",
-						reading === "ready"
-							? "text-crema-deep dark:text-crema"
-							: "text-ink-soft",
+						"mt-3 font-display text-2xl [@media(max-height:610px)]:mt-1",
+						reading === "ready" ? "text-foreground" : "text-ink-soft",
 					)}
 				>
 					{READING[reading]}
@@ -110,7 +116,7 @@ export default function ShotTimer({
 			<button
 				type="button"
 				onClick={onStop}
-				className="key-frame key-frame-light h-28 w-full shrink-0 [@media(max-height:610px)]:h-20 touch-manipulation select-none bg-ink font-display text-4xl italic text-paper transition-colors hover:bg-ink/90 active:translate-y-px"
+				className="cloth-key h-28 w-full shrink-0 [@media(max-height:610px)]:h-20 touch-manipulation select-none text-4xl active:translate-y-px"
 			>
 				{forgotten ? "Enter the result" : "Stop"}
 			</button>

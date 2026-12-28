@@ -85,7 +85,7 @@ export function MethodTag({
 		<span
 			className={cn(
 				methodInkClass(method),
-				"method-ink inline-flex items-center gap-1.5 font-data text-[10px] font-semibold uppercase tracking-[0.14em]",
+				"method-ink inline-flex items-center gap-1.5 font-data text-xs font-semibold",
 				className,
 			)}
 		>

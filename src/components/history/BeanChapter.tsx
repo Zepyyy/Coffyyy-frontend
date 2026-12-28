@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { BrewLedgerRow } from "./BrewLedgerRow";
-import { getColorSwatch } from "@/lib/utils";
+import { cn, getColorSwatch } from "@/lib/utils";
 import type { Beans } from "@/types/BeanTypes";
 import type { Brews } from "@/types/BrewTypes";
 import type { Recipes } from "@/types/RecipeTypes";
@@ -26,7 +26,6 @@ export function BeanChapter({
 	/** Draw only this many; the best brew still counts them all. */
 	rows?: number;
 }) {
-	const swatch = getColorSwatch(bean?.dominantNote);
 	// The highest-rated brew (most recent on ties), once it earns 4★.
 	const best = brews.reduce<Brews | null>(
 		(top, b) =>
@@ -43,16 +42,22 @@ export function BeanChapter({
 	return (
 		<section className="rounded-xl border border-line bg-paper-raised shadow-card">
 			<header className="flex items-center gap-3 border-b border-line/60 px-3 py-2.5 sm:px-4">
-				<span className={`size-3 shrink-0 ${swatch.stripe}`} aria-hidden />
+				<span
+					className={cn(
+						"h-3 w-5 shrink-0",
+						getColorSwatch(bean?.dominantNote).stripe,
+					)}
+					aria-hidden
+				/>
 				{detailTo ? (
 					<Link
 						to={detailTo}
-						className="tap truncate font-display text-xl italic tracking-tight text-foreground hover:underline sm:min-h-0"
+						className="tap min-w-0 break-words font-display text-[1.375rem] leading-tight sm:text-2xl text-foreground hover:underline sm:min-h-0"
 					>
 						{beanName}
 					</Link>
 				) : (
-					<span className="truncate font-display text-xl italic tracking-tight text-foreground">
+					<span className="min-w-0 break-words font-display text-[1.375rem] leading-tight sm:text-2xl text-foreground">
 						{beanName}
 					</span>
 				)}

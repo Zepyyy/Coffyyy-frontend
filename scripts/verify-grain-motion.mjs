@@ -170,6 +170,10 @@ if (
 			reducedMotion: "reduce",
 			viewport: { width: 1280, height: 900 },
 		});
+		// The painted backgrounds belong to the Original theme.
+		await context.addInitScript(() =>
+			localStorage.setItem("coffyyy:look", "original"),
+		);
 		const page = await context.newPage();
 		const errors = [];
 		page.on("pageerror", (error) => errors.push(error.message));

@@ -4,6 +4,7 @@ import GrainField from "@/components/grain/GrainField";
 import { pageMotion } from "@/components/grain/motion";
 import { SCENES } from "@/components/grain/scenes";
 import { BACKGROUNDS, isPanorama } from "@/components/grain/creatures";
+import { useTheme } from "@/contexts/ThemeContext";
 import { useMotionToggle } from "@/components/grain/useActiveBackground";
 import {
 	printFor,
@@ -17,6 +18,7 @@ export default function Backgrounds() {
 	const [params, setParams] = useSearchParams();
 	const navigate = useNavigate();
 	const prefs = useGrainPrefs();
+	const { setLook } = useTheme();
 	const reducedMotion = useReducedMotion();
 	const requestedMotion = pageMotion(prefs.motion, true, params.get("motion"));
 	const playing = requestedMotion ?? !reducedMotion;
@@ -39,6 +41,8 @@ export default function Backgrounds() {
 
 	function useBackground() {
 		setGrainPrefs({ scene: selected.id, motion: requestedMotion });
+		// Backgrounds are painted for the original look.
+		setLook("original");
 		navigate("/home");
 	}
 
@@ -47,7 +51,10 @@ export default function Backgrounds() {
 			<header className="background-studies__intro">
 				<p className="background-studies__eyebrow">Backgrounds</p>
 				<h1>Choose your background.</h1>
-				<p>Preview each scene, then choose your favorite for the journal.</p>
+				<p>
+					Painted for the Original theme. Preview each scene, then choose your
+					favorite.
+				</p>
 			</header>
 			<fieldset className="background-studies__choices">
 				<legend className="sr-only">Background candidates</legend>
@@ -94,6 +101,7 @@ export default function Backgrounds() {
 				</div>
 				<div className="background-studies__actions">
 					<Link
+						onClick={() => setLook("original")}
 						to={`/home?grain=${selected.id}&motion=${playing ? "on" : "off"}`}
 					>
 						Try on dashboard <span aria-hidden>↗</span>

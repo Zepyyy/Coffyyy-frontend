@@ -29,9 +29,7 @@ class JournalBoundary extends Component<{ children: ReactNode }> {
 		if (!this.state.failed) return this.props.children;
 		return (
 			<main className="mx-auto mt-24 max-w-md space-y-4 px-6">
-				<h1 className="font-display text-3xl italic">
-					Couldn’t open the journal
-				</h1>
+				<h1 className="font-display text-3xl">Couldn’t open the journal</h1>
 				<p>
 					Check that site storage is allowed, then reload. Keep your site data
 					to protect any unsynced brews.
@@ -91,9 +89,7 @@ db.open().then(
 	() =>
 		root.render(
 			<main className="mx-auto mt-24 max-w-md space-y-4 px-6">
-				<h1 className="font-display text-3xl italic">
-					Local journal unavailable
-				</h1>
+				<h1 className="font-display text-3xl">Local journal unavailable</h1>
 				<p>
 					Allow site storage for Coffyyy and close other Coffyyy tabs, then try
 					again. Keep your site data to protect any unsynced brews.

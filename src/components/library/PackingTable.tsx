@@ -2,19 +2,24 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { deleteBeanById } from "@/db/crud/delete";
 import { verdictOption } from "@/lib/verdict";
+import { useTheme } from "@/contexts/ThemeContext";
 import type { Beans } from "@/types/BeanTypes";
 import type { BeanDialInState } from "@/types/BrewTypes";
+import { currentDress } from "./packaging/dress";
 import { createPouch, drawPouch } from "./packaging/pouch";
 import "./packing-table.css";
 
-let fontsReady: Promise<unknown> | undefined;
 let renderQueue = Promise.resolve();
 // Rendered bags outlive the page, so returning to the Library is instant.
 const rendered = new Map<string, string>();
 
 function bagKey(coffee: Beans, back: boolean, status = "") {
 	return JSON.stringify([
+		// The look and its side, as ThemeProvider dressed the document.
+		document.documentElement.dataset.look,
+		document.documentElement.className,
 		status,
+		coffee.status,
 		coffee.id,
 		coffee.name,
 		coffee.brand,
@@ -45,11 +50,11 @@ function bagImage(
 	const cached = rendered.get(key);
 	if (cached) return Promise.resolve(cached);
 	const draw = async () => {
-		fontsReady ??= Promise.all([
-			document.fonts.load("500 60px 'Fraunces Variable'"),
-			document.fonts.load("600 15px 'Instrument Sans Variable'"),
+		const { display, text } = currentDress();
+		await Promise.all([
+			document.fonts.load(`500 60px ${display}`),
+			document.fonts.load(`600 15px ${text}`),
 		]);
-		await fontsReady;
 		// Spread startup across frames as the viewport fills with bags.
 		await new Promise<void>((done) => requestAnimationFrame(() => done()));
 		if (signal.aborted) return;
@@ -82,7 +87,9 @@ function bagImage(
 
 /** A bean's bag on its own, front face (the bean page's portrait). */
 export function CoffeeBag({ coffee }: { coffee: Beans }) {
+	const { look, theme } = useTheme();
 	const [url, setUrl] = useState(() => rendered.get(bagKey(coffee, false)));
+	// A new look is a new bag.
 	useEffect(() => {
 		const controller = new AbortController();
 		void bagImage(coffee, false, controller.signal).then(
@@ -94,7 +101,7 @@ export function CoffeeBag({ coffee }: { coffee: Beans }) {
 			},
 		);
 		return () => controller.abort();
-	}, [coffee]);
+	}, [coffee, look, theme]);
 	return url ? (
 		<img
 			src={url}
@@ -113,6 +120,7 @@ function PackedBag({
 	coffee: Beans;
 	dialedIn?: boolean;
 }) {
+	const { look, theme } = useTheme();
 	const button = useRef<HTMLButtonElement>(null);
 	const lifetime = useRef<AbortController>(null);
 	const name = coffee.name || "Unnamed bean";
@@ -132,6 +140,7 @@ function PackedBag({
 	const [deleting, setDeleting] = useState(false);
 	const [deleteError, setDeleteError] = useState(false);
 
+	// A new look is a new bag.
 	useEffect(() => {
 		const controller = new AbortController();
 		lifetime.current = controller;
@@ -157,7 +166,7 @@ function PackedBag({
 			controller.abort();
 			observer.disconnect();
 		};
-	}, [coffee, status]);
+	}, [coffee, status, look, theme]);
 
 	async function turn() {
 		if (pending || deleting || !lifetime.current) return;

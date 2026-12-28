@@ -1,8 +1,12 @@
 import { createContext, useContext } from "react";
+import type { LookId, Side } from "@/looks/looks";
 
 export const ThemeContext = createContext<{
-	theme: string;
+	/** Light or dark side of the look. */
+	theme: Side;
 	toggleTheme: () => void;
+	look: LookId;
+	setLook: (look: LookId) => void;
 } | null>(null);
 
 export const useTheme = () => {

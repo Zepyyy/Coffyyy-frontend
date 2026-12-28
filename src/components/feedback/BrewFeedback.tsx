@@ -58,10 +58,10 @@ function WordScale({
 						aria-pressed={active}
 						data-active={active}
 						className={cn(
-							"opt-frame flex min-h-12 min-w-0 items-center justify-center border px-0.5 text-center font-sans text-xs leading-tight transition-colors [overflow-wrap:normal] min-[380px]:text-[13px]",
+							"traced flex min-h-12 min-w-0 items-center justify-center border px-0.5 text-center font-sans text-xs leading-tight transition-colors [overflow-wrap:normal] min-[380px]:text-[13px]",
 							active
-								? "border-primary bg-primary/10 text-primary-800 dark:text-primary-200"
-								: "border-line-strong bg-paper-raised text-ink-soft hover:border-primary/40 hover:text-foreground",
+								? "border-dye bg-dye/10 text-dye-deep"
+								: "border-line-strong bg-paper text-ink-soft hover:border-dye/40 hover:text-foreground",
 						)}
 					>
 						{option.label}
@@ -160,7 +160,7 @@ export default function BrewFeedback({
 						{saved ? "Notes saved" : "How was that cup?"}
 					</p>
 					{bean?.name && (
-						<p className="mt-1 truncate font-display text-xl italic tracking-tight text-foreground">
+						<p className="mt-1 truncate font-display text-xl text-foreground">
 							<span data-tasting-anchor="name">{bean.name}</span>
 						</p>
 					)}
@@ -174,7 +174,7 @@ export default function BrewFeedback({
 						type="button"
 						onClick={onDismiss}
 						disabled={saving}
-						className="min-h-11 px-2 font-data text-[11px] uppercase tracking-[0.08em] text-ink-faint transition-colors hover:text-foreground shrink-0"
+						className="min-h-11 px-2 font-data text-[13px] text-ink-faint transition-colors hover:text-foreground shrink-0"
 					>
 						Later
 					</button>
@@ -248,8 +248,8 @@ export default function BrewFeedback({
 											className={cn(
 												"size-5 transition-colors",
 												active
-													? "fill-crema text-crema"
-													: "text-line-strong hover:text-crema",
+													? "fill-dye text-dye"
+													: "text-line-strong hover:text-dye",
 											)}
 										/>
 									</button>
@@ -272,7 +272,7 @@ export default function BrewFeedback({
 								<button
 									type="button"
 									onClick={() => setOverallRating(0)}
-									className="min-h-11 px-2 font-data text-[10px] uppercase tracking-[0.14em] text-ink-faint hover:text-foreground"
+									className="min-h-11 px-2 font-data text-xs text-ink-faint hover:text-foreground"
 								>
 									Clear
 								</button>

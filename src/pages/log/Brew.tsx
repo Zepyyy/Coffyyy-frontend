@@ -113,9 +113,7 @@ function RecipeSegment({
 }) {
 	return (
 		<span className="inline-flex items-baseline gap-1.5">
-			<span className="font-data text-[9px] uppercase tracking-[0.14em] text-muted-foreground">
-				{label}
-			</span>
+			<span className="eyebrow">{label}</span>
 			<span
 				className={cn(
 					"font-data text-sm font-semibold",
@@ -937,7 +935,7 @@ export default function BrewLog() {
 								tilt
 								className="absolute -top-2 right-3"
 							/>
-							<p className="font-data text-[9px] uppercase tracking-[0.16em] text-muted-foreground">
+							<p className="eyebrow">
 								{linkedRecipe ? `Following ${linkedRecipe.name}` : "The recipe"}
 							</p>
 							<div className="flex flex-wrap items-baseline gap-x-3 gap-y-1.5">
@@ -982,7 +980,7 @@ export default function BrewLog() {
 						method === "espresso" && "lg:max-w-3xl",
 					)}
 				>
-					<h1 className="mb-2 font-display text-3xl italic tracking-tight lg:hidden">
+					<h1 className="mb-2 font-display text-3xl lg:hidden">
 						{method === "pour-over"
 							? "Pour-over guide"
 							: `Log a ${method === "espresso" ? "shot" : "brew"}`}
@@ -994,7 +992,7 @@ export default function BrewLog() {
 					{notices.length > 0 && (
 						<div
 							role="status"
-							className="mb-6 space-y-1 border-l-2 border-crema pl-3"
+							className="mb-6 space-y-1 border-l border-dye pl-3"
 						>
 							{notices.map((text) => (
 								<p key={text} className="font-sans text-sm text-foreground">
@@ -1035,7 +1033,7 @@ export default function BrewLog() {
 										>
 											<span className="min-w-0">
 												<span className="eyebrow block">Brewer</span>
-												<span className="block truncate font-display text-lg italic sm:text-xl">
+												<span className="block truncate font-display text-lg sm:text-xl">
 													{machine.name}
 												</span>
 											</span>
@@ -1115,7 +1113,7 @@ export default function BrewLog() {
 										>
 											<span className="min-w-0">
 												<span className="eyebrow block">Bean</span>
-												<span className="block truncate font-display text-lg italic sm:text-xl">
+												<span className="block truncate font-display text-lg sm:text-xl">
 													{selectedBean.name}
 												</span>
 											</span>
@@ -1149,7 +1147,7 @@ export default function BrewLog() {
 													<label className="relative block max-w-xs">
 														<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60" />
 														<input
-															className="h-9 w-full rounded-lg border border-line-strong bg-paper-raised pl-9 pr-3 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
+															className="h-9 w-full rounded-lg border border-line-strong bg-paper pl-9 pr-3 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-dye/60"
 															placeholder="Search your beans…"
 															value={beanSearch}
 															onChange={(e) => setBeanSearch(e.target.value)}
@@ -1256,9 +1254,7 @@ export default function BrewLog() {
 								)}
 								<div className="space-y-2">
 									<div className="flex flex-wrap items-baseline justify-between gap-2">
-										<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-											Grind size
-										</p>
+										<p className="eyebrow">Grind size</p>
 									</div>
 									{method === "pour-over" ? (
 										<div className="flex flex-wrap items-center gap-2">
@@ -1266,7 +1262,7 @@ export default function BrewLog() {
 												aria-label="Custom grind size"
 												value={form.grindSize}
 												onChange={(grind) => setField("grindSize", grind)}
-												className="h-11 w-24 border border-line-strong bg-paper-raised px-3 font-data"
+												className="h-11 w-24 border border-line-strong bg-paper px-3 font-data"
 											/>
 											{[...new Set([22, 23, suggestedGrind])].map((g) => (
 												<Chip
@@ -1308,7 +1304,7 @@ export default function BrewLog() {
 														className={cn(
 															"opt-key min-h-11 min-w-10 flex-1 py-2.5 font-data text-xs font-semibold transition-colors",
 															form.grindSize === lvl
-																? "text-primary-800 dark:text-primary-200 bg-primary/10"
+																? "text-dye-deep bg-dye/10"
 																: "text-muted-foreground hover:text-foreground",
 														)}
 														data-active={form.grindSize === lvl}
@@ -1318,7 +1314,7 @@ export default function BrewLog() {
 													</button>
 												))}
 												<DecimalInput
-													className="h-11 w-24 shrink-0 rounded-lg border border-line-strong bg-paper-raised px-3 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
+													className="h-11 w-24 shrink-0 rounded-lg border border-line-strong bg-paper px-3 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-dye/60"
 													placeholder="Other"
 													value={
 														config.grind.presets.includes(form.grindSize)
@@ -1338,7 +1334,7 @@ export default function BrewLog() {
 													/>
 												))}
 											</div>
-											<div className="w-full flex items-center justify-between font-data text-[10px] uppercase tracking-[0.12em] text-muted-foreground">
+											<div className="w-full flex items-center justify-between eyebrow">
 												<span>Finer</span>
 												<span className="hidden sm:inline">Fine</span>
 												<span>Medium</span>
@@ -1378,17 +1374,15 @@ export default function BrewLog() {
 													aria-live="polite"
 													aria-label={`Ratio 1 to ${ratioValue}`}
 												>
-													<span className="font-data text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-														ratio
-													</span>
-													<span className="font-display text-xl min-[360px]:text-3xl sm:text-5xl italic font-normal leading-none text-primary-700/90 dark:text-primary-200/90">
-														1<span className="mx-1 text-primary/40">:</span>
+													<span className="eyebrow">ratio</span>
+													<span className="font-display text-xl min-[360px]:text-3xl sm:text-5xl font-normal leading-none text-dye-deep">
+														1<span className="mx-1 text-dye/40">:</span>
 														{ratioValue}
 													</span>
 													<div
 														key={ratioValue}
 														aria-hidden="true"
-														className="measure-relation h-px w-12 bg-crema/60"
+														className="measure-relation h-px w-12 bg-dye/60"
 													/>
 												</div>
 											)}
@@ -1433,9 +1427,7 @@ export default function BrewLog() {
 										{" "}
 										<div className="grid gap-6 md:grid-cols-2">
 											<div className="space-y-2">
-												<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-													{config.time.label}
-												</p>
+												<p className="eyebrow">{config.time.label}</p>
 												<div className="flex flex-wrap items-center gap-1.5">
 													{config.time.presets.map((t) => {
 														const active = timeSeconds === t;
@@ -1471,9 +1463,7 @@ export default function BrewLog() {
 											</div>
 											{config.heat && (
 												<div className="space-y-2">
-													<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-														Heat
-													</p>
+													<p className="eyebrow">Heat</p>
 													<div className="flex flex-wrap gap-1.5">
 														{config.heat.options.map((heat) => (
 															<Chip
@@ -1494,9 +1484,7 @@ export default function BrewLog() {
 										{/* Notes: optional, folded away until asked for */}
 										{showNotes ? (
 											<div className="space-y-2">
-												<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-													Notes
-												</p>
+												<p className="eyebrow">Notes</p>
 												<textarea
 													className={cn(inputClass, "min-h-20 w-full resize-y")}
 													placeholder="Pours, prep, anything worth remembering."
@@ -1528,7 +1516,7 @@ export default function BrewLog() {
 								{saveError}
 							</p>
 						)}
-						<div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 border-t border-border bg-paper px-3 py-2 sm:bottom-0">
+						<div className="sticky bottom-[calc(4rem+env(safe-area-inset-bottom))] z-30 flex items-center justify-between gap-3 border-t border-border bg-paper px-3 pt-2 pb-5 sm:bottom-0 sm:bg-paper-raised sm:pb-2">
 							<div>
 								<div className="text-xs text-ink-soft">
 									{method === "espresso" ? (
@@ -1572,7 +1560,7 @@ export default function BrewLog() {
 										form.recipeId != null &&
 										!linkedRecipe)
 								}
-								className="key-frame key-frame-light hover-line h-12 shrink-0 rounded-xl bg-ink px-4 sm:px-8 font-display text-lg italic text-paper shadow-card transition-colors hover:bg-ink/85 disabled:opacity-40 sm:flex-none"
+								className="cloth-key h-12 shrink-0 px-4 sm:px-8 text-lg sm:flex-none"
 							>
 								{method === "pour-over"
 									? `Start ${clockTime(guide.duration)}`

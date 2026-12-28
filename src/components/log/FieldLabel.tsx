@@ -13,7 +13,7 @@ export default function FieldLabel({
 		<Tag className="eyebrow" htmlFor={htmlFor}>
 			{children}
 			{required && (
-				<span className="ml-1.5 font-sans text-[10px] normal-case tracking-normal text-destructive">
+				<span className="ml-1.5 font-sans text-xs normal-case tracking-normal text-destructive">
 					required
 				</span>
 			)}

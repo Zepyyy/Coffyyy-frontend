@@ -20,7 +20,7 @@ export default function GrindHistoryStrip({
 
 	return (
 		<div className="space-y-2 rounded-xl border border-line bg-paper-sunken/50 p-3.5">
-			<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+			<p className="font-data text-xs text-muted-foreground">
 				Your settings for this bean
 			</p>
 			<div className="flex flex-wrap gap-1.5">
@@ -37,14 +37,14 @@ export default function GrindHistoryStrip({
 							className={cn(
 								"flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-start transition-colors",
 								active
-									? "border-crema bg-crema-tint ring-1 ring-crema/40"
-									: "border-line bg-paper-raised hover:border-line-strong",
+									? "border-dye bg-dye-tint ring-1 ring-dye/40"
+									: "border-line bg-paper hover:border-line-strong",
 							)}
 						>
 							<span className="font-data text-base font-bold leading-none text-foreground">
 								{grindSize}
 							</span>
-							<span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-data text-[10px] uppercase tracking-[0.08em]">
+							<span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 font-data text-xs">
 								{flow ? (
 									<span className={flowClass(flow)}>{flow.toLowerCase()}</span>
 								) : null}
@@ -57,7 +57,7 @@ export default function GrindHistoryStrip({
 									<span className="text-ink-faint">unrated</span>
 								)}
 							</span>
-							<span className="font-data text-[9px] uppercase tracking-[0.08em] text-ink-faint">
+							<span className="font-data text-xs text-ink-faint">
 								{shotCount > 1 ? `${shotCount}×` : ""}{" "}
 								{formatRelativeDay(lastBrew.date).toLowerCase()}
 							</span>

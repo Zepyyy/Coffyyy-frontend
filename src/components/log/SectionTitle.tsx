@@ -5,8 +5,7 @@ export default function SectionTitle({
 }) {
 	return (
 		<div className="mb-4">
-			<p className="eyebrow">{children}</p>
-			<div className="mt-2 h-px w-8 bg-crema" aria-hidden />
+			<p className="font-display text-2xl text-foreground">{children}</p>
 		</div>
 	);
 }

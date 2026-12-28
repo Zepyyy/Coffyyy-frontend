@@ -37,7 +37,7 @@ function statusLabel(status: AuthStatus) {
 }
 
 function statusIcon(status: AuthStatus) {
-	const className = "shrink-0 text-primary";
+	const className = "shrink-0 text-dye";
 	return status === "active" ? (
 		<ShieldCheck className={className} size={18} />
 	) : status === "conflict" ? (
@@ -47,7 +47,7 @@ function statusIcon(status: AuthStatus) {
 	) : status === "disconnected" ? (
 		<ShieldAlert className={className} size={18} />
 	) : status === "loading" || status === "checking" ? (
-		<div className="size-4 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+		<div className="size-4 animate-spin rounded-full border-2 border-dye border-t-transparent" />
 	) : (
 		<CloudOff className={className} size={17} />
 	);
@@ -64,9 +64,7 @@ function BackupActions({
 	return (
 		<div className="flex items-center justify-between gap-3">
 			<div>
-				<p className="font-data text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
-					Local backup
-				</p>
+				<p className="font-data text-xs text-muted-foreground">Local backup</p>
 				<p className="mt-0.5 text-xs text-muted-foreground/75">
 					Save or restore this browser's workspace.
 				</p>
@@ -262,7 +260,7 @@ export default function SyncPanel() {
 						<div className="flex gap-2">
 							<input
 								aria-label="Sync code"
-								className="min-w-0 flex-1 rounded-lg border border-line-strong bg-paper-sunken px-3 py-2 font-data text-xs outline-none focus:ring-1 focus:ring-crema/60"
+								className="min-w-0 flex-1 rounded-lg border border-line-strong bg-paper-sunken px-3 py-2 font-data text-xs outline-none focus:ring-1 focus:ring-dye/60"
 								value={pairCode}
 								onChange={(event) => setPairCode(event.target.value)}
 								placeholder="Paste sync code"
@@ -339,7 +337,7 @@ export default function SyncPanel() {
 						) : (
 							<div className="flex items-center justify-between gap-3 rounded-lg border border-line bg-paper-sunken p-3">
 								<div className="min-w-0">
-									<p className="font-data text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+									<p className="font-data text-xs text-muted-foreground">
 										{auth.status === "checking"
 											? "Checking the cloud…"
 											: auth.isBusy
@@ -370,13 +368,13 @@ export default function SyncPanel() {
 				{!auth.linkState && auth.enrollment && (
 					<div className="space-y-3 border-t border-border pt-4">
 						<div className="min-w-0">
-							<p className="font-data text-[10px] uppercase tracking-[0.14em] text-muted-foreground">
+							<p className="font-data text-xs text-muted-foreground">
 								Connect another device
 							</p>
 							<div className="flex items-center justify-between gap-3">
 								<p
 									className={cn(
-										"mt-1 rounded bg-primary/10 px-1 py-0.5 font-data text-xs tracking-widest",
+										"mt-1 rounded bg-dye/10 px-1 py-0.5 font-data text-xs",
 										codeVisible ? "select-all break-all" : "truncate",
 									)}
 								>
@@ -470,7 +468,7 @@ export default function SyncPanel() {
 				{/* Always mounted, so screen readers hear the text arrive. */}
 				<p
 					role="status"
-					className="border-l-2 border-crema pl-3 text-xs text-ink-soft empty:hidden"
+					className="border-l border-dye pl-3 text-xs text-ink-soft empty:hidden"
 				>
 					{auth.lastError ?? message}
 				</p>

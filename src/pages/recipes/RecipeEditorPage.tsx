@@ -150,7 +150,7 @@ function StartFrom() {
 	if (recipes.length === 0) return null;
 	return (
 		<div className="space-y-2">
-			<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+			<p className="font-data text-xs text-muted-foreground">
 				Or open one of yours
 			</p>
 			<div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1">
@@ -165,7 +165,7 @@ function StartFrom() {
 					>
 						<MethodIcon method={r.method} />
 						<span className="font-sans text-sm">{r.name}</span>
-						<span className="method-ink font-data text-[11px]">
+						<span className="method-ink font-data text-[13px]">
 							1:{fmtRatio(r.brewWeight / r.beanWeight)}
 						</span>
 					</Link>

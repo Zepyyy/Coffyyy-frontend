@@ -1,4 +1,4 @@
-import { ArrowRight, ChevronDown } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import PageTitle from "@/components/layout/PageTitle";
 import { useState } from "react";
 import { Link } from "react-router";
@@ -44,23 +44,10 @@ const REQUIRED_FIELDS: Partial<Record<keyof BeanForm, string>> = {
 	origin: "Origin is required.",
 };
 
-function StepHeading({
-	index,
-	title,
-	hint,
-}: {
-	index: string;
-	title: string;
-	hint: string;
-}) {
+function StepHeading({ title, hint }: { title: string; hint: string }) {
 	return (
 		<div className="flex items-baseline gap-3">
-			<span className="font-data text-[10px] tracking-[0.2em] text-primary/70">
-				{index}
-			</span>
-			<h2 className="font-display text-2xl italic tracking-tight text-foreground/90">
-				{title}
-			</h2>
+			<h2 className="font-display text-[1.75rem] text-foreground">{title}</h2>
 			<span className="hidden font-sans text-xs text-muted-foreground sm:inline">
 				{hint}
 			</span>
@@ -158,10 +145,10 @@ export default function BeansLog() {
 			<div className="mx-auto w-full max-w-3xl">
 				<div className="rise space-y-6 rounded-xl border border-line bg-paper-raised p-4 shadow-card sm:p-8">
 					<div>
-						<p className="font-data text-[10px] uppercase tracking-[0.2em] text-muted-foreground">
+						<p className="font-data text-xs text-muted-foreground">
 							Bean saved
 						</p>
-						<p className="mt-1 font-display text-3xl italic tracking-tight text-foreground/90">
+						<p className="mt-1 font-display text-3xl text-foreground/90">
 							{form.name} is in the library.
 						</p>
 						<p className="mt-2 font-sans text-sm text-muted-foreground">
@@ -173,7 +160,6 @@ export default function BeansLog() {
 						<Button asChild variant="ink">
 							<Link to={`/log/brew?bean=${savedBeanId}`}>
 								Pull the first shot
-								<ArrowRight className="size-4" />
 							</Link>
 						</Button>
 						<Button asChild variant="outline">
@@ -208,11 +194,7 @@ export default function BeansLog() {
 				<section className="mb-8 rounded-xl border border-line bg-paper-raised p-4 shadow-card sm:p-6 lg:p-8">
 					<form onSubmit={handleSubmit} className="space-y-12">
 						<section className="space-y-6">
-							<StepHeading
-								index="01"
-								title="Identity"
-								hint="What's in the bag?"
-							/>
+							<StepHeading title="Identity" hint="What's in the bag?" />
 							<div className="space-y-1.5">
 								<label
 									htmlFor="bean-name"
@@ -226,7 +208,7 @@ export default function BeansLog() {
 										"w-full border bg-background px-3 py-2 font-sans text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 rounded-none",
 										fieldErrors.name
 											? "border-destructive focus:ring-destructive/40"
-											: "border-border focus:ring-primary/40",
+											: "border-border focus:ring-dye/40",
 									)}
 									placeholder="e.g. El Paraiso — Red Berries"
 									value={form.name}
@@ -252,7 +234,6 @@ export default function BeansLog() {
 
 						<section className="space-y-6">
 							<StepHeading
-								index="02"
 								title="Origin & process"
 								hint="Where it grew, how it was handled."
 							/>
@@ -280,11 +261,7 @@ export default function BeansLog() {
 						</section>
 
 						<section className="space-y-6">
-							<StepHeading
-								index="03"
-								title="Flavor"
-								hint="What the bag promises."
-							/>
+							<StepHeading title="Flavor" hint="What the bag promises." />
 							<div className="space-y-1.5">
 								<p className="font-sans text-sm text-foreground">
 									Dominant note
@@ -317,16 +294,13 @@ export default function BeansLog() {
 								className="flex w-full items-center justify-between gap-3 text-left"
 								aria-expanded={moreOpen}
 							>
-								<span className="flex items-baseline gap-3">
-									<span className="font-data text-[10px] tracking-[0.2em] text-primary/70">
-										04
-									</span>
-									<span className="font-display text-2xl italic tracking-tight text-foreground/90">
+								<span className="flex flex-col gap-x-3 sm:flex-row sm:items-baseline">
+									<span className="font-display text-[1.75rem] text-foreground">
 										More details
 									</span>
-									<span className="font-sans text-xs text-muted-foreground">
-										Roast, variety, botanic —{" "}
-										{moreFilled > 0 ? `${moreFilled} filled` : "all optional"}
+									<span className="font-sans text-sm text-muted-foreground">
+										Roast, variety, botanic.{" "}
+										{moreFilled > 0 ? `${moreFilled} filled` : "All optional."}
 									</span>
 								</span>
 								<ChevronDown
@@ -358,7 +332,7 @@ export default function BeansLog() {
 													className={cn(
 														"opt-key min-w-10 flex-1 py-2.5 font-data text-xs font-semibold transition-colors",
 														form.roastLevel === lvl
-															? "text-primary-800 dark:text-primary-200 bg-primary/10"
+															? "text-dye-deep bg-dye/10"
 															: "text-muted-foreground hover:text-foreground",
 													)}
 													data-active={form.roastLevel === lvl}
@@ -375,10 +349,10 @@ export default function BeansLog() {
 											}}
 										/>
 										<div className="flex justify-between">
-											<span className="font-data text-xs uppercase text-muted-foreground">
+											<span className="font-data text-xs text-muted-foreground">
 												Light
 											</span>
-											<span className="font-data text-xs uppercase text-muted-foreground">
+											<span className="font-data text-xs text-muted-foreground">
 												Dark
 											</span>
 										</div>
@@ -437,7 +411,7 @@ export default function BeansLog() {
 							<button
 								type="submit"
 								disabled={isSaving}
-								className="key-frame key-frame-light hover-line h-12 flex-1 rounded-xl bg-ink px-8 font-sans text-sm font-semibold uppercase tracking-[0.08em] text-paper shadow-card transition-colors hover:bg-ink/85 disabled:opacity-40 sm:flex-none"
+								className="cloth-key h-12 flex-1 px-8 text-lg sm:flex-none"
 							>
 								{isSaving ? "Saving…" : "Save the bean"}
 							</button>

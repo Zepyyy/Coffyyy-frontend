@@ -202,7 +202,7 @@ function MachineLogForm({ editId }: { editId: number | undefined }) {
 								</FieldLabel>
 								<input
 									id="brewer-name"
-									className="w-full flex-1 rounded-lg border border-line-strong bg-paper-raised px-3 py-1.5 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
+									className="w-full flex-1 rounded-lg border border-line-strong bg-paper px-3 py-1.5 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-dye/60"
 									placeholder="e.g. Daily Driver, The Beast"
 									value={form.name}
 									onChange={(e) => setField("name", e.target.value)}
@@ -246,7 +246,7 @@ function MachineLogForm({ editId }: { editId: number | undefined }) {
 								</FieldLabel>
 								<input
 									id="brewer-grind-range"
-									className="w-full flex-1 rounded-lg border border-line-strong bg-paper-raised px-3 py-1.5 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
+									className="w-full flex-1 rounded-lg border border-line-strong bg-paper px-3 py-1.5 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-dye/60"
 									placeholder="e.g. 1–40 clicks"
 									value={form.grindRange}
 									onChange={(e) => setField("grindRange", e.target.value)}
@@ -291,7 +291,7 @@ function MachineLogForm({ editId }: { editId: number | undefined }) {
 								<input
 									id="brewer-purchase-date"
 									type="date"
-									className="w-full flex-1 rounded-lg border border-line-strong bg-paper-raised px-3 py-1.5 font-sans text-sm text-ink-soft focus:outline-none focus:ring-1 focus:ring-crema/60"
+									className="w-full flex-1 rounded-lg border border-line-strong bg-paper px-3 py-1.5 font-sans text-sm text-ink-soft focus:outline-none focus:ring-1 focus:ring-dye/60"
 									value={form.purchaseDate}
 									onChange={(e) => setField("purchaseDate", e.target.value)}
 								/>
@@ -316,7 +316,7 @@ function MachineLogForm({ editId }: { editId: number | undefined }) {
 								disabled={
 									!form.name.trim() || isSaving || (editId != null && !editing)
 								}
-								className="key-frame key-frame-light h-12 w-full rounded-xl bg-ink font-semibold text-sm text-paper transition-colors hover:bg-ink/85 disabled:opacity-40"
+								className="cloth-key h-12 w-full text-lg "
 							>
 								{isSaving ? "Saving…" : "Save brewer"}
 							</button>

@@ -18,9 +18,7 @@ export default function Dev() {
 	return (
 		<div className="w-full mx-auto max-w-4xl px-6 py-8 space-y-8">
 			<div>
-				<p className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
-					Dev only
-				</p>
+				<p className="font-data text-xs text-muted-foreground">Dev only</p>
 				<h1 className="font-display text-3xl text-foreground/90 mt-1">
 					API Playground
 				</h1>
@@ -28,7 +26,7 @@ export default function Dev() {
 
 			<div className="flex flex-wrap items-center gap-6 border border-border px-4 py-3">
 				<div className="flex items-center gap-2">
-					<span className="font-data text-[10px] uppercase tracking-[0.16em] text-muted-foreground">
+					<span className="font-data text-xs text-muted-foreground">
 						Backend
 					</span>
 					<div className="flex border border-border">
@@ -37,9 +35,9 @@ export default function Dev() {
 								key={e}
 								type="button"
 								onClick={() => switchEnv(e)}
-								className={`px-3 py-1 font-data text-[10px] uppercase tracking-[0.12em] transition-colors ${
+								className={`px-3 py-1 font-data text-xs transition-colors ${
 									env === e
-										? "bg-primary/20 text-foreground"
+										? "bg-dye/20 text-foreground"
 										: "text-muted-foreground hover:text-foreground"
 								}`}
 							>
@@ -47,7 +45,7 @@ export default function Dev() {
 							</button>
 						))}
 					</div>
-					<span className="font-data text-[10px] text-muted-foreground/60 hidden sm:block">
+					<span className="font-data text-xs text-muted-foreground/60 hidden sm:block">
 						{BACKENDS[env]}
 					</span>
 				</div>

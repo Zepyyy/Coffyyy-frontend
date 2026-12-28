@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { Button } from "@/components/ui/button";
+import SteamCup from "@/components/ui/SteamCup";
 
 const EXCUSES = [
 	"This page went to get coffee and never came back.",
@@ -25,29 +26,21 @@ export function CatchAll() {
 			<button
 				type="button"
 				onClick={nextExcuse}
-				className="text-8xl select-none cursor-pointer transition-transform hover:scale-110 active:scale-95"
+				className="cursor-pointer select-none"
 				aria-label="Click for a new excuse"
 				title="Click me"
 			>
-				☕
+				<SteamCup className="size-28 text-dye-deep" />
 			</button>
 
-			<div className="space-y-1">
-				<p className="font-display text-7xl italic font-semibold tracking-tight text-ink-faint/40">
-					404
-				</p>
-			</div>
+			<h1 className="font-display text-6xl text-foreground">Nothing here</h1>
 
 			<p key={excuseIndex} className="text-lg text-muted-foreground max-w-sm">
 				{EXCUSES[excuseIndex]}
 			</p>
 
-			<p className="text-xs text-muted-foreground/50">
-				(Click the cup for another excuse)
-			</p>
-
 			<Button asChild variant="ink" size="lg" className="mt-2">
-				<Link to="/home">Back to the grind →</Link>
+				<Link to="/home">Back to the grind</Link>
 			</Button>
 		</div>
 	);

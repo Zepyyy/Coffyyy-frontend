@@ -35,11 +35,11 @@ export default function OptionChips({
 							"flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-sans text-sm transition-colors",
 							opt === unknown
 								? value === opt
-									? "border-primary bg-primary/5 text-primary-900 dark:text-primary-200 border-dashed"
-									: "border-primary/30 bg-background text-muted-foreground hover:border-primary hover:text-foreground border-dashed"
+									? "border-dye bg-dye/5 text-dye-deep"
+									: "border-dye/30 bg-background text-muted-foreground hover:border-dye hover:text-foreground"
 								: value === opt
-									? "border-primary/30 bg-primary/25 text-primary-900 dark:text-primary-200"
-									: "border-border bg-background text-muted-foreground hover:border-primary/60 hover:dark:border-primary/40 hover:text-foreground",
+									? "border-dye/30 bg-dye/25 text-dye-deep"
+									: "border-border bg-background text-muted-foreground hover:border-dye/60 hover:dark:border-dye/40 hover:text-foreground",
 						)}
 					>
 						{withDot && (

@@ -17,7 +17,7 @@ export default function NoBrewsPanel({
 			<div className="border-b border-line/70 px-5 py-4">
 				<Link
 					to={`/beans/${bean.id}`}
-					className="font-display text-xl font-semibold tracking-tight text-foreground hover:underline hover:decoration-1 hover:underline-offset-4"
+					className="font-display text-2xl font-semibold text-foreground hover:underline hover:decoration-1 hover:underline-offset-4"
 				>
 					{bean.name}
 				</Link>

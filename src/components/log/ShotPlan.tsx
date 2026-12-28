@@ -43,7 +43,7 @@ export default function ShotPlan({
 	return (
 		<section
 			aria-label="Your next shot"
-			className="method-espresso relative border border-line bg-paper-raised shadow-card"
+			className="method-espresso relative border border-line bg-paper"
 		>
 			<MethodStamp
 				method="espresso"
@@ -52,7 +52,7 @@ export default function ShotPlan({
 				className="absolute -top-2 right-3"
 			/>
 			<div className="px-4 pt-4 pb-4 pr-16 sm:px-6 sm:pt-5">
-				<h2 className="text-balance font-display text-[1.75rem] italic leading-tight tracking-tight text-foreground sm:text-3xl">
+				<h2 className="text-balance font-display text-[1.75rem] leading-tight text-foreground sm:text-3xl">
 					{headline}
 				</h2>
 				<p className="mt-1.5 max-w-prose font-sans text-sm text-ink-soft">
@@ -88,7 +88,7 @@ export default function ShotPlan({
 					className="mt-1.5"
 					inputClassName="method-ink h-20 text-5xl!"
 				/>
-				<p className="mt-1.5 flex justify-between font-data text-[10px] uppercase tracking-[0.12em] text-ink-faint">
+				<p className="mt-1.5 flex justify-between font-data text-xs text-ink-faint">
 					<span>Finer, slower</span>
 					<span>Coarser, faster</span>
 				</p>

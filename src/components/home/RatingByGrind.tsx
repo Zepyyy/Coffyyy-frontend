@@ -4,7 +4,7 @@ type Point = { grindSize: number | null; rating: number | null };
 
 /**
  * Each grind setting as a ruled column: every rated brew is a faint dot and
- * the stem rises to the average, in the crema of the ledger's stars.
+ * the stem rises to the average, in the colour of the ledger's stars.
  * Drawn at the container's real width so the type stays at text size.
  */
 export default function RatingByGrind({ points }: { points: Point[] }) {
@@ -77,7 +77,7 @@ export default function RatingByGrind({ points }: { points: Point[] }) {
 						className="stroke-line-strong"
 						strokeWidth={1}
 					/>
-					<g className="fill-ink-faint font-data" fontSize={10}>
+					<g className="fill-ink-faint font-data" fontSize={12}>
 						{[1, 3, 5].map((r) => (
 							<text key={r} x={0} y={y(r) + 3.5}>
 								{r}
@@ -86,7 +86,7 @@ export default function RatingByGrind({ points }: { points: Point[] }) {
 					</g>
 					{columns.map((column, i) => (
 						<g key={column.grind}>
-							<g className="fill-crema-deep dark:fill-crema" fillOpacity={0.3}>
+							<g className="fill-dye-deep" fillOpacity={0.3}>
 								{column.ratings.map((rating, j) => (
 									<circle
 										// biome-ignore lint/suspicious/noArrayIndexKey: repeated values
@@ -103,14 +103,14 @@ export default function RatingByGrind({ points }: { points: Point[] }) {
 							</g>
 							<path
 								d={`M${x(i)} ${bottom}V${y(column.average)}`}
-								className="stroke-crema-deep dark:stroke-crema"
+								className="stroke-dye-deep"
 								strokeWidth={1.5}
 							/>
 							<circle
 								cx={x(i)}
 								cy={y(column.average)}
 								r={4.2}
-								className="fill-crema-deep dark:fill-crema"
+								className="fill-dye-deep"
 							/>
 							{i % stride === 0 && (
 								<>
@@ -118,7 +118,7 @@ export default function RatingByGrind({ points }: { points: Point[] }) {
 										x={x(i)}
 										y={y(column.average) - 9}
 										textAnchor="middle"
-										fontSize={10}
+										fontSize={12}
 										className={
 											column.average === best
 												? "fill-foreground font-data font-semibold"
@@ -131,7 +131,7 @@ export default function RatingByGrind({ points }: { points: Point[] }) {
 										x={x(i)}
 										y={height - 8}
 										textAnchor="middle"
-										fontSize={11}
+										fontSize={13}
 										className="fill-ink-soft font-data"
 									>
 										{column.grind}

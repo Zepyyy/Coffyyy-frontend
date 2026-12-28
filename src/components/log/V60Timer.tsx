@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { type CSSProperties, useEffect, useRef } from "react";
 import type { BrewLogForm } from "./brewForm";
 import { Button } from "@/components/ui/button";
 
@@ -8,6 +8,7 @@ import { useElapsed } from "./useElapsed";
 import { useKeepAwake } from "./useKeepAwake";
 import type { usePourChime } from "./usePourChime";
 import ChimeButton from "./ChimeButton";
+import { cn } from "@/lib/utils";
 import { clockTime, pourProgress } from "@/lib/pourSchedule";
 
 export default function V60Timer({
@@ -44,6 +45,8 @@ export default function V60Timer({
 		previous.current = cue;
 		if (!actuals && chime.enabled) chime.ring();
 	}, [cue, chime, actuals]);
+	const progress = 1 - remaining / session.duration;
+
 	return (
 		<section className="mx-auto w-full max-w-lg border border-line bg-paper-raised p-4 sm:p-7 [@media(max-height:610px)]:-mt-4 [@media(max-height:610px)]:p-2">
 			<header className="mb-2 sm:mb-4 flex items-center justify-between gap-2">
@@ -51,7 +54,7 @@ export default function V60Timer({
 					<p className="truncate text-sm text-ink-soft">
 						{session.recipeName ?? "V60"} · {session.brewer}
 					</p>
-					<h1 className="truncate font-display text-2xl italic">
+					<h1 className="truncate font-display text-2xl">
 						{actuals ? "Finish brew" : session.bean}
 					</h1>
 				</div>
@@ -113,28 +116,35 @@ export default function V60Timer({
 				</form>
 			) : (
 				<>
-					<div className="relative overflow-hidden bg-[#08272c] px-3 py-4 [@media(max-height:610px)]:py-2 text-center text-[#fffaf0] sm:py-7">
-						<p className="text-sm text-[#d3e2dd]">
+					<div className="on-cloth relative px-7 py-4 text-center sm:py-9 [@media(max-height:610px)]:py-2">
+						<span className="cover-lines" aria-hidden />
+						<p className="text-sm text-ink-soft">
 							{done ? "Time’s up" : "Time remaining"}
 						</p>
 						<p
-							className="font-data text-[clamp(3.75rem,17vw,5.75rem)] font-medium leading-tight tracking-tighter tabular-nums"
+							className="font-data text-[clamp(3.75rem,17vw,5.75rem)] font-light leading-tight tabular-nums"
 							role="timer"
 							aria-label="Time remaining"
 						>
 							{clockTime(remaining)}
 						</p>
-						<div className="relative mx-3 my-4 h-1 bg-white/25" aria-hidden>
-							<div
-								className="h-full origin-left bg-[#f7b478] motion-safe:transition-transform motion-safe:duration-500"
-								style={{
-									transform: `scaleX(${1 - remaining / session.duration})`,
-								}}
-							/>
+						<div
+							className="stem my-6 text-left"
+							style={
+								{
+									"--grown": `${progress * 100}%`,
+								} as CSSProperties
+							}
+							aria-hidden
+						>
+							{/* Every pour is a mark on the stem; the next one is coloured. */}
 							{session.steps.map((step) => (
 								<span
 									key={step.atSeconds}
-									className="absolute -top-1 h-3 w-0.5 bg-[#fffaf0]"
+									className={cn(
+										"mark absolute bottom-0 size-3!",
+										(done || step !== next) && "bg-foreground/70!",
+									)}
 									style={{
 										left: `${(step.atSeconds / session.duration) * 100}%`,
 									}}
@@ -144,24 +154,22 @@ export default function V60Timer({
 						<div role="status" aria-atomic="true">
 							{done ? (
 								<>
-									<p className="text-[#ffca93]">All pours complete</p>
-									<p className="my-1 font-display text-3xl italic">
-										Enjoy your cup.
-									</p>
+									<p className="font-medium">All pours complete</p>
+									<p className="my-1 font-display text-3xl">Enjoy your cup.</p>
 								</>
 							) : (
 								<>
-									<p className="text-base text-[#ffca93]">
+									<p className="text-base font-medium">
 										Pour {index + 1} of {session.steps.length} · Add {add} g
 									</p>
-									<p className="my-1 font-display text-3xl italic sm:text-4xl">
+									<p className="my-1 font-display text-3xl sm:text-4xl">
 										<strong className="font-semibold">{current.grams} g</strong>{" "}
 										on scale
 									</p>
 								</>
 							)}
 						</div>
-						<p className="mt-2 text-sm text-[#d3e2dd]">
+						<p className="mt-2 text-sm text-ink-soft">
 							{done ? (
 								`${clockTime(elapsed)} elapsed · ${session.form.brewWeight} g planned`
 							) : next && nextIn != null ? (

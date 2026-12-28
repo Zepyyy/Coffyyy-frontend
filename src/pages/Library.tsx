@@ -90,7 +90,7 @@ function LibraryPage() {
 					data-grain-quiet
 				>
 					<PageTitle>Library</PageTitle>
-					<div className="flex w-full items-center border-b border-line-strong focus-within:border-crema sm:max-w-xs">
+					<div className="flex w-full items-center border-b border-line-strong focus-within:border-dye sm:max-w-xs">
 						<Search className="size-4 shrink-0 text-ink-soft" aria-hidden />
 						<input
 							ref={searchInput}
@@ -105,7 +105,7 @@ function LibraryPage() {
 							<button
 								type="button"
 								aria-label="Clear search"
-								className="grid size-11 shrink-0 place-items-center text-ink-soft hover:text-foreground focus-visible:outline-2 focus-visible:outline-crema"
+								className="grid size-11 shrink-0 place-items-center text-ink-soft hover:text-foreground focus-visible:outline-2 focus-visible:outline-dye"
 								onClick={() => {
 									searchField.clear();
 									updateParam("q", "");
@@ -136,7 +136,7 @@ function LibraryPage() {
 					>
 						<h2
 							id="brewers-heading"
-							className="font-display text-2xl italic tracking-tight text-foreground/90"
+							className="font-display text-3xl text-foreground"
 						>
 							Brewers
 						</h2>
@@ -160,7 +160,7 @@ function LibraryPage() {
 					>
 						<h2
 							id="beans-heading"
-							className="font-display text-2xl italic tracking-tight text-foreground/90"
+							className="font-display text-3xl text-foreground"
 						>
 							Beans
 						</h2>
@@ -170,7 +170,7 @@ function LibraryPage() {
 									aria-label="Sort beans"
 									value={sortByVerdict ? "verdict" : ""}
 									onChange={(event) => updateParam("sort", event.target.value)}
-									className="min-h-11 max-w-full bg-transparent font-data text-[12px] uppercase tracking-[0.12em] text-ink-soft hover:text-foreground focus-visible:outline-2 focus-visible:outline-crema sm:text-[10px] sm:tracking-[0.16em]"
+									className="min-h-11 max-w-full bg-transparent text-[15px] font-medium text-ink-soft hover:text-foreground focus-visible:outline-2 focus-visible:outline-dye"
 								>
 									<option value="">In order</option>
 									<option value="verdict">By verdict</option>
@@ -198,7 +198,7 @@ function LibraryAddLink({ to, children }: { to: string; children: string }) {
 	return (
 		<Link
 			to={to}
-			className="inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1 font-data text-[12px] uppercase tracking-[0.12em] text-ink-soft transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-crema sm:text-[10px] sm:tracking-[0.16em]"
+			className="inline-flex min-h-11 shrink-0 items-center gap-1.5 px-1 text-[15px] font-medium text-ink-soft transition-colors hover:text-foreground focus-visible:outline-2 focus-visible:outline-dye"
 		>
 			<Plus className="size-3.5" aria-hidden />
 			{children}

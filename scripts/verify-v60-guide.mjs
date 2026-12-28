@@ -159,7 +159,7 @@ try {
 	await page.getByRole("button", { name: /Add taste notes/ }).click();
 	await button("Rate 5 out of 5").click();
 	await button("Save notes").click();
-	await page.getByText("Notes saved", {exact:true}).waitFor();
+	await page.getByText("Notes saved", { exact: true }).waitFor();
 	await page.goto(base + "/history");
 	await page.getByText("Guide bean", { exact: true }).first().waitFor();
 	const rows = await page.evaluate(async () => {

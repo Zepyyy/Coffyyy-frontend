@@ -274,12 +274,15 @@ try {
 		.getByRole("heading", { level: 1 })
 		.evaluate((e) => (e.textContent = "Good afternoon."));
 	const heroTitle = await page.getByRole("heading", { level: 1 }).boundingBox();
-	const heroKey = await page.locator(".censer-key").boundingBox();
+	const heroKey = await page
+		.locator('main a[href^="/log/brew?method"]')
+		.first()
+		.boundingBox();
 	if (
 		heroTitle.y + heroTitle.height > heroKey.y &&
 		heroTitle.x + heroTitle.width > heroKey.x
 	)
-		failures.push("tablet greeting overlaps censer");
+		failures.push("tablet greeting overlaps its key");
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.screenshot({
 		path: "/tmp/coffyyy-finished-home.png",

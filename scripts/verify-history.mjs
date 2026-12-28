@@ -57,7 +57,8 @@ try {
 	}, BREWS);
 
 	const rows = page.locator("main article, article.group");
-	const open = () => page.getByRole("link", { name: "History" }).first().click();
+	const open = () =>
+		page.getByRole("link", { name: "History" }).first().click();
 	const started = Date.now();
 	await open();
 	await rows.first().waitFor();
@@ -67,7 +68,7 @@ try {
 	// A cut chapter must not tint its best visible brew instead of its best.
 	const tinted = () =>
 		page.evaluate(
-			() => document.querySelectorAll('article[class*="bg-crema-tint"]').length,
+			() => document.querySelectorAll('article[class*="bg-dye-tint"]').length,
 		);
 	assert.equal(await tinted(), 0);
 

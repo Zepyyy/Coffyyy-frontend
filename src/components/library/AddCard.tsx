@@ -15,7 +15,7 @@ export default function AddCard({
 		<Link
 			to={to}
 			className={cn(
-				"key-ticks group relative flex h-full w-full flex-col items-center justify-center gap-2 border border-dashed border-line-strong bg-paper-raised/40 text-ink-faint transition-colors hover:border-crema hover:bg-paper-raised hover:text-foreground",
+				"sprouting group flex h-full w-full flex-col items-center justify-center gap-2 border border-line bg-paper text-ink-soft transition-colors hover:bg-paper-raised hover:text-foreground",
 				className,
 			)}
 		>
@@ -23,9 +23,7 @@ export default function AddCard({
 				strokeWidth={1.5}
 				className="size-6 transition-transform duration-300 ease-soft group-hover:rotate-90"
 			/>
-			<span className="font-data text-[11px] uppercase tracking-[0.16em]">
-				{label}
-			</span>
+			<span className="text-[15px] font-medium">{label}</span>
 		</Link>
 	);
 }
