@@ -62,6 +62,7 @@ function LibraryPage() {
 			bean.brand,
 			bean.dominantNote,
 			...(bean.origin ?? []),
+			...(bean.region ?? []),
 			...(bean.process ?? []),
 		]),
 	);

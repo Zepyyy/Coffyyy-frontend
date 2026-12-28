@@ -15,6 +15,7 @@ const bean = (localId, name) => ({
 	rating: 0,
 	roastLevel: 3,
 	origin: ["Ethiopia"],
+	region: [],
 	process: [],
 	variety: [],
 	brand: "",
@@ -26,7 +27,7 @@ const bean = (localId, name) => ({
 	finished: false,
 });
 const journal = () => ({
-	schemaVersion: 3,
+	schemaVersion: 4,
 	beans: [bean("guji", "Guji Natural"), bean("huila", "Huila")],
 	machines: [
 		{

@@ -16,6 +16,7 @@ import BeansLog from "./pages/log/Beans.tsx";
 import BrewLog from "./pages/log/Brew.tsx";
 import MachinesLog from "./pages/log/Machines.tsx";
 import LegacyRecipeRedirect from "./pages/log/Recipe.tsx";
+import Recap from "./pages/Recap.tsx";
 import Recipes from "./pages/Recipes.tsx";
 import RecipeEditorPage from "./pages/recipes/RecipeEditorPage.tsx";
 import Providers from "./providers/Providers.tsx";
@@ -60,6 +61,7 @@ db.open().then(
 									<Route path="home" element={<Home />} />
 									<Route path="backgrounds" element={<Backgrounds />} />
 									<Route path="history" element={<History />} />
+									<Route path="recap/:year?" element={<Recap />} />
 									<Route path="recipes">
 										<Route index element={<Recipes />} />
 										<Route path="new" element={<RecipeEditorPage />} />

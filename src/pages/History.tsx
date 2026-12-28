@@ -124,6 +124,16 @@ function StoryStrip({ brews }: { brews: Brews[] | undefined }) {
 				{beans} {beans === 1 ? "bean" : "beans"}
 			</span>
 			{average != null && <span>{average.toFixed(1)}★ avg</span>}
+			{brews.length > 0 && (
+				<Link
+					to="/recap"
+					className="group -my-3 inline-flex min-h-11 items-center"
+				>
+					<span className="underline underline-offset-4 hover:text-foreground">
+						Year in coffee
+					</span>
+				</Link>
+			)}
 		</p>
 	);
 }

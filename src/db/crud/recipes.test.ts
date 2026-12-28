@@ -33,6 +33,7 @@ async function bean(name: string) {
 		dominantNote: "Fruity",
 		roastLevel: 3,
 		origin: [],
+		region: [],
 		process: [],
 		variety: [],
 		brand: "",

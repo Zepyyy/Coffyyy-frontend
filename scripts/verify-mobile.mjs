@@ -115,6 +115,7 @@ try {
 			for (const route of [
 				"/home",
 				"/history",
+				"/recap",
 				"/library",
 				"/library?tab=recipes",
 				"/library?tab=machines",

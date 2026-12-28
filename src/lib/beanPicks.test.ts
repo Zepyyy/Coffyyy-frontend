@@ -11,6 +11,7 @@ function bean(id: number, overrides: Partial<Beans> = {}): Beans {
 		status: "New",
 		finished: false,
 		origin: [],
+		region: [],
 		process: [],
 		variety: [],
 		flavors: [],

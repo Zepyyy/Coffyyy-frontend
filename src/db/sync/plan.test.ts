@@ -5,7 +5,7 @@ import type { Enrollment } from "./types";
 
 function journal(...brews: Array<[id: string, rating?: number]>) {
 	return {
-		schemaVersion: 3,
+		schemaVersion: 4,
 		beans: [],
 		machines: [],
 		recipes: [],

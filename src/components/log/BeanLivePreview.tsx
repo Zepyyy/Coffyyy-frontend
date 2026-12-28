@@ -1,6 +1,7 @@
 import { getColorSwatch } from "@/lib/utils";
 import RoastDots from "@/components/home/RoastDots";
 import type { BeanForm } from "@/types/BeanTypes";
+import { shortPlace } from "@/lib/origins";
 
 /**
  * The library card the bean will become, rendered live next to the form.
@@ -8,7 +9,7 @@ import type { BeanForm } from "@/types/BeanTypes";
 export default function BeanLivePreview({ form }: { form: BeanForm }) {
 	const swatch = getColorSwatch(form.dominantNote);
 	const roast = Number(form.roastLevel);
-	const meta = [form.origin[0], form.brand].filter(Boolean).join(" · ");
+	const meta = [shortPlace(form), form.brand].filter(Boolean).join(" · ");
 
 	return (
 		<div className="rounded-xl border border-line bg-paper-raised shadow-card">

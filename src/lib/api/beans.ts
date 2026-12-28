@@ -30,6 +30,7 @@ export async function getBeanSuggestions(): Promise<BeanSuggestions> {
 	return {
 		brands: uniqueSorted(extract("brand")),
 		origins: uniqueSorted(extractArray("origin")),
+		regions: uniqueSorted(extractArray("region")),
 		processes: uniqueSorted(extractArray("process")),
 		varieties: uniqueSorted(extractArray("variety")),
 		flavors: uniqueSorted(extractArray("flavors")),

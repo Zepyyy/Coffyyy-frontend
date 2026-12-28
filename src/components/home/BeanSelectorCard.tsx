@@ -3,6 +3,7 @@ import { verdictOption } from "@/lib/verdict";
 import type { BeanCardProps } from "@/types/BeanTypes";
 import { type BeanGlance, starsLabel } from "@/lib/beanPicks";
 import RoastDots from "./RoastDots";
+import { shortPlace } from "@/lib/origins";
 
 /**
  * A bean as a label: its note as a swatch, its name, then what you
@@ -41,7 +42,7 @@ export default function BeanSelectorCard({
 					aria-label={bean.dominantNote ?? undefined}
 					role="img"
 				/>
-				<span className="eyebrow truncate">{bean.origin?.[0] ?? "Blend"}</span>
+				<span className="eyebrow truncate">{shortPlace(bean) ?? "Blend"}</span>
 			</span>
 			<span className="mt-1.5 line-clamp-2 font-display text-xl font-semibold leading-tight text-foreground">
 				{bean.name}

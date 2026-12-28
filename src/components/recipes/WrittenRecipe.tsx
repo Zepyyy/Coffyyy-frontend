@@ -23,6 +23,7 @@ import type { RecipeFormState } from "@/lib/recipeForm";
 import { cn, getColorSwatch } from "@/lib/utils";
 import PourScript from "./PourScript";
 import { RatioScale, Stepper, TickRuler } from "./RecipeControls";
+import { placeLabel } from "@/lib/origins";
 
 export type RecipeMode = "new" | "edit" | "promote";
 
@@ -259,7 +260,7 @@ export default function WrittenRecipe({
 									}
 								>
 									<p className="mt-0.5 font-data text-xs text-ink-faint">
-										{b.origin?.join(", ")}
+										{placeLabel(b)}
 									</p>
 								</PickCard>
 							</div>

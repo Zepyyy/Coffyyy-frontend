@@ -21,10 +21,12 @@ import Notice from "@/components/ui/Notice";
 import { useBeanPicks, useShelfInsights } from "@/hooks/api/useBeanPicks";
 import { useLoadedBeans } from "@/hooks/api/useBeans";
 import { useLatestUnratedBrew, useRecentBrews } from "@/hooks/api/useBrews";
+import { useCupsIn } from "@/hooks/api/useRecap";
 import { useBrewCountForBeanId } from "@/hooks/api/useStats";
 import type { BeanPicks } from "@/lib/beanPicks";
 import { readSession } from "@/components/log/brewSession";
 import { readShotSession } from "@/components/log/shotSession";
+import { recapSeason } from "@/lib/recap";
 import { isBrewMethod } from "@/lib/brewMethods";
 import {
 	dismissFeedbackBrew,
@@ -263,6 +265,8 @@ export default function Home() {
 	const brewLink = (to: BrewMethod) => `/log/brew?method=${to}${beanQuery}`;
 	const otherMethod = method === "pour-over" ? "espresso" : "pour-over";
 	const now = new Date();
+	const recapYear = recapSeason(now);
+	const recapCups = useCupsIn(recapYear);
 	const background = useActiveBackground();
 	const { look } = useTheme();
 	// Painted backgrounds belong to the original look; the others open on cloth.
@@ -386,6 +390,20 @@ export default function Home() {
 
 				{beanPicks?.hasBrews && beanPicks.picks.length > 0 && (
 					<WhatToBrew picks={beanPicks.picks} method={beanPicks.method} />
+				)}
+
+				{recapCups > 0 && (
+					<Link
+						to={`/recap/${recapYear}`}
+						className="key-line group flex min-h-14 items-center justify-between gap-4 border border-line-strong bg-paper px-4 py-3"
+					>
+						<span className="font-display text-2xl">
+							Your {recapYear} in coffee
+						</span>
+						<span className="shrink-0 text-sm text-ink-soft group-hover:text-foreground">
+							{recapCups} {recapCups === 1 ? "cup" : "cups"}
+						</span>
+					</Link>
 				)}
 
 				{/* Bean selection + panel */}

@@ -1,5 +1,6 @@
 import type { Beans } from "@/types/BeanTypes";
 import { currentDress, type Dress } from "./dress";
+import { placeLabel, shortPlace } from "@/lib/origins";
 
 type Face = "front" | "right" | "back" | "left";
 type Material = { artwork: HTMLCanvasElement; face: Face };
@@ -162,7 +163,7 @@ function material(
 		ctx.fillStyle = ink.small;
 		ctx.fillRect(43, 402, 298, 1);
 		ctx.font = `600 19px ${dress.text}`;
-		ctx.fillText(bean.origin?.[0] || "Coffee", 43, 432, 170);
+		ctx.fillText(shortPlace(bean) || "Coffee", 43, 432, 170);
 		ctx.font = `400 16px ${dress.text}`;
 		ctx.fillText(bean.process?.[0] || "", 43, 456, 220);
 	} else if (face === "back") {
@@ -179,7 +180,7 @@ function material(
 		);
 		const flavours = bean.flavors?.slice(0, 3).join(", ");
 		const rows: Array<[string, string | number | undefined]> = [
-			["Origin", bean.origin?.join(", ")],
+			["Origin", placeLabel(bean)],
 			["Process", bean.process?.join(", ")],
 			["Tasting notes", flavours],
 			["Roast", bean.roastLevel ?? undefined],

@@ -11,6 +11,7 @@ export type BeanCardProps = {
 	id: number;
 	name: string;
 	origin: string[];
+	region?: string[];
 	dominantNote: Beans["dominantNote"];
 	process?: string[];
 	roastLevel?: number;
@@ -26,6 +27,9 @@ export type BeanForm = {
 	botanic: string;
 	designation: string;
 	origin: string[];
+	region: string[];
+	/** "2026-12-14", or "" when the bag does not say. */
+	roastedOn: string;
 	variety: string[];
 	dominantNote: string;
 	flavors: string[];
@@ -35,6 +39,7 @@ export type BeanSuggestions = {
 	processes: Array<string>;
 	brands: Array<string>;
 	origins: Array<string>;
+	regions: Array<string>;
 	varieties: Array<string>;
 	flavors: Array<string>;
 };

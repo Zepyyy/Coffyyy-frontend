@@ -16,7 +16,7 @@ import {
 } from "./snapshotSchema";
 
 const snapshot: WorkspaceSnapshot = {
-	schemaVersion: 3,
+	schemaVersion: 4,
 	beans: [
 		{
 			localId: "bean-1",
@@ -26,6 +26,7 @@ const snapshot: WorkspaceSnapshot = {
 			dominantNote: "Fruity",
 			roastLevel: 3,
 			origin: [],
+			region: [],
 			process: [],
 			variety: [],
 			brand: "",
@@ -348,6 +349,43 @@ describe("workspace snapshot seam", () => {
 		expect(snapshotHash(await readLocalSnapshot())).toBe(snapshotHash(staged));
 	});
 
+	it("splits countries from regions when upgrading v3", () => {
+		const v3 = {
+			...withRecipe,
+			schemaVersion: 3 as const,
+			beans: withRecipe.beans.map((bean) => ({
+				...bean,
+				region: undefined,
+				origin: ["Yirgacheff", "Ethiopia", "costa rica"],
+			})),
+		};
+		const upgraded = upgradeSnapshot(v3);
+		expect(upgraded.schemaVersion).toBe(4);
+		expect(upgraded.beans[0]).toMatchObject({
+			origin: ["Ethiopia", "Costa Rica"],
+			region: ["Yirgacheff"],
+		});
+		expect(v3.beans[0].origin).toHaveLength(3);
+		expect(() => validateSnapshot(upgraded)).not.toThrow();
+	});
+
+	it("carries a bean's bags through a pull and a push", async () => {
+		const bags = [
+			{
+				startedAt: "2026-11-01T08:00:00.000Z",
+				roastedOn: "2026-10-20",
+				emptiedAt: "2026-12-01T08:00:00.000Z",
+			},
+			{ startedAt: "2026-12-20T08:00:00.000Z" },
+		];
+		const bagged = {
+			...withRecipe,
+			beans: withRecipe.beans.map((bean) => ({ ...bean, bags })),
+		};
+		await replaceLocalSnapshot(bagged);
+		expect(snapshotHash(await readLocalSnapshot())).toBe(snapshotHash(bagged));
+	});
+
 	it("preserves flat recipes and their links when upgrading v2", async () => {
 		const legacy = { ...withRecipe, schemaVersion: 2 as const };
 		const upgraded = upgradeSnapshot(legacy);
@@ -390,7 +428,7 @@ describe("workspace snapshot seam", () => {
 	it("upgrades v1 snapshots non-destructively", () => {
 		const upgraded = upgradeSnapshot(v1);
 		validateSnapshot(upgraded);
-		expect(upgraded.schemaVersion).toBe(3);
+		expect(upgraded.schemaVersion).toBe(4);
 		expect(upgraded.recipes).toEqual([]);
 		expect(upgraded.machines.map((m) => m.method)).toEqual([
 			"espresso",
@@ -415,7 +453,7 @@ describe("workspace snapshot seam", () => {
 		await replaceLocalSnapshot(v1);
 		const brew = await db.Brews.get({ localId: "b-v60" });
 		expect(brew).toMatchObject({ method: "pour-over", brewWeight: 250 });
-		expect((await readLocalSnapshot()).schemaVersion).toBe(3);
+		expect((await readLocalSnapshot()).schemaVersion).toBe(4);
 	});
 
 	it("saves a running V60 after snapshot remapping and retries the same brew", async () => {

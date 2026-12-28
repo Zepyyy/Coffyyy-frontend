@@ -330,7 +330,7 @@ export interface components {
         /** @description Complete workspace data */
         Snapshot: {
             /** @enum {number} */
-            schemaVersion: 3;
+            schemaVersion: 4;
             beans: components["schemas"]["Bean"][];
             machines: components["schemas"]["Machine"][];
             brews: components["schemas"]["Brew"][];
@@ -352,7 +352,10 @@ export interface components {
             /** @description 0-5 */
             rating: number;
             roastLevel: number;
+            /** @description Countries */
             origin: string[];
+            /** @description Places within the countries */
+            region: string[];
             process: string[];
             variety: string[];
             brand: string;
@@ -365,7 +368,17 @@ export interface components {
             botanic: "Arabica" | "Robusta" | "";
             /** @enum {string} */
             designation: "Pure Origin" | "Blend" | "";
+            /** @description The latest bag is empty */
             finished: boolean;
+            /** @description Every bag bought of this bean, oldest first */
+            bags?: {
+                /** @description When this bag was started, UTC */
+                startedAt: string;
+                /** @description Roast date printed on the bag */
+                roastedOn?: string;
+                /** @description When it ran out, UTC */
+                emptiedAt?: string;
+            }[];
         };
         /** @description Brewer (coffee machine or equipment) record */
         Machine: {
@@ -886,7 +899,7 @@ type ReadonlyArray<T> = [
 ] ? Readonly<Exclude<T, undefined>> : Readonly<Exclude<T, undefined>[]>;
 export const healthStatusStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HealthStatus"]["status"]> = ["healthy", "unhealthy"];
 export const databaseHealthStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["DatabaseHealth"]["status"]> = ["up", "down"];
-export const snapshotSchemaVersionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Snapshot"]["schemaVersion"]> = [3];
+export const snapshotSchemaVersionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Snapshot"]["schemaVersion"]> = [4];
 export const beanStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Bean"]["status"]> = ["Excellent", "Good", "Mid", "Horrible", "New", ""];
 export const beanDominantNoteValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Bean"]["dominantNote"]> = ["Fruity", "Nutty", "Floral", "Sweet", "Sour", "Spices", "Roasted", "Green", ""];
 export const beanBotanicValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Bean"]["botanic"]> = ["Arabica", "Robusta", ""];

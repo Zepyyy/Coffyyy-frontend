@@ -1,3 +1,4 @@
+import { type BagChange, changeBags } from "@/lib/bags";
 import { pourScheduleError } from "@/lib/pourSchedule";
 import type { Beans } from "@/types/BeanTypes";
 import type { BrewChanges, Brews } from "@/types/BrewTypes";
@@ -7,6 +8,22 @@ import { db } from "../db";
 
 async function updateBeanById(bean: Partial<Beans>, id: number) {
 	return db.Beans.update(id, bean);
+}
+
+/** Roast date, empty, or another bag. Returns 0 when the bean is gone. */
+async function changeBeanBags(change: BagChange, id: number) {
+	return db.transaction("rw", [db.Beans, db.Brews], async () => {
+		const bean = await db.Beans.get(id);
+		if (!bean) return 0;
+		const brews = await db.Brews.where("beanId").equals(id).toArray();
+		const times = brews
+			.map((brew) => +new Date(brew.date))
+			.filter(Number.isFinite);
+		const now = new Date();
+		const since = new Date(Math.min(+now, ...times));
+		await db.Beans.update(id, changeBags(bean, change, now, since));
+		return 1;
+	});
 }
 
 /** Method is immutable and recipe links go through linkBrewToRecipe. */
@@ -84,6 +101,7 @@ async function linkBrewToRecipe(brewId: number, recipeId: number | undefined) {
 }
 
 export {
+	changeBeanBags,
 	linkBrewToRecipe,
 	updateBeanById,
 	updateBrewById,
