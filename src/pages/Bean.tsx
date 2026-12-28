@@ -20,11 +20,12 @@ import {
 	useBrewCountForBeanId,
 } from "@/hooks/api/useStats";
 import { isBrewMethod, methodConfig } from "@/lib/brewMethods";
+import { idParam } from "@/lib/utils";
 import type { BrewMethod } from "@/types/BrewTypes";
 
 export default function Bean() {
 	const { BeanId } = useParams();
-	const beanId = Number(BeanId);
+	const beanId = idParam(BeanId);
 	const [searchParams, setSearchParams] = useSearchParams();
 	// Unset = the bean's most recent method (resolved by the insights query).
 	const methodParam = searchParams.get("method");
@@ -59,6 +60,17 @@ export default function Bean() {
 		);
 	}
 
+	if (bean === null)
+		return (
+			<JournalPage>
+				<Notice
+					title="Bean not found"
+					body="It may have been deleted, here or on another device."
+					to="/library"
+					action="Back to library"
+				/>
+			</JournalPage>
+		);
 	if (!bean) {
 		return (
 			<div className="flex h-64 items-center justify-center">

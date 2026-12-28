@@ -28,6 +28,7 @@ export async function verifyGrainMotion({
 		};
 	}
 	const reports = [];
+	const playing = (button) => /^Pause/.test(button?.textContent.trim() ?? "");
 	const assertMotion = async (moving, label) => {
 		await wait(180);
 		const grain = window.__grain;
@@ -104,7 +105,7 @@ export async function verifyGrainMotion({
 		"study playback",
 	);
 	const play = document.querySelector(".background-studies__motion");
-	if (play.getAttribute("aria-pressed") !== "true") play.click();
+	if (!playing(play)) play.click();
 	await assertMotion(true, "study Play");
 	await go("/home");
 	await assertMotion(true, "study Play survives returning to dashboard");
@@ -130,12 +131,9 @@ export async function verifyGrainMotion({
 		"study playback",
 	);
 	const resume = document.querySelector(".background-studies__motion");
-	if (resume.getAttribute("aria-pressed") !== "true") resume.click();
+	if (!playing(resume)) resume.click();
 	await until(
-		() =>
-			document
-				.querySelector(".background-studies__motion")
-				?.getAttribute("aria-pressed") === "true",
+		() => playing(document.querySelector(".background-studies__motion")),
 		"study playback resumed",
 	);
 	const use = [...document.querySelectorAll("button")].find((el) =>

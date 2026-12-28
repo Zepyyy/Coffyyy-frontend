@@ -228,9 +228,7 @@ export async function getBrewsForHistoryView(
 						names.recipes.get(brew.recipeId)?.toLowerCase().includes(q),
 				) ||
 				Boolean(beanName?.includes(q)) ||
-				Boolean(machineName?.includes(q)) ||
-				Boolean(brew.beanId?.toString().includes(q)) ||
-				Boolean(brew.machineId?.toString().includes(q))
+				Boolean(machineName?.includes(q))
 			);
 		});
 	}

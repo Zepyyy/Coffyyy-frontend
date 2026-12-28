@@ -110,16 +110,23 @@ export function clampWeight({
 	return Math.min(max, Math.max(min, value));
 }
 
+/** A typed number; a decimal comma works. Null when it isn't one. */
+export function parseDecimal(raw: string): number | null {
+	const text = raw.trim().replace(",", ".");
+	const value = Number(text);
+	return text !== "" && Number.isFinite(value) ? value : null;
+}
+
 /**
  * Accepts every extraction-time shape the app has ever stored or a user might
- * type: "28", "28.5", "28s", "0:28", "1:02", "1:02.5". Returns seconds, or
- * null when nothing numeric can be recovered.
+ * type: "28", "28.5", "28s", "0:28", "1:02", "1:02.5", with a decimal comma too.
+ * Returns seconds, or null when nothing numeric can be recovered.
  */
 export function parseExtractionTime(
 	raw: string | null | undefined,
 ): number | null {
 	if (!raw) return null;
-	const value = raw.trim().toLowerCase().replace(/s$/, "");
+	const value = raw.trim().toLowerCase().replace(/s$/, "").replace(",", ".");
 	if (!value) return null;
 
 	if (value.includes(":")) {
@@ -142,19 +149,17 @@ export function formatExtractionTime(
 	);
 	if (seconds == null || Number.isNaN(seconds)) return null;
 
-	const whole = Math.floor(seconds);
-	const fraction = seconds - whole;
-	const minutes = Math.floor(whole / 60);
-	const rest = whole % 60;
-	if (minutes === 0) {
-		const body = fraction > 0 ? seconds.toFixed(1) : String(whole);
-		return `${body}s`;
-	}
-	const fractionBody = fraction > 0 ? `.${Math.round(fraction * 10)}` : "";
-	return `${minutes}:${String(rest).padStart(2, "0")}${fractionBody}`;
+	// Round first: 59.97 is a minute, not "60.0s".
+	const tenths = Math.round(seconds * 10);
+	const minutes = Math.floor(tenths / 600);
+	const rest = (tenths % 600) / 10;
+	if (minutes === 0)
+		return `${Number.isInteger(rest) ? rest : rest.toFixed(1)}s`;
+	const [whole, fraction] = String(rest).split(".");
+	return `${minutes}:${whole.padStart(2, "0")}${fraction ? `.${fraction}` : ""}`;
 }
 
-/** "Today", "Yesterday", or "Sep 25". */
+/** "Today", "Yesterday", "Friday", "Sep 25", or "Sep 25, 2025". */
 export function formatRelativeDay(date: Date | string | number): string {
 	const day = new Date(date);
 	day.setHours(0, 0, 0, 0);
@@ -167,9 +172,16 @@ export function formatRelativeDay(date: Date | string | number): string {
 		return day.toLocaleDateString(undefined, {
 			month: "short",
 			day: "numeric",
+			...(day.getFullYear() !== today.getFullYear() && { year: "numeric" }),
 		});
 	}
 	return day.toLocaleDateString(undefined, { weekday: "long" });
+}
+
+/** The same day inside a sentence: "today", but still "Friday" and "Dec 4". */
+export function relativeDayInText(date: Date | string | number): string {
+	const day = formatRelativeDay(date);
+	return day === "Today" || day === "Yesterday" ? day.toLowerCase() : day;
 }
 
 /** "Nov 3, 08:12 AM" */

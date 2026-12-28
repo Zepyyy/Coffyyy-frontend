@@ -185,7 +185,9 @@ function PackedBag({
 		} catch {
 			if (!signal.aborted) setFlipped(true);
 		} finally {
-			if (!signal.aborted) setPending(false);
+			// Also when aborted: the bag may have changed under a turn, and it must
+			// still answer the next tap.
+			setPending(false);
 		}
 	}
 

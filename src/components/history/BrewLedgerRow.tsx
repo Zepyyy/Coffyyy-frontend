@@ -201,6 +201,7 @@ export function BrewLedgerRow({
 	const [expanded, setExpanded] = useState(false);
 	const [confirmDelete, setConfirmDelete] = useState(false);
 	const [isDeleting, setIsDeleting] = useState(false);
+	const [deleteError, setDeleteError] = useState(false);
 
 	const time = formatExtractionTime(brew.extractionTime);
 	const ratio = formatRatio(brew.beanWeight, brew.brewWeight);
@@ -224,8 +225,11 @@ export function BrewLedgerRow({
 
 	async function handleDelete() {
 		setIsDeleting(true);
+		setDeleteError(false);
 		try {
 			await deleteBrewById(brew.id);
+		} catch {
+			setDeleteError(true);
 		} finally {
 			setIsDeleting(false);
 			setConfirmDelete(false);
@@ -388,7 +392,12 @@ export function BrewLedgerRow({
 						</div>
 					)}
 
-					<div className="flex justify-end">
+					<div className="flex flex-wrap items-center justify-end gap-x-3">
+						{deleteError && (
+							<p role="alert" className="font-sans text-sm text-destructive">
+								Could not delete this brew.
+							</p>
+						)}
 						{confirmDelete ? (
 							<div className="flex flex-wrap items-center gap-2">
 								<span className="font-sans text-xs text-muted-foreground">

@@ -159,7 +159,7 @@ export function shotReading(seconds: number): ShotReading {
 
 /** Typed seconds; a decimal comma counts, null when blank or unreadable. */
 export function resultSeconds(result: ShotResult): number | null {
-	const seconds = parseExtractionTime(result.seconds.replace(",", "."));
+	const seconds = parseExtractionTime(result.seconds);
 	return seconds != null && seconds > 0 ? seconds : null;
 }
 

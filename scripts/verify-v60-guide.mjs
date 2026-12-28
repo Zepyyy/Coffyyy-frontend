@@ -68,7 +68,7 @@ try {
 	const jump = async (seconds) =>
 		page.evaluate((seconds) => {
 			const session = JSON.parse(
-				sessionStorage.getItem("coffyyy.running-v60.v1"),
+				localStorage.getItem("coffyyy.running-v60.v1"),
 			);
 			Date.now = () => session.startedAt + 1000 * seconds;
 			document.dispatchEvent(new Event("visibilitychange"));
@@ -109,7 +109,7 @@ try {
 	assert.equal(await elapsed.inputValue(), "180");
 	assert.equal(await pouredWater.inputValue(), "220");
 	await button("Cancel brew").click();
-	await button("Start 3:00").or(button("Start 2:30")).waitFor();
+	await button("Start 3:00").waitFor();
 
 	await openSetup();
 	await page.getByRole("button", { name: /Two slow pours/ }).click();
@@ -121,7 +121,7 @@ try {
 	await jump(64);
 	await expectCue("Pour 2 of 2 · Add 210 g", 300, "1:26");
 	await button("Cancel brew").click();
-	await button("Start 3:00").or(button("Start 2:30")).waitFor();
+	await button("Start 2:30").waitFor();
 	await openSetup();
 	const water = page.getByRole("textbox", {
 		name: "Water dial — type a value",

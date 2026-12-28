@@ -2,9 +2,9 @@ import { useLiveQuery } from "dexie-react-hooks";
 import * as brewStatsApi from "@/lib/data";
 import type { BrewMethod } from "@/types/BrewTypes";
 
-export const useRecentBrews = (limit: number) => {
-	return useLiveQuery(() => brewStatsApi.getRecentBrews(limit), [limit]) ?? [];
-};
+/** Undefined while loading. */
+export const useRecentBrews = (limit: number) =>
+	useLiveQuery(() => brewStatsApi.getRecentBrews(limit), [limit]);
 
 export const useHistoryBrews = (search: string, minRating: number | null) => {
 	return useLiveQuery(

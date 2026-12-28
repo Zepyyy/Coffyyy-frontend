@@ -44,6 +44,9 @@ export default function MultiChips({
 							<button
 								key={s}
 								type="button"
+								// Keep the box focused: leaving it adds its text, and this tap
+								// would then take it away again.
+								onMouseDown={(event) => event.preventDefault()}
 								onClick={() => (isPending ? commit() : onToggle(s))}
 								className={cn(
 									"flex items-center gap-1.5 rounded-lg border px-3 py-2 font-sans text-xs sm:px-2.5 sm:py-1 font-medium transition-colors",

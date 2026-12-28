@@ -1,9 +1,11 @@
 import { useLiveQuery } from "dexie-react-hooks";
 import * as machineStatsApi from "@/lib/data";
 
-export const useAllMachines = () => {
-	return useLiveQuery(() => machineStatsApi.getAllMachines(), []) ?? [];
-};
+/** Undefined while loading, for screens that say something about an empty counter. */
+export const useLoadedMachines = () =>
+	useLiveQuery(() => machineStatsApi.getAllMachines(), []);
+
+export const useAllMachines = () => useLoadedMachines() ?? [];
 
 export const useMachineSuggestions = () => {
 	return (

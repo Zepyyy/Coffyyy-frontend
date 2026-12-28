@@ -556,13 +556,18 @@ export function createDitherGL(
 		dispose() {
 			canvas.removeEventListener("webglcontextlost", onLost);
 			canvas.removeEventListener("webglcontextrestored", onRestore);
-			// Never lose the context on purpose: a remount reuses this canvas.
 			if (lost) return;
 			for (const t of [r.src, r.noise, ...r.state]) gl.deleteTexture(t);
 			for (const f of r.fbo) gl.deleteFramebuffer(f);
 			gl.deleteProgram(r.update.program);
 			gl.deleteProgram(r.display.program);
 			gl.deleteVertexArray(r.vao);
+			// Browsers keep only a few contexts, so give this one back once the
+			// canvas is gone for good. A remount reuses the canvas and needs it.
+			window.setTimeout(() => {
+				if (!canvas.isConnected)
+					gl.getExtension("WEBGL_lose_context")?.loseContext();
+			});
 		},
 	};
 }

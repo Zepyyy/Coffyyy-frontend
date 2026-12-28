@@ -1,6 +1,6 @@
 import { Minus, Plus } from "lucide-react";
 import { useState } from "react";
-import { cn } from "@/lib/utils";
+import { cn, parseDecimal } from "@/lib/utils";
 
 const nudgeClass =
 	"flex w-14 shrink-0 touch-manipulation select-none items-center justify-center text-ink-soft transition-colors hover:bg-paper-sunken hover:text-foreground active:bg-crema-tint";
@@ -45,8 +45,8 @@ export default function NumberField({
 
 	function type(text: string) {
 		setDraft(text);
-		const parsed = Number(text.trim().replace(",", "."));
-		if (text.trim() !== "" && parsed >= min && parsed <= max)
+		const parsed = parseDecimal(text);
+		if (parsed != null && parsed >= min && parsed <= max)
 			onChange(round(parsed));
 		else if (allowEmpty) onChange(null);
 	}

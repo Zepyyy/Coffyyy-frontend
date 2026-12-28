@@ -5,6 +5,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import FieldLabel from "@/components/log/FieldLabel";
 import SectionTitle from "@/components/log/SectionTitle";
 import SingleChoiceChips from "@/components/log/SingleChoiceChips";
+import Notice from "@/components/ui/Notice";
 import SegmentedControl from "@/components/ui/SegmentedControl";
 import { methodOption } from "@/components/method/methodOption";
 import { BREW_METHODS, isBrewMethod } from "@/lib/brewMethods";
@@ -103,14 +104,15 @@ function MachineLogForm({ editId }: { editId: number | undefined }) {
 		value: MachineForm[K],
 	) {
 		setForm((f) => ({ ...f, [field]: value }));
+		setFieldErrors((errors) => ({ ...errors, [field]: undefined }));
 	}
 
 	async function handleSubmit(e: ChangeEvent) {
 		e.preventDefault();
 		setStatus("");
 		const nextErrors = validateRequiredFields(form, REQUIRED_FIELDS);
+		setFieldErrors(nextErrors);
 		if (Object.keys(nextErrors).length > 0) {
-			setFieldErrors(nextErrors);
 			setStatus("Please complete required fields.");
 			return;
 		}
@@ -159,6 +161,18 @@ function MachineLogForm({ editId }: { editId: number | undefined }) {
 		}
 	}
 
+	// Saving would add a second brewer instead of changing this one.
+	if (editId != null && editing === null)
+		return (
+			<Notice
+				className="mx-auto max-w-xl"
+				title="Brewer not found"
+				body="It may have been deleted, here or on another device."
+				to="/library#brewers"
+				action="Back to library"
+			/>
+		);
+
 	return (
 		<div className="mx-auto w-full max-w-4/5">
 			<div className="grid gap-6 lg:grid-cols-[24rem_minmax(0,1fr)] lg:gap-8">
@@ -183,8 +197,11 @@ function MachineLogForm({ editId }: { editId: number | undefined }) {
 							<SectionTitle>Identity</SectionTitle>
 
 							<div className="space-y-1.5">
-								<FieldLabel required>Name</FieldLabel>
+								<FieldLabel htmlFor="brewer-name" required>
+									Name
+								</FieldLabel>
 								<input
+									id="brewer-name"
 									className="w-full flex-1 rounded-lg border border-line-strong bg-paper-raised px-3 py-1.5 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
 									placeholder="e.g. Daily Driver, The Beast"
 									value={form.name}
@@ -195,8 +212,11 @@ function MachineLogForm({ editId }: { editId: number | undefined }) {
 
 							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 								<div className="space-y-1.5">
-									<FieldLabel required>Brand</FieldLabel>
+									<FieldLabel htmlFor="brewer-brand" required>
+										Brand
+									</FieldLabel>
 									<SingleChoiceChips
+										id="brewer-brand"
 										options={suggestions.brands}
 										selected={form.brand}
 										onChange={(v) => setField("brand", v)}
@@ -205,8 +225,9 @@ function MachineLogForm({ editId }: { editId: number | undefined }) {
 									/>
 								</div>
 								<div className="space-y-1.5">
-									<FieldLabel>Model</FieldLabel>
+									<FieldLabel htmlFor="brewer-model">Model</FieldLabel>
 									<SingleChoiceChips
+										id="brewer-model"
 										options={suggestions.models}
 										selected={form.model}
 										onChange={(v) => setField("model", v)}
@@ -220,8 +241,11 @@ function MachineLogForm({ editId }: { editId: number | undefined }) {
 							<SectionTitle>Specs</SectionTitle>
 
 							<div className="space-y-1.5">
-								<FieldLabel>Grind range</FieldLabel>
+								<FieldLabel htmlFor="brewer-grind-range">
+									Grind range
+								</FieldLabel>
 								<input
+									id="brewer-grind-range"
 									className="w-full flex-1 rounded-lg border border-line-strong bg-paper-raised px-3 py-1.5 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
 									placeholder="e.g. 1–40 clicks"
 									value={form.grindRange}
@@ -245,8 +269,9 @@ function MachineLogForm({ editId }: { editId: number | undefined }) {
 									)}
 								</div>
 								<div className="space-y-1.5">
-									<FieldLabel>Capacity</FieldLabel>
+									<FieldLabel htmlFor="brewer-capacity">Capacity</FieldLabel>
 									<SingleChoiceChips
+										id="brewer-capacity"
 										options={suggestions.capacities}
 										selected={form.capacity}
 										onChange={(v) => setField("capacity", v)}
@@ -260,8 +285,11 @@ function MachineLogForm({ editId }: { editId: number | undefined }) {
 							<SectionTitle>Ownership</SectionTitle>
 
 							<div className="space-y-1.5">
-								<FieldLabel>Purchase date</FieldLabel>
+								<FieldLabel htmlFor="brewer-purchase-date">
+									Purchase date
+								</FieldLabel>
 								<input
+									id="brewer-purchase-date"
 									type="date"
 									className="w-full flex-1 rounded-lg border border-line-strong bg-paper-raised px-3 py-1.5 font-sans text-sm text-ink-soft focus:outline-none focus:ring-1 focus:ring-crema/60"
 									value={form.purchaseDate}
@@ -285,7 +313,9 @@ function MachineLogForm({ editId }: { editId: number | undefined }) {
 							)}
 							<button
 								type="submit"
-								disabled={!form.name.trim() || isSaving}
+								disabled={
+									!form.name.trim() || isSaving || (editId != null && !editing)
+								}
 								className="key-frame key-frame-light h-12 w-full rounded-xl bg-ink font-semibold text-sm text-paper transition-colors hover:bg-ink/85 disabled:opacity-40"
 							>
 								{isSaving ? "Saving…" : "Save brewer"}

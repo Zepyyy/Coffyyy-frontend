@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { parseDecimal } from "@/lib/utils";
 
 export default function PourOverRatioInput({
 	value,
@@ -28,8 +29,8 @@ export default function PourOverRatioInput({
 						setDraft(event.currentTarget.value);
 					}}
 					onBlur={() => {
-						const next = Number(draft?.trim().replace(",", "."));
-						if (Number.isFinite(next) && next > 0) onChange(next);
+						const next = parseDecimal(draft ?? "");
+						if (next != null && next > 0) onChange(next);
 						setDraft(null);
 					}}
 					onKeyDown={(event) => {

@@ -20,6 +20,8 @@ export default function MachineCard({
 	artwork: ReactNode;
 }) {
 	const [confirmDelete, setConfirmDelete] = useState(false);
+	const [deleting, setDeleting] = useState(false);
+	const [deleteError, setDeleteError] = useState(false);
 	const cancelButton = useRef<HTMLButtonElement>(null);
 	const name = machine.name || "Unnamed brewer";
 	const model = [machine.brand, machine.model].filter(Boolean).join(" · ");
@@ -27,6 +29,17 @@ export default function MachineCard({
 	useEffect(() => {
 		if (confirmDelete) cancelButton.current?.focus();
 	}, [confirmDelete]);
+
+	async function removeBrewer() {
+		setDeleting(true);
+		setDeleteError(false);
+		try {
+			await deleteMachineById(machine.id);
+		} catch {
+			setDeleteError(true);
+			setDeleting(false);
+		}
+	}
 
 	return (
 		<article className={cn("counter-brewer", methodInkClass(machine.method))}>
@@ -48,7 +61,13 @@ export default function MachineCard({
 					</div>
 				</div>
 			</Link>
-			<Popover.Root onOpenChange={(open) => !open && setConfirmDelete(false)}>
+			<Popover.Root
+				onOpenChange={(open) => {
+					if (open) return;
+					setConfirmDelete(false);
+					setDeleteError(false);
+				}}
+			>
 				<Popover.Trigger asChild>
 					<button
 						type="button"
@@ -81,16 +100,23 @@ export default function MachineCard({
 											Cancel
 										</button>
 									</Popover.Close>
-									<Popover.Close asChild>
-										<button
-											type="button"
-											onClick={() => deleteMachineById(machine.id)}
-											className={cn(secondaryAction, "text-destructive")}
-										>
-											Delete
-										</button>
-									</Popover.Close>
+									<button
+										type="button"
+										onClick={removeBrewer}
+										disabled={deleting}
+										className={cn(secondaryAction, "text-destructive")}
+									>
+										Delete
+									</button>
 								</div>
+								{deleteError && (
+									<p
+										role="alert"
+										className="px-3 pb-2 font-sans text-sm text-destructive"
+									>
+										Could not delete this brewer.
+									</p>
+								)}
 							</>
 						) : (
 							<>

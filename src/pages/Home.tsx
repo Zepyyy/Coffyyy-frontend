@@ -17,10 +17,11 @@ import WhatToBrew from "@/components/home/WhatToBrew";
 import AddCard from "@/components/library/AddCard";
 import Notice from "@/components/ui/Notice";
 import { useBeanPicks, useShelfInsights } from "@/hooks/api/useBeanPicks";
-import { useAllBeans } from "@/hooks/api/useBeans";
+import { useLoadedBeans } from "@/hooks/api/useBeans";
 import { useLatestUnratedBrew, useRecentBrews } from "@/hooks/api/useBrews";
 import { useBrewCountForBeanId } from "@/hooks/api/useStats";
 import type { BeanPicks } from "@/lib/beanPicks";
+import { readSession } from "@/components/log/brewSession";
 import { readShotSession } from "@/components/log/shotSession";
 import { isBrewMethod } from "@/lib/brewMethods";
 import {
@@ -211,15 +212,18 @@ export default function Home() {
 	const [searchParams] = useSearchParams();
 	// The bean open below is the one about to be brewed.
 	const beanParam = Number(searchParams.get("bean")) || null;
-	const recentBrews = useRecentBrews(20);
-	const allBeans = useAllBeans();
+	const loadedBrews = useRecentBrews(20);
+	const loadedBeans = useLoadedBeans();
+	const loaded = loadedBrews != null && loadedBeans != null;
+	const recentBrews = loadedBrews ?? [];
+	const allBeans = loadedBeans ?? [];
 	const beanMap = new Map(allBeans.map((b) => [b.id, b]));
 	const [dismissedBrewIds, setDismissedBrewIds] = useState<number[]>(() =>
 		getDismissedFeedbackBrewIds(),
 	);
 	const unratedBrew = useLatestUnratedBrew(dismissedBrewIds);
 
-	const isEmpty = recentBrews.length === 0 && allBeans.length === 0;
+	const isEmpty = loaded && recentBrews.length === 0 && allBeans.length === 0;
 
 	const pendingRating =
 		unratedBrew && !dismissedBrewIds.includes(unratedBrew.id)
@@ -240,10 +244,28 @@ export default function Home() {
 			r.id === lastUse?.recipeId &&
 			(!beanParam || !r.beanId || r.beanId === beanParam),
 	);
+	// Keeps its line empty, not wrong, while the journal loads.
+	const status = loaded ? dailyLine(recentBrews, allBeans.length) : "\u00a0";
 	const beanQuery = beanParam ? `&bean=${beanParam}` : "";
 	const recipeBean = beanParam ?? lastUse?.beanId;
 	const [remembered] = useState(() => readBrewSelection().method);
-	const [openShot] = useState(readShotSession);
+	const [openBrew] = useState(() => {
+		const v60 = readSession();
+		if (v60)
+			return {
+				bean: v60.bean,
+				status: v60.actuals ? "V60 not saved yet" : "V60 running",
+				action: v60.actuals ? "Finish it" : "Open",
+			};
+		const shot = readShotSession();
+		return (
+			shot && {
+				bean: shot.bean,
+				status: shot.result ? "Shot not saved yet" : "Shot running",
+				action: shot.result ? "Finish it" : "Open",
+			}
+		);
+	});
 	const beanPicks = useBeanPicks(remembered);
 	const method = beanPicks?.method ?? remembered ?? "espresso";
 	const brewLink = (to: BrewMethod) => `/log/brew?method=${to}${beanQuery}`;
@@ -264,7 +286,7 @@ export default function Home() {
 					<div className="journal-page cover-copy">
 						<p className="text-sm">{today}</p>
 						<h1>{greetingForHour(now.getHours())}</h1>
-						<p className="text-sm">{dailyLine(recentBrews, allBeans.length)}</p>
+						<p className="text-sm">{status}</p>
 						<div className="cover-actions">
 							<Link to={brewLink(method)}>
 								<MethodEngraving method={method} className="size-6" />
@@ -298,7 +320,7 @@ export default function Home() {
 								className="mt-3 font-sans text-sm text-ink-soft"
 								data-grain-quiet
 							>
-								{dailyLine(recentBrews, allBeans.length)}
+								{status}
 							</p>
 						</div>
 						{/* The censer, softened: the page's own paper, the house accent as
@@ -345,22 +367,20 @@ export default function Home() {
 					</div>
 				)}
 
-				{/* A shot measured but never saved: easy to leave behind */}
-				{openShot && (
+				{/* A brew started but never saved: easy to leave behind */}
+				{openBrew && (
 					<Link
 						to="/log/brew"
 						className="grain-glass key-line group flex min-h-14 items-center justify-between gap-4 border border-line-strong px-4 py-3"
 					>
 						<span className="min-w-0">
-							<span className="eyebrow block">
-								{openShot.result ? "Shot not saved yet" : "Shot running"}
-							</span>
+							<span className="eyebrow block">{openBrew.status}</span>
 							<span className="block truncate font-display text-xl italic tracking-tight">
-								{openShot.bean}
+								{openBrew.bean}
 							</span>
 						</span>
 						<span className="flex shrink-0 items-center gap-2 font-sans text-sm text-ink-soft group-hover:text-foreground">
-							{openShot.result ? "Finish it" : "Open"}
+							{openBrew.action}
 							<ArrowRight className="size-4" aria-hidden />
 						</span>
 					</Link>
