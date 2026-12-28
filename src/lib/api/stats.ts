@@ -264,7 +264,8 @@ export async function getBeanBrewInsights(
 
 /** Methods with at least one brew anywhere (BREW_METHODS order). */
 export async function getBrewMethodsInUse(): Promise<BrewMethod[]> {
-	return methodsInBrews(await db.Brews.toArray());
+	const used = await db.Brews.orderBy("method").uniqueKeys();
+	return BREW_METHODS.filter((method) => used.includes(method));
 }
 
 export async function getBrewCountForBeanId(
@@ -272,9 +273,8 @@ export async function getBrewCountForBeanId(
 	method?: BrewMethod,
 ): Promise<number> {
 	if (!beanId) return 0;
-	return db.Brews.filter(
-		(b) => b.beanId === beanId && (!method || b.method === method),
-	).count();
+	const brews = db.Brews.where("beanId").equals(beanId);
+	return (method ? brews.filter((b) => b.method === method) : brews).count();
 }
 
 /** Dial-in badge state per bean, each judged on the bean's most recent method. */

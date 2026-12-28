@@ -1,4 +1,5 @@
 import { db } from "@/db/db";
+import { getNewestBrews } from "./brews";
 import { type BeanPicks, pickBeans } from "@/lib/beanPicks";
 import type { BrewMethod } from "@/types/BrewTypes";
 
@@ -10,7 +11,7 @@ export async function getBeanPicks(
 ): Promise<BeanPicks & { hasBrews: boolean }> {
 	const [beans, brews] = await Promise.all([
 		db.Beans.toArray(),
-		db.Brews.orderBy("date").reverse().toArray(),
+		getNewestBrews(),
 	]);
 	const method = preferred ?? brews[0]?.method ?? "espresso";
 	return { ...pickBeans(beans, brews, method), hasBrews: brews.length > 0 };

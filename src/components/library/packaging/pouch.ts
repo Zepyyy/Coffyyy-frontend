@@ -31,11 +31,29 @@ type Vertex = { x: number; y: number; z: number; u: number; v: number };
 const textureWidth = 384;
 const textureHeight = 512;
 
-function setRng(seed: number) {
-	return () => {
+let grain: HTMLCanvasElement | undefined;
+/** The speckle every bag's paper shares: drawing it is slower than the rest. */
+function paperGrain() {
+	if (grain) return grain;
+	grain = document.createElement("canvas");
+	grain.width = textureWidth;
+	grain.height = textureHeight;
+	const ctx = grain.getContext("2d")!;
+	let seed = 77;
+	const random = () => {
 		seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
 		return seed / 4294967296;
 	};
+	for (let i = 0; i < 22000; i++) {
+		ctx.fillStyle = i % 2 ? "#fff6e32f" : "#33221926";
+		ctx.fillRect(
+			random() * textureWidth,
+			random() * textureHeight,
+			random() * 1.3 + 0.25,
+			0.52,
+		);
+	}
+	return grain;
 }
 
 function wrappedText(
@@ -111,7 +129,6 @@ function material(
 	canvas.height = textureHeight;
 	const ctx = canvas.getContext("2d")!;
 	const ink = inks[noteInk[bean.dominantNote ?? ""] ?? "gray"];
-	const rng = setRng(index + 77);
 	const w = canvas.width;
 	const h = canvas.height;
 
@@ -151,10 +168,7 @@ function material(
 		ctx.fillStyle = "#fff8e92a";
 		ctx.fillRect(0, y + 1, w, 1);
 	}
-	for (let i = 0; i < 22000; i++) {
-		ctx.fillStyle = i % 2 ? "#fff6e32f" : "#33221926";
-		ctx.fillRect(rng() * w, rng() * h, rng() * 1.3 + 0.25, 0.52);
-	}
+	ctx.drawImage(paperGrain(), 0, 0);
 
 	ctx.fillStyle = ink.small;
 	ctx.font =

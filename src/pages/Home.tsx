@@ -150,10 +150,7 @@ function BeanSection({
 	}
 
 	return (
-		<section
-			className="rise space-y-4 w-full"
-			style={{ "--rise-delay": "160ms" } as React.CSSProperties}
-		>
+		<section className="rise space-y-4 w-full">
 			<div
 				className="flex items-baseline justify-between"
 				data-grain-anchor="shelf-heading"
@@ -282,7 +279,11 @@ export default function Home() {
 		<>
 			{isPanorama(background.id) && (
 				<section className="journal-cover">
-					<Panorama scene={background.id} animated={background.animated} />
+					<Panorama
+						cover
+						scene={background.id}
+						animated={background.animated}
+					/>
 					<div className="journal-page cover-copy">
 						<p className="text-sm">{today}</p>
 						<h1>{greetingForHour(now.getHours())}</h1>
@@ -388,10 +389,7 @@ export default function Home() {
 
 				{/* Taste feedback for the latest brew that still needs notes */}
 				{pendingRating && (
-					<div
-						className="rise"
-						style={{ "--rise-delay": "120ms" } as React.CSSProperties}
-					>
+					<div className="rise">
 						<PendingTasting
 							key={pendingRating.id}
 							brew={pendingRating}
@@ -421,7 +419,7 @@ export default function Home() {
 
 				{isEmpty && (
 					<Notice
-						className="rise [--rise-delay:160ms]"
+						className="rise"
 						title="No beans yet"
 						body="Add your first bean — the story starts there."
 						to="/log/bean"

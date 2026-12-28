@@ -2,13 +2,6 @@ import type { components } from "@/lib/api/schema.gen";
 import { api } from "@/lib/axios";
 import { setCsrfToken } from "../csrf";
 
-export type SessionState = {
-	authenticated: true;
-	workspaceId: number;
-	expiresAt: string;
-	absoluteExpiresAt: string;
-};
-
 type Schemas = components["schemas"];
 
 export async function bootstrapCsrf() {
@@ -18,7 +11,7 @@ export async function bootstrapCsrf() {
 }
 
 export async function getSession() {
-	const response = await api.get<SessionState>("/auth/sync/session");
+	const response = await api.get<Schemas["SessionInfo"]>("/auth/sync/session");
 	return response.data;
 }
 
