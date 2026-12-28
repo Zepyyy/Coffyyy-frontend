@@ -19,6 +19,9 @@ import {
 	DEFAULT_DESIGNATIONS,
 	DEFAULT_DOMINANT_NOTES,
 } from "@/lib/defaults";
+import { dayKey } from "@/lib/bags";
+import { countryNames } from "@/lib/origins";
+import { inputClass } from "@/components/log/formStyles";
 import { validateRequiredFields } from "@/lib/formValidation";
 import { cn, oneOf } from "@/lib/utils";
 import type { BeanForm } from "@/types/BeanTypes";
@@ -31,6 +34,8 @@ const INITIAL: BeanForm = {
 	botanic: "",
 	designation: "",
 	origin: [],
+	region: [],
+	roastedOn: "",
 	variety: [],
 	dominantNote: "",
 	flavors: [],
@@ -41,7 +46,7 @@ const REQUIRED_FIELDS: Partial<Record<keyof BeanForm, string>> = {
 	name: "Bean name is required.",
 	flavors: "Pick at least one flavor.",
 	process: "Pick at least one process.",
-	origin: "Origin is required.",
+	origin: "Country is required.",
 };
 
 function StepHeading({ title, hint }: { title: string; hint: string }) {
@@ -82,7 +87,7 @@ export default function BeansLog() {
 	}
 
 	function toggleItem(
-		field: "process" | "origin" | "variety" | "flavors",
+		field: "process" | "origin" | "region" | "variety" | "flavors",
 		value: string,
 	) {
 		setForm((f) => {
@@ -124,12 +129,19 @@ export default function BeansLog() {
 			process: form.process,
 			botanic: oneOf(beanBotanicValues, form.botanic, ""),
 			designation: oneOf(beanDesignationValues, form.designation, ""),
-			origin: form.origin,
+			origin: countryNames(form.origin),
+			region: form.region,
 			variety: form.variety,
 			roastLevel: Number.isFinite(roast) && roast > 0 ? roast : -1,
 			dominantNote: oneOf(beanDominantNoteValues, form.dominantNote, ""),
 			flavors: form.flavors,
 			finished: false,
+			bags: [
+				{
+					startedAt: new Date().toISOString(),
+					...(form.roastedOn && { roastedOn: form.roastedOn }),
+				},
+			],
 		});
 		if (result instanceof Error) {
 			setStatus(result.message);
@@ -230,6 +242,24 @@ export default function BeansLog() {
 									placeholder="e.g. Onyx Coffee Lab"
 								/>
 							</div>
+
+							<div className="space-y-1.5">
+								<label
+									htmlFor="bean-roasted-on"
+									className="block font-sans text-sm text-foreground"
+								>
+									Roast date{" "}
+									<span className="text-muted-foreground">(optional)</span>
+								</label>
+								<input
+									id="bean-roasted-on"
+									type="date"
+									max={dayKey(new Date())}
+									className={cn(inputClass, "min-h-11")}
+									value={form.roastedOn}
+									onChange={(e) => setField("roastedOn", e.target.value)}
+								/>
+							</div>
 						</section>
 
 						<section className="space-y-6">
@@ -238,13 +268,26 @@ export default function BeansLog() {
 								hint="Where it grew, how it was handled."
 							/>
 							<div className="space-y-1.5">
-								<p className="font-sans text-sm text-foreground">Origin</p>
+								<p className="font-sans text-sm text-foreground">Country</p>
 								<MultiChips
 									suggestions={suggestions.origins}
 									selected={form.origin}
 									onToggle={(v) => toggleItem("origin", v)}
-									placeholder="Type a country or region…"
+									placeholder="e.g. Ethiopia"
 									requiredField={fieldErrors.origin}
+								/>
+							</div>
+
+							<div className="space-y-1.5">
+								<p className="font-sans text-sm text-foreground">
+									Region{" "}
+									<span className="text-muted-foreground">(optional)</span>
+								</p>
+								<MultiChips
+									suggestions={suggestions.regions}
+									selected={form.region}
+									onToggle={(v) => toggleItem("region", v)}
+									placeholder="e.g. Guji"
 								/>
 							</div>
 
@@ -406,7 +449,7 @@ export default function BeansLog() {
 										: "hidden text-xs text-muted-foreground sm:block",
 								)}
 							>
-								{status || "Name, origin, process and one flavor are enough."}
+								{status || "Name, country, process and one flavor are enough."}
 							</p>
 							<button
 								type="submit"

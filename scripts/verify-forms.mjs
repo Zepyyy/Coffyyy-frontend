@@ -167,11 +167,11 @@ check("a chip tapped after typing it stays picked", async (at) => {
 	await at.page.keyboard.type("Onyx");
 	await at.button("Onyx").click();
 	await at.page.getByLabel("Bean name").fill("Guji");
-	await at.page.getByPlaceholder(/country or region/).fill("Kenya");
+	await at.page.getByPlaceholder("e.g. Ethiopia").fill("Kenya");
 	await at.page.getByPlaceholder(/Blueberry/).fill("Plum");
 	await at.button("Save the bean").click();
 	// A phone has no sidebar: the reason has to show by the button.
-	const reason = at.page.getByRole("status").filter({ hasText: /exist/i });
+	const reason = at.page.getByRole("status").filter({ hasText: /already/i });
 	await reason.waitFor();
 	assert.ok(await reason.isVisible());
 });

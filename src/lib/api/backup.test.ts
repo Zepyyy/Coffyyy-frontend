@@ -25,6 +25,7 @@ describe("local snapshot backup", () => {
 			dominantNote: "Fruity",
 			roastLevel: 3,
 			origin: [],
+			region: [],
 			process: [],
 			variety: [],
 			brand: "",
@@ -55,6 +56,7 @@ describe("local snapshot backup", () => {
 			dominantNote: "Fruity",
 			roastLevel: 3,
 			origin: [],
+			region: [],
 			process: [],
 			variety: [],
 			brand: "",
@@ -112,6 +114,6 @@ describe("local snapshot backup", () => {
 		const [brew] = await db.Brews.toArray();
 		expect(brew).toMatchObject({ method: "moka", brewWeight: 100 });
 		expect(brew).not.toHaveProperty("espressoWeight");
-		expect(JSON.parse(await exportLocalSnapshot()).schemaVersion).toBe(3);
+		expect(JSON.parse(await exportLocalSnapshot()).schemaVersion).toBe(4);
 	});
 });

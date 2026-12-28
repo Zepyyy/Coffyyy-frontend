@@ -19,6 +19,7 @@ export const useBeanSuggestions = () => {
 		useLiveQuery(() => beanStatsApi.getBeanSuggestions(), []) ?? {
 			brands: [""],
 			origins: [""],
+			regions: [""],
 			processes: [""],
 			flavors: [""],
 			varieties: [""],

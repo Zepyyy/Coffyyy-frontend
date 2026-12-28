@@ -90,6 +90,7 @@ import {
 } from "@/lib/utils";
 import type { Brews } from "@/types/BrewTypes";
 import type { Recipes } from "@/types/RecipeTypes";
+import { placeLabel } from "@/lib/origins";
 
 const METHOD_OPTIONS = BREW_METHODS.map((value) => methodOption(value));
 const INITIAL: BrewLogForm = {
@@ -755,7 +756,7 @@ export default function BrewLog() {
 		const q = beanSearch.trim().toLowerCase();
 		if (!q) return beans;
 		return beans.filter((b) =>
-			[b.name, b.origin?.join(" ")]
+			[b.name, placeLabel(b)]
 				.filter(Boolean)
 				.join(" ")
 				.toLowerCase()
@@ -1163,6 +1164,7 @@ export default function BrewLog() {
 																id: beanInfo.id,
 																name: beanInfo.name,
 																origin: beanInfo.origin,
+																region: beanInfo.region,
 																dominantNote: beanInfo.dominantNote,
 																process: beanInfo.process,
 																roastLevel: beanInfo.roastLevel,

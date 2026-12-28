@@ -33,6 +33,7 @@ const BEAN_FIELDS: Record<keyof Omit<SnapshotBean, "localId">, true> = {
 	rating: true,
 	roastLevel: true,
 	origin: true,
+	region: true,
 	process: true,
 	variety: true,
 	brand: true,
@@ -42,6 +43,7 @@ const BEAN_FIELDS: Record<keyof Omit<SnapshotBean, "localId">, true> = {
 	botanic: true,
 	designation: true,
 	finished: true,
+	bags: true,
 };
 const MACHINE_FIELDS: Record<keyof Omit<SnapshotMachine, "localId">, true> = {
 	name: true,
@@ -108,6 +110,7 @@ function toSnapshotBean(record: Beans): SnapshotBean {
 	return {
 		localId: localId(record, `bean:${record.id}`),
 		...bean,
+		region: bean.region ?? [],
 		status: oneOf(beanStatusValues, bean.status, ""),
 		dominantNote: oneOf(beanDominantNoteValues, bean.dominantNote, ""),
 		botanic: oneOf(beanBotanicValues, bean.botanic, ""),

@@ -91,7 +91,10 @@ export function bestRated(brews: readonly Brews[]): Brews | null {
  * How much the bean is liked, 1 to 5. The verdict (or neutral, without one)
  * counts as two cups, so one lucky shot doesn't outrank a proven bean.
  */
-function likingScore(bean: Beans, glance: BeanGlance): number {
+export function likingScore(
+	bean: Beans,
+	glance: Pick<BeanGlance, "avgRating" | "ratedCount">,
+): number {
 	const verdict = VERDICT_SCORE[bean.status ?? ""] ?? NEUTRAL;
 	const rated = (glance.avgRating ?? 0) * glance.ratedCount;
 	return Number(

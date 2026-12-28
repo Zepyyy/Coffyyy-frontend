@@ -1,6 +1,7 @@
-import { Dexie, type EntityTable } from "dexie";
+import { Dexie, type EntityTable, type Transaction } from "dexie";
 import { snapshotHash, upgradeSnapshot } from "@/lib/api/snapshotSchema";
 import { methodFromMachineType } from "@/lib/brewMethods";
+import { splitOrigin } from "@/lib/origins";
 import { randomId } from "@/lib/randomId";
 import type { Beans } from "@/types/BeanTypes";
 import type { BrewMethod, Brews } from "@/types/BrewTypes";
@@ -166,19 +167,34 @@ db.version(12)
 	});
 
 // Pour schedules are optional, so flat recipe rows need no rewrite.
-db.version(13)
+db.version(13).stores({}).upgrade(upgradeMergeBase);
+
+// Regions leave `origin`, which now holds countries only. Bags are optional.
+db.version(14)
 	.stores({})
 	.upgrade(async (tx) => {
 		await tx
-			.table<Enrollment>("Enrollment")
+			.table<Beans>("Beans")
 			.toCollection()
-			.modify((enrollment) => {
-				if (!enrollment.baseSnapshot) return;
-				const upgraded = upgradeSnapshot(enrollment.baseSnapshot);
-				enrollment.baseSnapshot = upgraded;
-				if (enrollment.lastSyncedHash)
-					enrollment.lastSyncedHash = snapshotHash(upgraded);
+			.modify((bean) => {
+				if (bean.region) return;
+				Object.assign(bean, splitOrigin(bean.origin ?? []));
 			});
+		await upgradeMergeBase(tx);
 	});
+
+/** The last common state follows the schema, or every row would look changed. */
+async function upgradeMergeBase(tx: Transaction) {
+	await tx
+		.table<Enrollment>("Enrollment")
+		.toCollection()
+		.modify((enrollment) => {
+			if (!enrollment.baseSnapshot) return;
+			const upgraded = upgradeSnapshot(enrollment.baseSnapshot);
+			enrollment.baseSnapshot = upgraded;
+			if (enrollment.lastSyncedHash)
+				enrollment.lastSyncedHash = snapshotHash(upgraded);
+		});
+}
 
 export { db };

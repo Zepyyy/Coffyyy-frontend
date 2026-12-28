@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { cn, getColorSwatch } from "@/lib/utils";
 import type { Beans } from "@/types/BeanTypes";
 import type { BrewMethod } from "@/types/BrewTypes";
+import { placeLabel } from "@/lib/origins";
 
 export default function BeanHeader({
 	bean,
@@ -34,7 +35,7 @@ export default function BeanHeader({
 					<span className="word-link">{bean.name}</span>
 				</p>
 				<p className="eyebrow mt-1">
-					{[bean.origin.join(", "), bean.dominantNote, bean.process?.join(", ")]
+					{[placeLabel(bean), bean.dominantNote, bean.process?.join(", ")]
 						.filter(Boolean)
 						.join(" · ")}
 				</p>

@@ -10,6 +10,7 @@ import Notice from "@/components/ui/Notice";
 import BestBrewPanel from "@/components/home/BestBrewPanel";
 import RoastDots from "@/components/home/RoastDots";
 import JournalPage from "@/components/layout/JournalPage";
+import BagDates from "@/components/library/BagDates";
 import { CoffeeBag } from "@/components/library/PackingTable";
 import { useAllMachines } from "@/hooks/api/useMachines";
 import { useBean } from "@/hooks/api/useBeans";
@@ -22,6 +23,7 @@ import {
 import { isBrewMethod, methodConfig } from "@/lib/brewMethods";
 import { idParam } from "@/lib/utils";
 import type { BrewMethod } from "@/types/BrewTypes";
+import { placeLabel } from "@/lib/origins";
 
 export default function Bean() {
 	const { BeanId } = useParams();
@@ -80,7 +82,7 @@ export default function Bean() {
 	}
 
 	const beanMeta = [
-		bean.origin?.join(", "),
+		placeLabel(bean),
 		bean.dominantNote,
 		bean.process?.join(", "),
 	]
@@ -123,6 +125,9 @@ export default function Bean() {
 							<RoastDots level={bean.roastLevel} />
 							{details && <span className="eyebrow">{details}</span>}
 						</div>
+					</div>
+					<div className="border-t border-line/70 pt-4">
+						<BagDates bean={bean} />
 					</div>
 					<div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-4 border-t border-line/70 pt-4">
 						<BeanVerdictPicker beanId={bean.id} status={bean.status} />

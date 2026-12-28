@@ -102,6 +102,19 @@ what the pour looked like. Then the taste.
 - Answers are words a beginner can match to the cup, never a bare scale.
 - Phones brew; larger screens are where broader stats will go.
 
+## A bean and its bags
+
+A bean is one coffee; buying it again starts another bag on the same page, so
+its brews, recipes and verdict stay together. A bag has a roast date (optional,
+asked once) and an end. `origin` holds countries, `region` the places in them.
+
+## Year in coffee
+
+`/recap/<year>`, offered on Home in December and January, always from History.
+Every cup is one square, in one ink that gets stronger with each star. It counts
+what was logged and says nothing it can't back: a favourite needs two rated
+cups, a weekday three cups in ten.
+
 ## Library counter (approved 2026-11-29)
 
 Bags and brewers stand on the journal paper on one hairline counter line,

@@ -20,6 +20,7 @@ async function seedBean(name: string): Promise<Beans> {
 		status: "New",
 		roastLevel: 3,
 		origin: [],
+		region: [],
 		process: [],
 		variety: [],
 		brand: "",

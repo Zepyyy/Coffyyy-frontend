@@ -45,6 +45,7 @@ export {
 } from "./api/stats";
 export { getPromotionSource, getRecipeBrewStats } from "./api/recipeStats";
 export type { RecipeBrewStats } from "./api/recipeStats";
+export { countCupsIn, getRecap } from "./api/recap";
 export { getDatabaseCounts } from "./api/database";
 
 export {
@@ -63,6 +64,7 @@ export {
 	deleteRecipeById,
 } from "../db/crud/delete";
 export {
+	changeBeanBags,
 	linkBrewToRecipe,
 	updateBeanById,
 	updateBrewById,

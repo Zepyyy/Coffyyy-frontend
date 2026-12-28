@@ -3,8 +3,10 @@ import { Dexie } from "dexie";
 import { afterAll, describe, expect, it } from "vitest";
 import {
 	snapshotHash,
+	upgradeSnapshot,
 	type WorkspaceSnapshotV2,
 } from "@/lib/api/snapshotSchema";
+import { readLocalSnapshot } from "@/lib/api/workspace";
 import { db } from "./db";
 
 describe("Dexie version 12 upgrade", () => {
@@ -62,6 +64,68 @@ describe("Dexie version 12 upgrade", () => {
 	});
 });
 
+describe("Dexie version 14 upgrade", () => {
+	afterAll(() => db.close());
+
+	it("moves regions out of origin, locally and in the merge base", async () => {
+		db.close();
+		await Dexie.delete("Coffyyy");
+		const legacy = new Dexie("Coffyyy");
+		legacy.version(13).stores({
+			Beans: "++id, localId, name",
+			Machines: "++id, localId, name, method",
+			Brews: "++id, localId, beanId, machineId, recipeId, method, date",
+			Recipes: "++id, localId, method, beanId",
+			Enrollment: "&id, workspaceId, paused",
+		});
+		await legacy.open();
+		const bean = {
+			localId: "santa-clara",
+			name: "Santa Clara",
+			rating: 0,
+			roastLevel: 5,
+			origin: ["Antigua", "Guatemala"],
+			process: ["Washed"],
+			variety: [],
+			brand: "",
+			flavors: [],
+			status: "Good" as const,
+			dominantNote: "Sweet" as const,
+			botanic: "Arabica" as const,
+			designation: "Pure Origin" as const,
+			finished: false,
+		};
+		// A copy: Dexie writes the new key into the object it is given.
+		await legacy.table("Beans").add({ ...bean });
+		const baseSnapshot = {
+			schemaVersion: 3,
+			beans: [bean],
+			machines: [],
+			brews: [],
+			recipes: [],
+		};
+		await legacy.table("Enrollment").add({
+			id: "current",
+			baseSnapshot,
+			lastSyncedHash: "v3 hash",
+			cloudVersion: 7,
+		});
+		legacy.close();
+
+		await db.open();
+		const [local] = await db.Beans.toArray();
+		expect(local).toMatchObject({
+			origin: ["Guatemala"],
+			region: ["Antigua"],
+		});
+		// Unedited rows must still equal the merge base, or sync sees a change.
+		const enrollment = await db.Enrollment.get("current");
+		expect(snapshotHash(await readLocalSnapshot())).toBe(
+			enrollment?.lastSyncedHash,
+		);
+	});
+});
+
 describe("Dexie version 13 upgrade", () => {
 	afterAll(() => db.close());
 
@@ -108,7 +172,8 @@ describe("Dexie version 13 upgrade", () => {
 		legacy.close();
 
 		await db.open();
-		const updatedBase = { ...baseSnapshot, schemaVersion: 3 as const };
+		const updatedBase = upgradeSnapshot(baseSnapshot);
+		expect(updatedBase.schemaVersion).toBe(4);
 		expect(await db.Enrollment.get("current")).toMatchObject({
 			baseSnapshot: updatedBase,
 			lastSyncedHash: snapshotHash(updatedBase),

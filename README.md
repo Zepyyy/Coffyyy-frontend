@@ -11,7 +11,7 @@ I started this project to get started down the rabbit hole of coffee brewing and
 ## Features
 
 Currently, the only metrics are the grind size, and user's direct feedback on the brew using a strength and bitterness rating (-5 to +5).
-A more elaborate dashboard and statistics will be added in the future to understand the user's bean preferences and brew history.
+A yearly recap is at `/recap`. A more elaborate dashboard and statistics will be added in the future to understand the user's bean preferences and brew history.
 <p align="center">
   <img src="./src/assets/Feedback-rating.jpg" alt="Tasting prompt — overall rating plus sour↔bitter and weak↔strong axes" width="800" />
   <img src="./src/assets/Chart.jpg" alt="Per-bean insights — extraction profile and average rating by grind size" width="800" />

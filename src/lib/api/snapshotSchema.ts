@@ -1,5 +1,6 @@
 import type { components } from "@/lib/api/schema.gen";
 import { methodFromMachineType } from "@/lib/brewMethods";
+import { splitOrigin } from "@/lib/origins";
 import type { SnapshotBean } from "@/types/BeanTypes";
 import type { BrewMethod, SnapshotBrew } from "@/types/BrewTypes";
 import type { SnapshotMachine } from "@/types/MachineTypes";
@@ -8,10 +9,13 @@ import type { SnapshotRecipe } from "@/types/RecipeTypes";
 export type WorkspaceSnapshot = components["schemas"]["Snapshot"];
 export type WorkspaceResponse = components["schemas"]["SnapshotResponse"];
 
+/** Before schema 4, `origin` mixed countries and regions; bags came with it. */
+type UnsplitBean = Omit<SnapshotBean, "region" | "bags">;
+
 /** Schema 1: machines had free-text `type`, brews had `espressoWeight`, no recipes. */
 export type WorkspaceSnapshotV1 = {
 	schemaVersion: 1;
-	beans: SnapshotBean[];
+	beans: UnsplitBean[];
 	machines: Array<Omit<SnapshotMachine, "method"> & { type?: string }>;
 	brews: Array<
 		Omit<
@@ -22,32 +26,63 @@ export type WorkspaceSnapshotV1 = {
 };
 /** Schema 2 introduced recipes without timed pours. */
 export type WorkspaceSnapshotV2 = Omit<
-	WorkspaceSnapshot,
+	WorkspaceSnapshotV3,
 	"schemaVersion" | "recipes"
 > & {
 	schemaVersion: 2;
 	recipes: Omit<SnapshotRecipe, "pours">[];
 };
+export type WorkspaceSnapshotV3 = Omit<
+	WorkspaceSnapshot,
+	"schemaVersion" | "beans"
+> & {
+	schemaVersion: 3;
+	beans: UnsplitBean[];
+};
 /** Any snapshot this client can read: old backups, stored merge bases, cloud. */
 export type AnyWorkspaceSnapshot =
 	| WorkspaceSnapshot
+	| WorkspaceSnapshotV3
 	| WorkspaceSnapshotV2
 	| WorkspaceSnapshotV1;
-export const WORKSPACE_SCHEMA_VERSION = 3;
+export const WORKSPACE_SCHEMA_VERSION = 4;
 
 const asArray = <T>(value: T[] | undefined): T[] =>
 	Array.isArray(value) ? value : [];
 
 /**
  * Pure, non-destructive upgrade (mirrors the backend). V1 maps legacy
- * methods and weights. V2 recipes stay flat because pours are optional.
+ * methods and weights, V2 recipes stay flat because pours are optional, and
+ * up to V3 regions are split out of `origin`.
  */
 export function upgradeSnapshot(
 	snapshot: AnyWorkspaceSnapshot,
 ): WorkspaceSnapshot {
-	if (snapshot?.schemaVersion === 2)
-		return { ...snapshot, schemaVersion: WORKSPACE_SCHEMA_VERSION };
-	if (snapshot?.schemaVersion !== 1) return snapshot as WorkspaceSnapshot;
+	if (snapshot?.schemaVersion === 1) return withRegions(upgradeV1(snapshot));
+	if (snapshot?.schemaVersion === 2 || snapshot?.schemaVersion === 3)
+		return withRegions(snapshot);
+	return snapshot as WorkspaceSnapshot;
+}
+
+function withRegions(
+	snapshot: WorkspaceSnapshotV2 | WorkspaceSnapshotV3,
+): WorkspaceSnapshot {
+	return {
+		...snapshot,
+		schemaVersion: WORKSPACE_SCHEMA_VERSION,
+		// Anything but a list is left for validation to report.
+		beans: Array.isArray(snapshot.beans)
+			? snapshot.beans.map(
+					(bean) =>
+						(Array.isArray(bean?.origin)
+							? { ...bean, ...splitOrigin(bean.origin) }
+							: bean) as SnapshotBean,
+				)
+			: snapshot.beans,
+	};
+}
+
+function upgradeV1(snapshot: WorkspaceSnapshotV1): WorkspaceSnapshotV3 {
 	const methods = new Map<string, BrewMethod>();
 	const machines = asArray(snapshot.machines).map(({ type, ...machine }) => {
 		const method = methodFromMachineType(type);
@@ -56,7 +91,7 @@ export function upgradeSnapshot(
 	});
 	return {
 		...snapshot,
-		schemaVersion: WORKSPACE_SCHEMA_VERSION,
+		schemaVersion: 3,
 		machines,
 		brews: asArray(snapshot.brews).map(({ espressoWeight, ...brew }) => ({
 			...brew,

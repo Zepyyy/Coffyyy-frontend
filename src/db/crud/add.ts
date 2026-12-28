@@ -15,7 +15,9 @@ async function addBean(bean: Omit<Beans, "id">): Promise<number | Error> {
 	try {
 		const existing = await db.Beans.where("name").equals(bean.name).first();
 		if (existing)
-			return new Error(`Bean with name ${bean.name} already exists`);
+			return new Error(
+				`${bean.name} is already in your library. Bought it again? Start a new bag on its page.`,
+			);
 		return await db.Beans.add({ ...bean, localId: randomId() });
 	} catch (error) {
 		return asError(error);

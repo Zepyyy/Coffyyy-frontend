@@ -24,6 +24,7 @@ function bagKey(coffee: Beans, back: boolean, status = "") {
 		coffee.name,
 		coffee.brand,
 		coffee.origin,
+		coffee.region,
 		coffee.process,
 		coffee.flavors,
 		coffee.roastLevel,
@@ -213,6 +214,7 @@ function PackedBag({
 	}
 
 	const facts = [
+		...(coffee.region ?? []),
 		...(coffee.origin ?? []),
 		...(coffee.process ?? []),
 		...(coffee.flavors ?? []),
