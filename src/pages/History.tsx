@@ -1,7 +1,7 @@
 import { ArrowLeft, Search } from "lucide-react";
 import PageTitle from "@/components/layout/PageTitle";
-import { useEffect, useMemo, useRef } from "react";
-import { Link, useSearchParams } from "react-router";
+import { useMemo } from "react";
+import { Link } from "react-router";
 import JournalPage from "@/components/layout/JournalPage";
 import { BeanChapter } from "@/components/history/BeanChapter";
 import {
@@ -18,6 +18,7 @@ import { useHistoryBrews } from "@/hooks/api/useBrews";
 import { useAllMachines, useMachine } from "@/hooks/api/useMachines";
 import { useRecipes } from "@/hooks/api/useRecipes";
 import { useBrewMethodsInUse } from "@/hooks/api/useStats";
+import { useUrlParams } from "@/hooks/useUrlParams";
 import { useUrlSearch } from "@/hooks/useUrlSearch";
 import { cn, formatRelativeDay, idParam } from "@/lib/utils";
 import type { Beans } from "@/types/BeanTypes";
@@ -114,7 +115,9 @@ function StoryStrip({ brews }: { brews: Brews[] | undefined }) {
 			className="flex flex-wrap gap-x-4 gap-y-1 font-data text-xs text-ink-soft"
 			data-grain-quiet
 		>
-			<span>{brews.length} brews</span>
+			<span>
+				{brews.length} {brews.length === 1 ? "brew" : "brews"}
+			</span>
 			<span>
 				{beans} {beans === 1 ? "bean" : "beans"}
 			</span>
@@ -124,13 +127,7 @@ function StoryStrip({ brews }: { brews: Brews[] | undefined }) {
 }
 
 export default function History() {
-	const [params, setParams] = useSearchParams();
-	// Search-param setters do not queue. Keep rapid control changes together
-	// even when the router has not rendered the preceding navigation yet.
-	const latestParams = useRef(params);
-	useEffect(() => {
-		latestParams.current = params;
-	}, [params]);
+	const [params, updateParams] = useUrlParams();
 	const search = params.get("q") ?? "";
 	const ratingParam = Number(params.get("rating"));
 	const ratingFilter = [2, 3, 4].includes(ratingParam) ? ratingParam : "all";
@@ -149,16 +146,10 @@ export default function History() {
 	const recipeId = Number(params.get("recipe"));
 	const hasRecipeFilter = Number.isSafeInteger(recipeId) && recipeId > 0;
 	function updateParam(key: string, value: string, defaultValue = "") {
-		setParams(
-			() => {
-				const next = new URLSearchParams(latestParams.current);
-				if (value === defaultValue) next.delete(key);
-				else next.set(key, value);
-				latestParams.current = next;
-				return next;
-			},
-			{ replace: true },
-		);
+		updateParams((next) => {
+			if (value === defaultValue) next.delete(key);
+			else next.set(key, value);
+		});
 	}
 	const searchField = useUrlSearch(search, (value) => updateParam("q", value));
 	const setView = (value: ViewMode) => updateParam("view", value, "bean");
@@ -238,7 +229,6 @@ export default function History() {
 	const timeline = useMemo(() => {
 		if (!brews || view !== "timeline") return [];
 		const groups = new Map<string, { label: string; entries: Brews[] }>();
-		const currentYear = new Date().getFullYear();
 		for (const brew of brews) {
 			const date = new Date(brew.date);
 			const day = date.toDateString();
@@ -247,26 +237,16 @@ export default function History() {
 				group.entries.push(brew);
 				continue;
 			}
-			const label =
-				brewerScoped && date.getFullYear() !== currentYear
-					? date.toLocaleDateString(undefined, { dateStyle: "medium" })
-					: formatRelativeDay(date);
-			groups.set(day, { label, entries: [brew] });
+			groups.set(day, { label: formatRelativeDay(date), entries: [brew] });
 		}
 		return [...groups.entries()];
-	}, [brews, brewerScoped, view]);
+	}, [brews, view]);
 
 	function clearFilters() {
 		searchField.clear();
-		setParams(
-			() => {
-				const next = new URLSearchParams(latestParams.current);
-				for (const key of ["q", "rating", "method", "recipe"]) next.delete(key);
-				latestParams.current = next;
-				return next;
-			},
-			{ replace: true },
-		);
+		updateParams((next) => {
+			for (const key of ["q", "rating", "method", "recipe"]) next.delete(key);
+		});
 	}
 
 	return (

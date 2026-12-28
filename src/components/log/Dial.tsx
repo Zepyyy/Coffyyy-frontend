@@ -1,6 +1,7 @@
 import { Minus, Plus } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
-import { clampWeight } from "@/lib/utils";
+import { useEffect, useRef, useState } from "react";
+import { useHoldRepeat } from "@/hooks/useHoldRepeat";
+import { clampWeight, parseDecimal } from "@/lib/utils";
 
 const DIAL_START_DEG = -135;
 const DIAL_END_DEG = 135;
@@ -41,38 +42,13 @@ function StepButton({
 	onNudge: (dir: 1 | -1) => void;
 	label: string;
 }) {
-	const repeat = useRef<{ timeout?: number; interval?: number }>({});
-	const repeated = useRef(false);
-	const stop = useCallback(() => {
-		window.clearTimeout(repeat.current.timeout);
-		window.clearInterval(repeat.current.interval);
-		repeat.current = {};
-	}, []);
-	useEffect(() => stop, [stop]);
+	const hold = useHoldRepeat(() => onNudge(dir));
 	return (
 		<button
 			type="button"
 			aria-label={`${label} — ${dir < 0 ? "decrease" : "increase"}`}
 			className="flex h-11 min-w-11 flex-1 items-center justify-center text-ink-soft transition-colors hover:bg-paper-sunken hover:text-foreground active:bg-paper-sunken focus-visible:z-10"
-			onClick={(event) => {
-				// Native click includes Enter/Space. A completed hold has already nudged.
-				if (!repeated.current || event.detail === 0) onNudge(dir);
-				repeated.current = false;
-			}}
-			onPointerDown={(event) => {
-				if (!event.isPrimary || event.button !== 0) return;
-				stop();
-				repeated.current = false;
-				repeat.current.timeout = window.setTimeout(() => {
-					repeated.current = true;
-					onNudge(dir);
-					repeat.current.interval = window.setInterval(() => onNudge(dir), 90);
-				}, 420);
-			}}
-			onPointerUp={stop}
-			onPointerLeave={stop}
-			onPointerCancel={stop}
-			onBlur={stop}
+			{...hold}
 		>
 			{dir < 0 ? <Minus className="size-3.5" /> : <Plus className="size-3.5" />}
 		</button>
@@ -331,10 +307,8 @@ export default function Dial({
 							setDraft(event.target.value);
 						}}
 						onBlur={() => {
-							if (!cancelEdit.current && draft?.trim()) {
-								const parsed = Number(draft);
-								if (Number.isFinite(parsed)) change(parsed);
-							}
+							const typed = parseDecimal(draft ?? "");
+							if (!cancelEdit.current && typed != null) change(typed);
 							cancelEdit.current = false;
 							setDraft(null);
 						}}

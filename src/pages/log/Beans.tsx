@@ -203,9 +203,6 @@ export default function BeansLog() {
 							))}
 						</div>
 					)}
-					{status && (
-						<p className="font-sans text-xs text-muted-foreground">{status}</p>
-					)}
 				</aside>
 
 				<section className="mb-8 rounded-xl border border-line bg-paper-raised p-4 shadow-card sm:p-6 lg:p-8">
@@ -425,9 +422,17 @@ export default function BeansLog() {
 							)}
 						</section>
 
-						<div className="flex items-center justify-between gap-4 border-t border-line pt-5">
-							<p className="hidden font-sans text-xs text-muted-foreground sm:block">
-								Name, origin, process and one flavor are enough.
+						<div className="flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
+							<p
+								role="status"
+								className={cn(
+									"font-sans",
+									status
+										? "w-full text-sm text-destructive sm:w-auto"
+										: "hidden text-xs text-muted-foreground sm:block",
+								)}
+							>
+								{status || "Name, origin, process and one flavor are enough."}
 							</p>
 							<button
 								type="submit"

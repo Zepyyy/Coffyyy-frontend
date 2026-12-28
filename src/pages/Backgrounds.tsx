@@ -83,7 +83,6 @@ export default function Backgrounds() {
 				<button
 					type="button"
 					className="background-studies__motion"
-					aria-pressed={playing}
 					onClick={toggleMotion}
 				>
 					{playing ? "Pause motion" : "Play motion"}

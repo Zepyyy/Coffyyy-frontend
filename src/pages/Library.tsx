@@ -5,9 +5,10 @@ import { Link, Navigate, useLocation, useSearchParams } from "react-router";
 import JournalPage from "@/components/layout/JournalPage";
 import BrewerCounter from "@/components/library/BrewerCounter";
 import PackingTable from "@/components/library/PackingTable";
-import { useAllBeans } from "@/hooks/api/useBeans";
+import { useLoadedBeans } from "@/hooks/api/useBeans";
+import { useUrlParams } from "@/hooks/useUrlParams";
 import { useUrlSearch } from "@/hooks/useUrlSearch";
-import { useAllMachines } from "@/hooks/api/useMachines";
+import { useLoadedMachines } from "@/hooks/api/useMachines";
 import { useBeanDialInStates } from "@/hooks/api/useStats";
 import { methodConfig } from "@/lib/brewMethods";
 import { verdictRank } from "@/lib/verdict";
@@ -22,15 +23,17 @@ export default function Library() {
 }
 
 function LibraryPage() {
-	const [params, setParams] = useSearchParams();
+	const [params, updateParams] = useUrlParams();
 	const searchInput = useRef<HTMLInputElement>(null);
 	const { hash } = useLocation();
 	const brewerLink = hash === "#brewers" || params.get("tab") === "machines";
 	const search = params.get("q") ?? "";
 	const sortByVerdict = params.get("sort") === "verdict";
 	const query = search.trim().toLowerCase();
-	const allBeans = useAllBeans();
-	const allMachines = useAllMachines();
+	const loadedBeans = useLoadedBeans();
+	const loadedMachines = useLoadedMachines();
+	const allBeans = loadedBeans ?? [];
+	const allMachines = loadedMachines ?? [];
 	const beanDialInStates = useBeanDialInStates();
 	const dialInByBean = new Map(
 		beanDialInStates.map((state) => [state.beanId, state]),
@@ -41,10 +44,10 @@ function LibraryPage() {
 	}, [brewerLink]);
 
 	function updateParam(key: string, value: string) {
-		const next = new URLSearchParams(params);
-		if (value) next.set(key, value);
-		else next.delete(key);
-		setParams(next, { replace: true, preventScrollReset: true });
+		updateParams((next) => {
+			if (value) next.set(key, value);
+			else next.delete(key);
+		});
 	}
 
 	const searchField = useUrlSearch(search, (value) => updateParam("q", value));
@@ -145,7 +148,7 @@ function LibraryPage() {
 						<p className="mt-3 text-sm text-ink-soft" data-grain-quiet>
 							{allMachines.length
 								? "No brewers match your search."
-								: "No brewers yet."}
+								: loadedMachines && "No brewers yet."}
 						</p>
 					)}
 				</section>
@@ -182,7 +185,7 @@ function LibraryPage() {
 						<p className="mt-3 text-sm text-ink-soft" data-grain-quiet>
 							{allBeans.length
 								? "No beans match your search."
-								: "No beans yet."}
+								: loadedBeans && "No beans yet."}
 						</p>
 					)}
 				</section>

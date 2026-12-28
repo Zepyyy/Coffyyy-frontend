@@ -3,7 +3,8 @@
  * you drag along, and the ratio scale that plots your past brews.
  */
 import { Minus, Plus } from "lucide-react";
-import { type PointerEvent, useEffect, useRef } from "react";
+import { type PointerEvent, useRef } from "react";
+import { useHoldRepeat } from "@/hooks/useHoldRepeat";
 import { cn } from "@/lib/utils";
 import type { RecipeMethod } from "@/types/RecipeTypes";
 import {
@@ -12,38 +13,6 @@ import {
 	type SweetSpot,
 	fmtRatio as fmt,
 } from "@/lib/ratioHistory";
-
-function useHold(action: () => void) {
-	const timer = useRef<number | undefined>(undefined);
-	const latest = useRef(action);
-	useEffect(() => {
-		latest.current = action;
-	});
-	const stop = () => {
-		window.clearTimeout(timer.current);
-		window.clearInterval(timer.current);
-	};
-	useEffect(() => stop, []);
-	return {
-		onPointerDown: (e: PointerEvent) => {
-			e.preventDefault();
-			latest.current();
-			stop();
-			timer.current = window.setTimeout(() => {
-				timer.current = window.setInterval(() => latest.current(), 70);
-			}, 350);
-		},
-		onPointerUp: stop,
-		onPointerLeave: stop,
-		onPointerCancel: stop,
-		onKeyDown: (e: React.KeyboardEvent) => {
-			if (e.key === "Enter" || e.key === " ") {
-				e.preventDefault();
-				latest.current();
-			}
-		},
-	};
-}
 
 export function NudgeButton({
 	dir,
@@ -54,7 +23,7 @@ export function NudgeButton({
 	onNudge: () => void;
 	label: string;
 }) {
-	const hold = useHold(onNudge);
+	const hold = useHoldRepeat(onNudge);
 	const Icon = dir < 0 ? Minus : Plus;
 	return (
 		<button

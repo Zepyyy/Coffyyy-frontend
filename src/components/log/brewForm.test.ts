@@ -6,7 +6,6 @@ import type { Recipes } from "@/types/RecipeTypes";
 import {
 	type BrewLogForm,
 	brewWeightForRatio,
-	dialsForRepeat,
 	dialsFromBrew,
 	dialsFromRecipe,
 	methodDefaults,
@@ -91,14 +90,24 @@ describe("dialsFromBrew", () => {
 		expect(moka.heat).toBe("low");
 	});
 
-	it("clamps weights to the method's dial range", () => {
+	it("keeps weights past the dial's usual range", () => {
 		const dials = dialsFromBrew(
-			brew({ beanWeight: 40, brewWeight: 5 }),
+			brew({ beanWeight: 26, brewWeight: 78 }),
+			"espresso",
+		);
+		expect(dials).toMatchObject({ beanWeight: 26, brewWeight: 78 });
+	});
+
+	it("falls back to defaults for weights never logged", () => {
+		const dials = dialsFromBrew(
+			brew({ beanWeight: 0, brewWeight: 0 }),
 			"espresso",
 		);
 		const { dose, brewWeight } = methodConfig("espresso");
-		expect(dials.beanWeight).toBe(dose.max);
-		expect(dials.brewWeight).toBe(brewWeight.min);
+		expect(dials).toMatchObject({
+			beanWeight: dose.default,
+			brewWeight: brewWeight.default,
+		});
 	});
 });
 
@@ -125,6 +134,15 @@ describe("dialsFromRecipe", () => {
 			"pour-over",
 		);
 		expect(dials.grindSize).toBe(18);
+	});
+
+	it("aims at the recipe's own weights, past the dial's usual range too", () => {
+		const dials = dialsFromRecipe(
+			recipe({ beanWeight: 36, brewWeight: 600 }),
+			methodDefaults("pour-over"),
+			"pour-over",
+		);
+		expect(dials).toMatchObject({ beanWeight: 36, brewWeight: 600 });
 	});
 });
 
@@ -185,32 +203,6 @@ describe("toNewBrew", () => {
 		expect(payload.heat).toBe("low");
 		expect(payload.waterTemp).toBeUndefined();
 		expect(payload.flow).toBeUndefined();
-	});
-});
-
-describe("dialsForRepeat", () => {
-	it("keeps the settings and blanks time, flow and notes", () => {
-		const dials = dialsForRepeat(
-			brew({ grindSize: 9, extractionTime: "0:30", flow: "Even", notes: "x" }),
-			"espresso",
-		);
-		expect(dials).toMatchObject({
-			grindSize: 9,
-			beanWeight: 18,
-			brewWeight: 40,
-			extractionTime: "",
-			notes: "",
-		});
-		expect(dials.flow).toBeUndefined();
-	});
-
-	it("keeps moka heat", () => {
-		expect(
-			dialsForRepeat(
-				brew({ method: "moka", brewWeight: 100, heat: "low" }),
-				"moka",
-			).heat,
-		).toBe("low");
 	});
 });
 

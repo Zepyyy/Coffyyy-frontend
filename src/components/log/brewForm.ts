@@ -4,7 +4,6 @@
  * from the method config.
  */
 import { type BrewMethod, methodConfig, ratioValue } from "@/lib/brewMethods";
-import { clampWeight } from "@/lib/utils";
 import type { BrewHeat, Brews, NewBrew } from "@/types/BrewTypes";
 import type { Recipes } from "@/types/RecipeTypes";
 import type { RepeatSourceRows } from "@/lib/api/repeatSource";
@@ -36,16 +35,6 @@ export type BrewLogForm = BrewDials & {
 
 const round1 = (value: number) => Number(value.toFixed(1));
 
-function clampDose(value: number, method: BrewMethod) {
-	const { min, max } = methodConfig(method).dose;
-	return round1(clampWeight({ value, min, max }));
-}
-
-function clampBrewWeight(value: number, method: BrewMethod) {
-	const { min, max } = methodConfig(method).brewWeight;
-	return round1(clampWeight({ value, min, max }));
-}
-
 /** Fresh dials for a method: config defaults, no time, no notes. */
 export function methodDefaults(method: BrewMethod): BrewDials {
 	const config = methodConfig(method);
@@ -61,8 +50,8 @@ export function methodDefaults(method: BrewMethod): BrewDials {
 }
 
 /**
- * Settings picked up from a previous brew of the same method. Weights are
- * clamped to the method's dial range. What was observed (time, flow) and
+ * Settings picked up from a previous brew of the same method. Weights stay
+ * exact, past the dial's usual range too. What was observed (time, flow) and
  * noted stays with the old brew: carrying it over would log it as new fact.
  */
 export function dialsFromBrew(brew: Brews, method: BrewMethod): BrewDials {
@@ -71,18 +60,9 @@ export function dialsFromBrew(brew: Brews, method: BrewMethod): BrewDials {
 	return {
 		...base,
 		grindSize: brew.grindSize ?? base.grindSize,
-		beanWeight: clampDose(brew.beanWeight ?? base.beanWeight, method),
-		brewWeight: clampBrewWeight(brew.brewWeight ?? base.brewWeight, method),
+		beanWeight: brew.beanWeight || base.beanWeight,
+		brewWeight: brew.brewWeight || base.brewWeight,
 		heat: config.heat ? (brew.heat ?? config.heat.default) : undefined,
-	};
-}
-
-/** Dials for repeating a brew; pour-over water keeps its exact weight. */
-export function dialsForRepeat(brew: Brews, method: BrewMethod): BrewDials {
-	return {
-		...dialsFromBrew(brew, method),
-		...(method === "pour-over" &&
-			brew.brewWeight > 0 && { brewWeight: brew.brewWeight }),
 	};
 }
 
@@ -115,7 +95,7 @@ export function repeatStart(source: RepeatSourceRows): RepeatStart {
 		beanId,
 		machineId,
 		recipe: recipeFits ? recipe : null,
-		dials: dialsForRepeat(brew, method),
+		dials: dialsFromBrew(brew, method),
 		missing: [
 			...(beanId == null ? (["bean"] as const) : []),
 			...(machineId == null ? (["brewer"] as const) : []),
@@ -156,8 +136,8 @@ export function dialsFromRecipe(
 	return {
 		...methodDefaults(method),
 		grindSize: recipe.grindSize ?? current.grindSize,
-		beanWeight: clampDose(recipe.beanWeight, method),
-		brewWeight: clampBrewWeight(recipe.brewWeight, method),
+		beanWeight: recipe.beanWeight,
+		brewWeight: recipe.brewWeight,
 	};
 }
 

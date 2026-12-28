@@ -27,6 +27,9 @@ export default function OptionChips({
 					<button
 						key={opt}
 						type="button"
+						// Keep a neighbouring text box focused: leaving it commits its
+						// text, and this tap would then undo it.
+						onMouseDown={(event) => event.preventDefault()}
 						onClick={() => onChange(value === opt ? "" : opt)}
 						className={cn(
 							"flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-sans text-sm transition-colors",

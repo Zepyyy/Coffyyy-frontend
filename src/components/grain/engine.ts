@@ -128,6 +128,7 @@ export function createGrain(options: GrainOptions): GrainEngine {
 
 	let W = 0;
 	let H = 0;
+	let deviceRatio = 0;
 	let dpr = 1;
 	let ditherScale = 1;
 	let palette: Palette = {
@@ -212,7 +213,8 @@ export function createGrain(options: GrainOptions): GrainEngine {
 		W = root.clientWidth;
 		H = root.clientHeight;
 		if (!W || !H) return;
-		dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+		deviceRatio = window.devicePixelRatio;
+		dpr = Math.min(deviceRatio || 1, 2.5);
 
 		// Whole device pixels per dot, so fractional DPRs cannot moire. Software
 		// WebGL gets dots twice as wide: a quarter of the pixels to move.
@@ -234,6 +236,30 @@ export function createGrain(options: GrainOptions): GrainEngine {
 		scanDom();
 		settled = true;
 		if (!motion) renderStill();
+	}
+
+	/** After a resize or a move to another screen; a no-op when neither changed. */
+	function relayout() {
+		if (
+			root.clientWidth === W &&
+			root.clientHeight === H &&
+			window.devicePixelRatio === deviceRatio
+		)
+			return;
+		layout();
+		// Sizing the canvas blanks it: redraw now instead of easing back in.
+		if (motion && frames > 0) render(clock, 0, true);
+	}
+
+	// Each query only watches for leaving one resolution, so re-arm on change.
+	let resolution: MediaQueryList | undefined;
+	function watchResolution() {
+		resolution?.removeEventListener("change", watchResolution);
+		resolution = window.matchMedia(
+			`(resolution: ${window.devicePixelRatio}dppx)`,
+		);
+		resolution.addEventListener("change", watchResolution);
+		relayout();
 	}
 
 	function prepare(c: CanvasRenderingContext2D, sx: number, sy: number) {
@@ -309,6 +335,7 @@ export function createGrain(options: GrainOptions): GrainEngine {
 		else stop();
 	});
 	io.observe(root);
+	watchResolution();
 
 	return {
 		setScene(next) {
@@ -331,7 +358,7 @@ export function createGrain(options: GrainOptions): GrainEngine {
 				if (settled) renderStill();
 			}
 		},
-		layout,
+		layout: relayout,
 		refreshContent() {
 			scanDom();
 			if (!motion) renderStill();
@@ -353,6 +380,7 @@ export function createGrain(options: GrainOptions): GrainEngine {
 			disposed = true;
 			stop();
 			io.disconnect();
+			resolution?.removeEventListener("change", watchResolution);
 			document.removeEventListener("visibilitychange", onVisibility);
 			gl.dispose();
 		},

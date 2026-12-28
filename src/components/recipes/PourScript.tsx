@@ -49,6 +49,7 @@ function PlanPicker({
 					key={p.kind}
 					type="button"
 					title={p.hint}
+					aria-pressed={planKind === p.kind}
 					onClick={() => onPlan(p.kind)}
 					className={cn(
 						"min-h-11 sm:min-h-8 border px-2.5 py-1 font-data text-[11px] transition-colors",

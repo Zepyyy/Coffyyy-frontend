@@ -136,25 +136,20 @@ describe("getLatestUnratedBrew", () => {
 
 	it("finds the newest brew missing feedback", async () => {
 		const bean = await seedBean("Test Bean");
-		await db.Brews.bulkAdd([
+		const rated = { tasteScore: 0, strengthScore: 0 };
+		await db.Brews.add(
 			brew({
 				beanId: bean.id,
 				date: hoursAgo(1),
-				tasteScore: 0,
-				strengthScore: 0,
+				...rated,
 				overallRating: 4,
 			}),
-			brew({
-				beanId: bean.id,
-				date: hoursAgo(2),
-				tasteScore: 0,
-				strengthScore: 0,
-			}),
-		]);
+		);
+		const unrated = await db.Brews.add(
+			brew({ beanId: bean.id, date: hoursAgo(2), ...rated }),
+		);
 
-		const unrated = await getLatestUnratedBrew();
-
-		expect(unrated?.overallRating ?? null).toBeNull();
+		expect((await getLatestUnratedBrew())?.id).toBe(unrated);
 	});
 
 	it("finds the next eligible prompt after dismissing the latest", async () => {

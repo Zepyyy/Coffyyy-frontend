@@ -380,7 +380,11 @@ export default function WrittenRecipe({
 			<MethodTiles
 				methods={RECIPE_METHODS}
 				value={m}
-				onChange={editor.setMethod}
+				onChange={(method) => {
+					// An open control belongs to the old method: its range is wrong here.
+					setField(null);
+					editor.setMethod(method);
+				}}
 				locked={mode !== "new"}
 				lockedNote={
 					mode === "edit" ? "Fixed once saved" : "Taken from the brew"

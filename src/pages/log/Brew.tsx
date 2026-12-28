@@ -24,10 +24,16 @@ import {
 } from "@/components/log/shotSession";
 import { ChevronDown, Plus, RotateCcw, Search } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { createSearchParams, Link, useSearchParams } from "react-router";
+import {
+	createSearchParams,
+	Link,
+	useLocation,
+	useSearchParams,
+} from "react-router";
 import { Button } from "@/components/ui/button";
 import Notice from "@/components/ui/Notice";
 import BeanSelectorCard from "@/components/home/BeanSelectorCard";
+import DecimalInput from "@/components/log/DecimalInput";
 import Dial from "@/components/log/Dial";
 import PourOverRatioInput from "@/components/log/PourOverRatioInput";
 import GrindHistoryStrip from "@/components/log/GrindHistoryStrip";
@@ -80,6 +86,7 @@ import {
 	formatRelativeDay,
 	idParam,
 	parseExtractionTime,
+	relativeDayInText,
 } from "@/lib/utils";
 import type { Brews } from "@/types/BrewTypes";
 import type { Recipes } from "@/types/RecipeTypes";
@@ -142,6 +149,9 @@ export default function BrewLog() {
 	const [isSaving, setIsSaving] = useState(false);
 	const [saveError, setSaveError] = useState("");
 	const [savedBrew, setSavedBrew] = useState<Brews | null>(null);
+	// Asking for the brew form again (the phone nav's +) leaves the saved brew.
+	const { key: visit } = useLocation();
+	const [lastVisit, setLastVisit] = useState(visit);
 	const [beanSearch, setBeanSearch] = useState("");
 	const [notesOpen, setNotesOpen] = useState(false);
 	const [brewerOpen, setBrewerOpen] = useState(false);
@@ -220,6 +230,13 @@ export default function BrewLog() {
 			rememberBrewSelection(machineFromEntry.method, machineFromEntry.localId);
 	}, [resuming, machineFromEntry?.method, machineFromEntry?.localId]);
 	const setupReady = hydratedStart === startKey;
+	if (visit !== lastVisit) {
+		setLastVisit(visit);
+		if (savedBrew) {
+			setSavedBrew(null);
+			setHydratedStart(null);
+		}
+	}
 	useEffect(() => {
 		if (brewing || sourceLoading || !start || setupReady) return;
 		setHydratedStart(startKey);
@@ -483,7 +500,12 @@ export default function BrewLog() {
 		setForm((f) => ({
 			...f,
 			recipeId: recipe.id,
-			...dialsFromRecipe(recipe, f, method),
+			...dialsFromRecipe(
+				recipe,
+				// A recipe without a grind takes the bean's, not the last recipe's.
+				{ ...f, grindSize: advice?.grind ?? f.grindSize },
+				method,
+			),
 		}));
 		setPrefill(null);
 	}
@@ -600,7 +622,20 @@ export default function BrewLog() {
 				recipeName: linkedRecipe?.name,
 			});
 			window.scrollTo(0, 0);
-		} else void saveBrew({ ...form, machineId: machine.id }, method);
+		} else {
+			if (form.extractionTime.trim() && !(timeSeconds && timeSeconds > 0)) {
+				setSaveError("Enter the time in seconds, or like 4:00.");
+				return;
+			}
+			void saveBrew(
+				{
+					...form,
+					machineId: machine.id,
+					extractionTime: timeSeconds ? String(timeSeconds) : "",
+				},
+				method,
+			);
+		}
 	}
 
 	async function saveBrew(
@@ -615,8 +650,8 @@ export default function BrewLog() {
 			const brew = toNewBrew(
 				actual,
 				brewMethod,
-				// A shot saved later still belongs to the moment it was pulled.
-				!session && shot ? new Date(shot.openedAt) : new Date(),
+				// A brew saved later still belongs to the moment it was made.
+				new Date(session?.startedAt ?? shot?.openedAt ?? Date.now()),
 			);
 			if (session?.useStarter) brew.starterPours = true;
 			const result = brewing
@@ -633,6 +668,12 @@ export default function BrewLog() {
 				appliedPrefill.current = `${saved.beanId}:${saved.method}`;
 				setForm({
 					...actual,
+					// Another brew starts from the plan, not from what was poured.
+					...(session && {
+						beanWeight: session.form.beanWeight,
+						brewWeight: session.form.brewWeight,
+						targetRatio: session.form.targetRatio,
+					}),
 					beanId: saved.beanId,
 					machineId: saved.machineId,
 					recipeId: saved.recipeId,
@@ -698,6 +739,10 @@ export default function BrewLog() {
 
 	const setBeanWeight = (value: number) =>
 		setField("beanWeight", Number(value.toFixed(1)));
+	const doseRange = {
+		min: Math.min(config.dose.min, form.beanWeight),
+		max: Math.max(config.dose.max, form.beanWeight),
+	};
 	const waterMin = Math.min(config.brewWeight.min, form.brewWeight);
 	const waterMax = Math.max(config.brewWeight.max, form.brewWeight);
 
@@ -767,7 +812,7 @@ export default function BrewLog() {
 		);
 	const plan = repeat
 		? {
-				headline: `Same as ${formatRelativeDay(repeat.brew.date).toLowerCase()}`,
+				headline: `Same as ${relativeDayInText(repeat.brew.date)}`,
 				reason: `Repeating your shot: ${recipeLine(repeat.brew)}${
 					repeat.brew.overallRating != null
 						? ` · ${repeat.brew.overallRating}★`
@@ -783,7 +828,7 @@ export default function BrewLog() {
 						(formatExtractionTime(linkedRecipe.extractionTime)
 							? `Your recipe, made for ${formatExtractionTime(linkedRecipe.extractionTime)}.`
 							: "Your recipe."),
-					grind: linkedRecipe.grindSize ?? form.grindSize,
+					grind: linkedRecipe.grindSize ?? advice?.grind ?? form.grindSize,
 				}
 			: advice;
 
@@ -1156,7 +1201,7 @@ export default function BrewLog() {
 										grind={form.grindSize}
 										suggestedGrind={plan.grind}
 										dose={form.beanWeight}
-										doseRange={config.dose}
+										doseRange={doseRange}
 										target={form.brewWeight}
 										onGrind={(grind) => setField("grindSize", grind)}
 										onDose={setBeanWeight}
@@ -1217,15 +1262,10 @@ export default function BrewLog() {
 									</div>
 									{method === "pour-over" ? (
 										<div className="flex flex-wrap items-center gap-2">
-											<input
-												type="number"
-												step="any"
-												required
+											<DecimalInput
 												aria-label="Custom grind size"
 												value={form.grindSize}
-												onChange={(e) =>
-													setField("grindSize", Number(e.target.value))
-												}
+												onChange={(grind) => setField("grindSize", grind)}
 												className="h-11 w-24 border border-line-strong bg-paper-raised px-3 font-data"
 											/>
 											{[...new Set([22, 23, suggestedGrind])].map((g) => (
@@ -1277,19 +1317,15 @@ export default function BrewLog() {
 														{lvl}
 													</button>
 												))}
-												<input
-													type="number"
-													step="0.01"
+												<DecimalInput
 													className="h-11 w-24 shrink-0 rounded-lg border border-line-strong bg-paper-raised px-3 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-crema/60"
 													placeholder="Other"
 													value={
 														config.grind.presets.includes(form.grindSize)
-															? ""
+															? null
 															: form.grindSize
 													}
-													onChange={(e) =>
-														setField("grindSize", Number(e.target.value))
-													}
+													onChange={(grind) => setField("grindSize", grind)}
 													aria-label="Custom grind size"
 												/>
 											</div>
@@ -1322,8 +1358,8 @@ export default function BrewLog() {
 											value={form.beanWeight}
 											onChange={setBeanWeight}
 											onEdit={keepManualSetup}
-											min={config.dose.min}
-											max={config.dose.max}
+											min={doseRange.min}
+											max={doseRange.max}
 											label="Dose (ground coffee) dial"
 										/>
 									</div>

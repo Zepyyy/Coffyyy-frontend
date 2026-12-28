@@ -17,11 +17,11 @@ const scenes = [...body.matchAll(/^\s*"?([\w-]+)"?\s*(?::[^,]+)?\s*,?\s*$/gm)]
 	);
 if (!scenes.length) throw new Error("Empty scene registry");
 const base = process.env.BASE_URL ?? "http://localhost:5199";
-// Steps are read from the GPU state: 0..255 spans every lightness step, so one
-// step is 51. Blink is a dot snapping a whole step in one frame, or reversing
+// Steps are read from the GPU state: 0..255 spans every lightness step, so one of
+// the six is 42.5. Blink is a dot snapping a whole step in one frame, or reversing
 // (up a step then straight back down). Turnover is printed but does not gate:
 // any moving silhouette has it.
-const STEP = 255 / 5;
+const STEP = 255 / 6;
 const limits = { hardFlips: 0.0001, reversals: 0 };
 const browser = await chromium.launch({
 	executablePath: process.env.CHROMIUM_EXECUTABLE_PATH || undefined,

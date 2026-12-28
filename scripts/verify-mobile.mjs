@@ -194,7 +194,7 @@ try {
 	if ((await input.inputValue()) === afterEnter)
 		failures.push("Dial increase Space does not change value");
 	const font = await page
-		.getByRole("spinbutton", { name: "Custom grind size" })
+		.getByRole("textbox", { name: "Custom grind size" })
 		.evaluate((e) => getComputedStyle(e).fontSize);
 	if (font !== "16px") failures.push(`mobile field is too small: ${font}`);
 	// Valid DOM and intentional scroll/typed entry contracts.
