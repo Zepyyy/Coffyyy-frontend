@@ -36,9 +36,16 @@ export function heading(curve: Curve, t: number) {
 	return Math.atan2(y1 - y0, x1 - x0);
 }
 
+/** The dyed cherry: where it hangs, and which strokes are its own. */
+export type Cherry = { at: Point; radius: number; from: number; to: number };
+
 /** A piece of cloth in the hoop, collecting stitches. */
 export class Hoop {
 	readonly strokes: Stroke[] = [];
+	/** What lives here, for the bird in components/emerald. */
+	readonly flowers: Point[] = [];
+	readonly perches: Point[] = [];
+	cherry: Cherry | null = null;
 	private random: () => number;
 
 	constructor(seed = 7) {
@@ -202,8 +209,9 @@ export class Hoop {
 	}
 
 	/** A lavender stalk: a stem, then florets in pairs up to the tip. */
-	lavender(curve: Curve, scale: number, thread: Thread) {
-		this.stem(curve, thread, 1.5 * scale, 1 * scale);
+	lavender(curve: Curve, scale: number, thread: Thread, green = thread) {
+		this.perches.push(along(curve, 1));
+		this.stem(curve, green, 1.5 * scale, 1 * scale);
 		for (const [t, side] of [
 			[0.24, 1],
 			[0.36, -1],
@@ -213,7 +221,7 @@ export class Hoop {
 				heading(curve, t) + side * 0.5,
 				34 * scale,
 				3.4 * scale,
-				thread,
+				green,
 				side * -0.1,
 			);
 		const whorls = 9;
@@ -253,6 +261,7 @@ export class Hoop {
 			nodes,
 			leaf,
 			thread,
+			green = thread,
 			accent,
 			accentAt = 2,
 			taper = 0.55,
@@ -260,6 +269,8 @@ export class Hoop {
 			nodes: number;
 			leaf: number;
 			thread: Thread;
+			/** Stem and leaves, when they are not the same thread. */
+			green?: Thread;
 			accent?: Thread;
 			/** Node whose cluster holds the dyed cherry. */
 			accentAt?: number;
@@ -269,12 +280,16 @@ export class Hoop {
 	) {
 		const k = leaf / 90;
 		let dyed: Parameters<Hoop["berry"]> | undefined;
-		this.stem(curve, thread, 3.1 * k, 1.5 * k);
+		this.stem(curve, green, 3.1 * k, 1.5 * k);
 		for (let i = 0; i < nodes; i++) {
 			const t = (i + 0.55) / nodes;
 			const at = along(curve, t);
 			const angle = heading(curve, t);
 			const size = leaf * mix(1, taper, t) * (0.93 + this.random() * 0.14);
+			// Between two nodes, where the stem lies flat enough to stand on.
+			const seat = Math.min(1, t + 0.5 / nodes);
+			if (i && Math.abs(Math.cos(heading(curve, seat))) > 0.8)
+				this.perches.push(along(curve, seat));
 			for (const side of [-1, 1]) {
 				const spread = side * mix(1.12, 0.62, t) + (this.random() - 0.5) * 0.2;
 				this.leaf(
@@ -282,12 +297,13 @@ export class Hoop {
 					angle + spread,
 					size * (side === 1 ? 1 : 0.9),
 					size * 0.2,
-					thread,
+					green,
 					side * -0.13,
 				);
 			}
 			if (i % 3 === 1) {
 				this.flower(at, size * 0.24, thread, 6, i);
+				this.flowers.push(at);
 				continue;
 			}
 			const r = 7.4 * k * mix(1, 0.8, t);
@@ -311,10 +327,14 @@ export class Hoop {
 			heading(curve, 1),
 			leaf * taper,
 			leaf * taper * 0.19,
-			thread,
+			green,
 			0.08,
 		);
-		if (dyed) this.berry(...dyed);
+		if (!dyed) return;
+		const from = this.strokes.length;
+		this.berry(...dyed);
+		const [at, radius] = dyed;
+		this.cherry = { at, radius, from, to: this.strokes.length };
 	}
 }
 

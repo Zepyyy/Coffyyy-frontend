@@ -22,3 +22,31 @@ export const THREADS: Record<Ground, Record<Side, Threads>> = {
 		},
 	},
 };
+/** The same cloths once the bird has been: green leaves, violet lavender. */
+export const DYED: Record<Ground, Record<Side, Threads>> = {
+	page: {
+		light: {
+			...THREADS.page.light,
+			green: ["#0b5a45", "#3aa583", "#a2e3cb"],
+			violet: ["#5f4a93", "#a68fd8", "#ddd0f7"],
+		},
+		dark: {
+			...THREADS.page.dark,
+			white: ["#15111f", "#b5afcb", "#efecf8"],
+			green: ["#05291f", "#16805f", "#58c79f"],
+			violet: ["#2a1f49", "#8d77c4", "#cdbdf0"],
+		},
+	},
+	cloth: {
+		light: {
+			...THREADS.cloth.light,
+			green: ["#0c5442", "#23936f", "#8bdcbd"],
+			violet: ["#4c3589", "#7f62c4", "#c9b6f2"],
+		},
+		dark: {
+			...THREADS.cloth.dark,
+			green: ["#0a2f28", "#1c9470", "#74dab4"],
+			violet: ["#231b3b", "#a58ce0", "#ddd0fa"],
+		},
+	},
+};

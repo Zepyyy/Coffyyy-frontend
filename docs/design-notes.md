@@ -52,6 +52,13 @@ Rejected: lace and scalloped borders ("out of place, old"), dashed running
 stitches on buttons and frames ("too much like sewing"), an emerald dot under
 the current page.
 
+Its secret (`components/emerald`): press the one emerald cherry and its thread
+unwinds into an emerald, the hummingbird. It drinks from the white flowers on
+the page, and each one dyes its own leaves. It follows you from page to page,
+keeps away from brewing, and lasts until you press the cherry again or reload.
+Nothing in the interface mentions it, and none of it loads before that press.
+Motion off shows the dyed garden at once. `scripts/verify-emerald.mjs` walks it.
+
 ## Interaction clarity
 
 Make the next action apparent through control order, grouping, sensible defaults,

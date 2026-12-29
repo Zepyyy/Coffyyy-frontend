@@ -128,7 +128,7 @@ export function currentDress(): Dress {
 					},
 					// A bean you love earns the emerald.
 					{ accent: bean.status === "Excellent" },
-				);
+				).strokes;
 				sew(ctx, strokes, 0, strokes.length);
 			}
 			ctx.restore();

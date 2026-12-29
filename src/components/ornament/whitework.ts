@@ -1,7 +1,13 @@
 import { type Curve, Hoop, type Thread } from "./stitches";
 
 /** The thread box for one cloth: its white and its one emerald. */
-export type Threads = { white: Thread; emerald: Thread };
+export type Threads = {
+	white: Thread;
+	emerald: Thread;
+	/** Stems and leaves, and lavender florets. White unless they are dyed. */
+	green?: Thread;
+	violet?: Thread;
+};
 
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
 
@@ -40,12 +46,14 @@ function cover(hoop: Hoop, W: number, H: number, t: Threads) {
 					[W * (x + lean), H * (1 - h)],
 				],
 				s,
-				t.white,
+				t.violet ?? t.white,
+				t.green ?? t.white,
 			);
 	hoop.branch(branch, {
 		nodes: narrow || W < 800 ? 4 : 5,
 		leaf,
 		thread: t.white,
+		green: t.green,
 		accent: t.emerald,
 		accentAt: 2,
 	});
@@ -75,6 +83,7 @@ function margins(
 			nodes: Math.max(4, Math.round((H * 0.7) / (leaf * 1.12))),
 			leaf,
 			thread: t.white,
+			green: t.green,
 		},
 	);
 	hoop.branch(
@@ -88,6 +97,7 @@ function margins(
 			nodes: Math.max(4, Math.round((H * 0.6) / (leaf * 1.12))),
 			leaf,
 			thread: t.white,
+			green: t.green,
 			accent: accent ? t.emerald : undefined,
 			accentAt: 3,
 		},
@@ -106,7 +116,8 @@ function margins(
 				[W - gutter * (x + lean + 0.02), H - h * s],
 			],
 			s,
-			t.white,
+			t.violet ?? t.white,
+			t.green ?? t.white,
 		);
 }
 
@@ -123,6 +134,7 @@ function sprig(hoop: Hoop, W: number, H: number, t: Threads, accent: boolean) {
 			nodes: 4,
 			leaf: Math.min(W * 0.24, H * 0.52),
 			thread: t.white,
+			green: t.green,
 			accent: accent ? t.emerald : undefined,
 			accentAt: 2,
 			taper: 0.7,
@@ -146,7 +158,8 @@ function posy(hoop: Hoop, W: number, H: number, t: Threads, accent: boolean) {
 				[W * (0.5 + lean), H * (1.04 - h)],
 			],
 			s,
-			t.white,
+			t.violet ?? t.white,
+			t.green ?? t.white,
 		);
 	if (accent) hoop.berry([W * 0.5, H * 0.86], 5.4 * s, 0.6, t.emerald);
 }
@@ -163,5 +176,5 @@ export function embroider(
 	else if (pattern === "sprig") sprig(hoop, W, H, threads, accent);
 	else if (pattern === "posy") posy(hoop, W, H, threads, accent);
 	else margins(hoop, W, H, threads, gutter, accent);
-	return hoop.strokes;
+	return hoop;
 }
