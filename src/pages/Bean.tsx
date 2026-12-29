@@ -1,4 +1,4 @@
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Pencil } from "lucide-react";
 import { Link, useParams, useSearchParams } from "react-router";
 import BeanVerdictPicker from "@/components/feedback/BeanVerdictPicker";
 import {
@@ -94,13 +94,22 @@ export default function Bean() {
 
 	return (
 		<JournalPage className="space-y-8">
-			<Link
-				to={`/home?bean=${beanId}`}
-				className="inline-flex min-h-11 items-center gap-1.5 font-data text-xs text-ink-faint transition-colors hover:text-foreground"
-			>
-				<ArrowLeft className="size-3" aria-hidden />
-				All beans
-			</Link>
+			<div className="flex items-center justify-between gap-4 font-data text-xs text-ink-faint">
+				<Link
+					to={`/home?bean=${beanId}`}
+					className="inline-flex min-h-11 items-center gap-1.5 transition-colors hover:text-foreground"
+				>
+					<ArrowLeft className="size-3" aria-hidden />
+					All beans
+				</Link>
+				<Link
+					to={`/beans/${beanId}/edit`}
+					className="inline-flex min-h-11 items-center gap-1.5 transition-colors hover:text-foreground"
+				>
+					<Pencil className="size-3" aria-hidden />
+					Edit bean
+				</Link>
+			</div>
 
 			{/* The bean's own bag, standing on the Library's counter line */}
 			<header className="grid items-end gap-x-10 gap-y-6 sm:grid-cols-[14rem_minmax(0,1fr)]">

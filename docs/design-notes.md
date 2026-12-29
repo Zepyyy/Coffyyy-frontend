@@ -115,6 +115,18 @@ Every cup is one square, in one ink that gets stronger with each star. It counts
 what was logged and says nothing it can't back: a favourite needs two rated
 cups, a weekday three cups in ten.
 
+## Stats
+
+`/stats`, in the header; on phones from Home and History. Each section opens
+with the finding as a sentence, and the drawing below is its evidence. No
+filters, no totals for their own sake. Numbers live in `lib/journalStats.ts`,
+which stays silent when it can't back a sentence: a country needs two coffees, a
+shot-time range three good shots, "usually" three coffees. Taste calls itself a
+hint until about 15 coffees. The next step for a shot is `lib/espresso.ts`'s.
+
+A square is a cup or a coffee, in one ink that gets stronger with each star,
+here and in the recap (`lib/ratingInk.ts`).
+
 ## Library counter (approved 2026-11-29)
 
 Bags and brewers stand on the journal paper on one hairline counter line,

@@ -392,6 +392,19 @@ export default function Home() {
 					<WhatToBrew picks={beanPicks.picks} method={beanPicks.method} />
 				)}
 
+				{/* The header has it on larger screens */}
+				{beanPicks?.hasBrews && (
+					<Link
+						to="/stats"
+						className="key-line group flex min-h-14 items-center justify-between gap-4 border border-line-strong bg-paper px-4 py-3 sm:hidden"
+					>
+						<span className="font-display text-2xl">Stats</span>
+						<span className="shrink-0 text-sm text-ink-soft group-hover:text-foreground">
+							What your cups say
+						</span>
+					</Link>
+				)}
+
 				{recapCups > 0 && (
 					<Link
 						to={`/recap/${recapYear}`}

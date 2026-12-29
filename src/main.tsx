@@ -17,6 +17,7 @@ import BrewLog from "./pages/log/Brew.tsx";
 import MachinesLog from "./pages/log/Machines.tsx";
 import LegacyRecipeRedirect from "./pages/log/Recipe.tsx";
 import Recap from "./pages/Recap.tsx";
+import Stats from "./pages/Stats.tsx";
 import Recipes from "./pages/Recipes.tsx";
 import RecipeEditorPage from "./pages/recipes/RecipeEditorPage.tsx";
 import Providers from "./providers/Providers.tsx";
@@ -61,6 +62,7 @@ db.open().then(
 									<Route path="home" element={<Home />} />
 									<Route path="backgrounds" element={<Backgrounds />} />
 									<Route path="history" element={<History />} />
+									<Route path="stats" element={<Stats />} />
 									<Route path="recap/:year?" element={<Recap />} />
 									<Route path="recipes">
 										<Route index element={<Recipes />} />
@@ -76,6 +78,7 @@ db.open().then(
 										<Route path="recipe" element={<LegacyRecipeRedirect />} />
 									</Route>
 									<Route path="beans/:BeanId" element={<Bean />} />
+									<Route path="beans/:BeanId/edit" element={<BeansLog />} />
 									<Route path="dev" element={<Dev />} />
 									{import.meta.env.DEV && (
 										<Route path="buttons" element={<Buttons />} />

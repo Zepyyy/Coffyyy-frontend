@@ -14,6 +14,7 @@ const NAV_LINKS = [
 	{ to: "/library", label: "Library" },
 	{ to: "/recipes", label: "Recipes" },
 	{ to: "/history", label: "History" },
+	{ to: "/stats", label: "Stats" },
 ];
 
 export default function App() {
@@ -54,7 +55,7 @@ export default function App() {
 			</header>
 
 			<main className="flex-1 mx-auto w-full min-w-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] pt-9 original:pt-6 pb-[calc(7rem+env(safe-area-inset-bottom))] sm:pb-16 relative">
-				{(journalPage || pathname.startsWith("/beans/")) && <PageGrain />}
+				{(journalPage || /^\/beans\/[^/]+\/?$/.test(pathname)) && <PageGrain />}
 				<Outlet />
 			</main>
 

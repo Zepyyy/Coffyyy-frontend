@@ -1,7 +1,7 @@
 import { ChevronDown } from "lucide-react";
 import PageTitle from "@/components/layout/PageTitle";
 import { useState } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
 import BeanLivePreview from "@/components/log/BeanLivePreview";
 import MultiChips from "@/components/log/MultiChoiceChips";
@@ -12,8 +12,9 @@ import {
 	beanDesignationValues,
 	beanDominantNoteValues,
 } from "@/lib/api/schema.gen";
-import { addBean } from "@/lib/data";
-import { useBeanSuggestions } from "@/hooks/api/useBeans";
+import { addBean, editBean } from "@/lib/data";
+import { useBean, useBeanSuggestions } from "@/hooks/api/useBeans";
+import Notice from "@/components/ui/Notice";
 import {
 	DEFAULT_BOTANICS,
 	DEFAULT_DESIGNATIONS,
@@ -23,8 +24,8 @@ import { dayKey } from "@/lib/bags";
 import { countryNames } from "@/lib/origins";
 import { inputClass } from "@/components/log/formStyles";
 import { validateRequiredFields } from "@/lib/formValidation";
-import { cn, oneOf } from "@/lib/utils";
-import type { BeanForm } from "@/types/BeanTypes";
+import { cn, idParam, oneOf } from "@/lib/utils";
+import type { BeanForm, Beans } from "@/types/BeanTypes";
 
 const INITIAL: BeanForm = {
 	name: "",
@@ -40,6 +41,42 @@ const INITIAL: BeanForm = {
 	dominantNote: "",
 	flavors: [],
 };
+
+function formFromBean(bean: Beans): BeanForm {
+	return {
+		name: bean.name,
+		brand: bean.brand,
+		roastLevel: bean.roastLevel > 0 ? String(bean.roastLevel) : "",
+		process: bean.process ?? [],
+		botanic: bean.botanic ?? "",
+		designation: bean.designation ?? "",
+		origin: bean.origin ?? [],
+		region: bean.region ?? [],
+		// Belongs to the bag, on the bean's page.
+		roastedOn: "",
+		variety: bean.variety ?? [],
+		dominantNote: bean.dominantNote ?? "",
+		flavors: bean.flavors ?? [],
+	};
+}
+
+/** What the form says about the coffee itself, as the journal stores it. */
+function coffeeFromForm(form: BeanForm) {
+	const roast = Number(form.roastLevel);
+	return {
+		name: form.name.trim(),
+		brand: form.brand,
+		process: form.process,
+		botanic: oneOf(beanBotanicValues, form.botanic, ""),
+		designation: oneOf(beanDesignationValues, form.designation, ""),
+		origin: countryNames(form.origin),
+		region: form.region,
+		variety: form.variety,
+		roastLevel: Number.isFinite(roast) && roast > 0 ? roast : -1,
+		dominantNote: oneOf(beanDominantNoteValues, form.dominantNote, ""),
+		flavors: form.flavors,
+	};
+}
 
 const ROAST_LEVELS = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "10"];
 const REQUIRED_FIELDS: Partial<Record<keyof BeanForm, string>> = {
@@ -60,15 +97,40 @@ function StepHeading({ title, hint }: { title: string; hint: string }) {
 	);
 }
 
+/** `/log/bean` adds a bean; `/beans/4/edit` edits that one. */
 export default function BeansLog() {
-	const [form, setForm] = useState<BeanForm>(INITIAL);
+	const { BeanId } = useParams();
+	const bean = useBean(idParam(BeanId));
+	if (BeanId === undefined) return <BeanLogForm key="new" />;
+	if (bean === undefined) return null;
+	// Saving would add a second bean instead of changing this one.
+	if (bean === null)
+		return (
+			<Notice
+				className="mx-auto max-w-xl"
+				title="Bean not found"
+				body="It may have been deleted, here or on another device."
+				to="/library"
+				action="Back to library"
+			/>
+		);
+	return <BeanLogForm key={bean.id} bean={bean} />;
+}
+
+function BeanLogForm({ bean }: { bean?: Beans }) {
+	const navigate = useNavigate();
+	/** As it was when the form opened, to save only what changed here. */
+	const [initial] = useState<BeanForm>(() =>
+		bean ? formFromBean(bean) : INITIAL,
+	);
+	const [form, setForm] = useState<BeanForm>(initial);
 	const [fieldErrors, setFieldErrors] = useState<
 		Partial<Record<keyof BeanForm, string>>
 	>({});
 	const [status, setStatus] = useState("");
 	const [isSaving, setIsSaving] = useState(false);
 	const [savedBeanId, setSavedBeanId] = useState<number | null>(null);
-	const [moreOpen, setMoreOpen] = useState(false);
+	const [moreOpen, setMoreOpen] = useState(bean != null);
 
 	const suggestions = useBeanSuggestions();
 
@@ -120,21 +182,25 @@ export default function BeansLog() {
 		}
 
 		setIsSaving(true);
-		const roast = Number(form.roastLevel);
+		if (bean) {
+			const before = coffeeFromForm(initial);
+			const changes = Object.fromEntries(
+				Object.entries(coffeeFromForm(form)).filter(
+					([field, value]) =>
+						JSON.stringify(value) !==
+						JSON.stringify(before[field as keyof typeof before]),
+				),
+			);
+			const error = await editBean(changes, bean.id);
+			setIsSaving(false);
+			if (error) setStatus(error.message);
+			else navigate(`/beans/${bean.id}`, { replace: true });
+			return;
+		}
 		const result = await addBean({
-			name: form.name,
-			brand: form.brand,
+			...coffeeFromForm(form),
 			rating: 0,
 			status: "New",
-			process: form.process,
-			botanic: oneOf(beanBotanicValues, form.botanic, ""),
-			designation: oneOf(beanDesignationValues, form.designation, ""),
-			origin: countryNames(form.origin),
-			region: form.region,
-			variety: form.variety,
-			roastLevel: Number.isFinite(roast) && roast > 0 ? roast : -1,
-			dominantNote: oneOf(beanDominantNoteValues, form.dominantNote, ""),
-			flavors: form.flavors,
 			finished: false,
 			bags: [
 				{
@@ -186,12 +252,15 @@ export default function BeansLog() {
 	return (
 		<div className="mx-auto w-full">
 			<div className="sm:mx-6 grid gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
+				{bean && <PageTitle className="lg:hidden">Edit bean</PageTitle>}
 				<aside className="space-y-6 lg:sticky lg:top-20 lg:self-start lg:block hidden">
-					<PageTitle>Add a bean</PageTitle>
+					<PageTitle>{bean ? "Edit bean" : "Add a bean"}</PageTitle>
 					<BeanLivePreview form={form} />
-					<p className="font-sans text-xs text-muted-foreground">
-						This is the library card you're filling in. The details can wait.
-					</p>
+					{!bean && (
+						<p className="font-sans text-xs text-muted-foreground">
+							This is the library card you're filling in. The details can wait.
+						</p>
+					)}
 					{Object.keys(fieldErrors).length > 0 && (
 						<div className="space-y-1">
 							{Object.entries(fieldErrors).map(([key, value]) => (
@@ -243,23 +312,25 @@ export default function BeansLog() {
 								/>
 							</div>
 
-							<div className="space-y-1.5">
-								<label
-									htmlFor="bean-roasted-on"
-									className="block font-sans text-sm text-foreground"
-								>
-									Roast date{" "}
-									<span className="text-muted-foreground">(optional)</span>
-								</label>
-								<input
-									id="bean-roasted-on"
-									type="date"
-									max={dayKey(new Date())}
-									className={cn(inputClass, "min-h-11")}
-									value={form.roastedOn}
-									onChange={(e) => setField("roastedOn", e.target.value)}
-								/>
-							</div>
+							{!bean && (
+								<div className="space-y-1.5">
+									<label
+										htmlFor="bean-roasted-on"
+										className="block font-sans text-sm text-foreground"
+									>
+										Roast date{" "}
+										<span className="text-muted-foreground">(optional)</span>
+									</label>
+									<input
+										id="bean-roasted-on"
+										type="date"
+										max={dayKey(new Date())}
+										className={cn(inputClass, "min-h-11")}
+										value={form.roastedOn}
+										onChange={(e) => setField("roastedOn", e.target.value)}
+									/>
+								</div>
+							)}
 						</section>
 
 						<section className="space-y-6">
@@ -458,6 +529,15 @@ export default function BeansLog() {
 							>
 								{isSaving ? "Saving…" : "Save the bean"}
 							</button>
+							{bean && (
+								<Link
+									to={`/beans/${bean.id}`}
+									replace
+									className="group inline-flex min-h-11 items-center text-[15px] text-ink-soft"
+								>
+									<span className="word-link">Cancel</span>
+								</Link>
+							)}
 						</div>
 					</form>
 				</section>
