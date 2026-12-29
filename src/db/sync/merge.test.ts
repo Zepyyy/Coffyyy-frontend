@@ -57,7 +57,7 @@ const snapshot = (
 	brews: WorkspaceSnapshot["brews"] = [],
 	recipes: WorkspaceSnapshot["recipes"] = [],
 ): WorkspaceSnapshot => ({
-	schemaVersion: 4,
+	schemaVersion: 5,
 	beans,
 	machines: [],
 	brews,
@@ -146,7 +146,7 @@ describe("mergeSnapshots", () => {
 		);
 
 		expect(conflicts).toEqual([]);
-		expect(merged.schemaVersion).toBe(4);
+		expect(merged.schemaVersion).toBe(5);
 		expect(ids(merged.recipes)).toEqual(["r1", "r2"]);
 		expect(merged.recipes.find((r) => r.localId === "r1")?.beanLocalId).toBe(
 			"a",
@@ -241,7 +241,7 @@ describe("mergeSnapshots", () => {
 			],
 		};
 		const upgraded: WorkspaceSnapshot = {
-			schemaVersion: 4,
+			schemaVersion: 5,
 			beans: [bean("a")],
 			machines: [
 				{

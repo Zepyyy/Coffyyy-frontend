@@ -89,10 +89,12 @@ try {
 	);
 	await page
 		.getByRole("combobox", { name: "Sort beans" })
-		.selectOption("verdict");
-	await page.waitForURL(/sort=verdict/);
+		.selectOption("added");
+	await page.waitForURL(/sort=added/);
+	await page.getByRole("combobox", { name: "Sort beans" }).selectOption("");
+	await page.waitForURL(/library$/);
 	const bags = page
-		.getByRole("list", { name: "Coffee bags" })
+		.getByRole("list", { name: "Open bags" })
 		.getByRole("button");
 	await bags
 		.first()
@@ -105,7 +107,7 @@ try {
 		["Turn Altura", "Turn Moonwalk"],
 	);
 	await page.getByRole("button", { name: "Turn Altura" }).press("Enter");
-	await page.getByRole("link", { name: "Coffee history for Altura" }).waitFor();
+	await page.getByRole("link", { name: "Details of Altura" }).waitFor();
 	await page.getByRole("button", { name: "Delete Altura" }).click();
 	await page.getByRole("button", { name: "Confirm delete Altura" }).waitFor();
 	await page.getByRole("button", { name: "Cancel" }).click();

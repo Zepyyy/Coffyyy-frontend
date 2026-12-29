@@ -11,6 +11,7 @@ import BestBrewPanel from "@/components/home/BestBrewPanel";
 import RoastDots from "@/components/home/RoastDots";
 import JournalPage from "@/components/layout/JournalPage";
 import BagDates from "@/components/library/BagDates";
+import DeleteBean from "@/components/library/DeleteBean";
 import { CoffeeBag } from "@/components/library/PackingTable";
 import { useAllMachines } from "@/hooks/api/useMachines";
 import { useBean } from "@/hooks/api/useBeans";
@@ -94,27 +95,38 @@ export default function Bean() {
 
 	return (
 		<JournalPage className="space-y-8">
-			<div className="flex items-center justify-between gap-4 font-data text-xs text-ink-faint">
+			<div className="flex flex-wrap items-center justify-between gap-x-6 text-[15px] font-medium text-ink-soft">
 				<Link
-					to={`/home?bean=${beanId}`}
+					to="/library#beans"
 					className="inline-flex min-h-11 items-center gap-1.5 transition-colors hover:text-foreground"
 				>
-					<ArrowLeft className="size-3" aria-hidden />
+					<ArrowLeft className="size-3.5" aria-hidden />
 					All beans
 				</Link>
-				<Link
-					to={`/beans/${beanId}/edit`}
-					className="inline-flex min-h-11 items-center gap-1.5 transition-colors hover:text-foreground"
-				>
-					<Pencil className="size-3" aria-hidden />
-					Edit bean
-				</Link>
+				<div className="flex flex-wrap items-center gap-x-6">
+					<Link
+						to={`/beans/${beanId}/edit`}
+						className="inline-flex min-h-11 items-center gap-1.5 transition-colors hover:text-foreground"
+					>
+						<Pencil className="size-3.5" aria-hidden />
+						Edit bean
+					</Link>
+					<DeleteBean bean={bean} brewCount={brewCount} />
+				</div>
 			</div>
 
 			{/* The bean's own bag, standing on the Library's counter line */}
 			<header className="grid items-end gap-x-10 gap-y-6 sm:grid-cols-[14rem_minmax(0,1fr)]">
-				<div className="bean-portrait" aria-hidden>
-					<CoffeeBag coffee={bean} />
+				<div>
+					<div className="bean-portrait" aria-hidden>
+						<CoffeeBag coffee={bean} />
+					</div>
+					<Link
+						to={`/beans/${beanId}/edit#bag`}
+						className="group inline-flex min-h-11 w-44 items-center justify-center text-[15px] font-medium text-ink-soft hover:text-foreground sm:w-56"
+					>
+						<span className="word-link">Change its look</span>
+					</Link>
 				</div>
 				<div className="min-w-0 space-y-4 pb-6">
 					<div>

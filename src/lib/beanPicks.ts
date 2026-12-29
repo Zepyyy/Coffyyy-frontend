@@ -5,7 +5,7 @@
 import { methodConfig } from "@/lib/brewMethods";
 import { adviseShot } from "@/lib/espresso";
 import { newestFirst } from "@/lib/utils";
-import { verdictOption } from "@/lib/verdict";
+import { isSetAside, verdictRank } from "@/lib/verdict";
 import type { Beans } from "@/types/BeanTypes";
 import type { BrewMethod, Brews } from "@/types/BrewTypes";
 
@@ -20,25 +20,24 @@ export type BeanGlance = {
 	lastBrewedAt: Date | null;
 };
 
+/** A bean on Home, with what its brews say. */
 export type BeanPick = {
 	bean: Beans;
 	glance: BeanGlance;
-	/** Why this bean, from what was logged. */
-	reason: string;
-	/** Never brewed with this method. */
-	untried: boolean;
+	/** What was logged, in a few words. */
+	record: string;
 };
 
 export type BeanPicks = {
 	method: BrewMethod;
-	/** At most `PICK_LIMIT` beans worth brewing now, best first. */
-	picks: BeanPick[];
-	/** Every bean: best first, finished bags last. */
+	/** Open bags worth brewing now, best first. */
+	open: BeanPick[];
+	/** Open bags you were not keen on. */
+	aside: BeanPick[];
+	/** Every bean, finished bags last. */
 	shelf: Beans[];
-	glances: Map<number, BeanGlance>;
 };
 
-const PICK_LIMIT = 3;
 const NEUTRAL = 3;
 /** How many cups an opinion of the bean weighs against its rated brews. */
 const PRIOR_CUPS = 2;
@@ -120,41 +119,21 @@ export function starsLabel(rating: number): string {
 	return `${Number(rating.toFixed(1))}★`;
 }
 
-function untriedWords(method: BrewMethod): string {
-	return `not tried as ${methodConfig(method).label.toLowerCase()} yet`;
-}
-
-const capitalize = (text: string) =>
-	text.charAt(0).toUpperCase() + text.slice(1);
-
-function pickReason(
-	bean: Beans,
-	glance: BeanGlance,
-	method: BrewMethod,
-): string {
+function brewRecord(glance: BeanGlance, method: BrewMethod): string {
 	const noun = method === "espresso" ? "shot" : "brew";
 	const count = (n: number) => `${n} ${noun}${n === 1 ? "" : "s"}`;
-	const verdict = verdictOption(bean.status)?.value;
-	const liked =
-		verdict === "Excellent"
-			? "You love it"
-			: verdict === "Good"
-				? "You like it"
-				: null;
 	if (glance.avgRating != null)
 		return glance.ratedCount === 1
 			? `${starsLabel(glance.avgRating)}, one ${noun} rated`
 			: `${starsLabel(glance.avgRating)} over ${count(glance.ratedCount)}`;
-	const rest =
-		glance.brewCount === 0
-			? untriedWords(method)
-			: `${count(glance.brewCount)}, not rated yet`;
-	return liked ? `${liked}, ${rest}` : capitalize(rest);
+	return glance.brewCount === 0
+		? `Not tried as ${methodConfig(method).label.toLowerCase()} yet`
+		: `${count(glance.brewCount)}, not rated yet`;
 }
 
 /**
- * Orders the shelf and picks what to brew. Finished and disliked beans are
- * never picked; an untried bean always gets a place, so new bags come up.
+ * Orders the shelf by your verdicts; cups only settle ties, since a bad cup can
+ * be the brewing's fault. Finished bags are never offered.
  */
 export function pickBeans(
 	beans: readonly Beans[],
@@ -164,33 +143,26 @@ export function pickBeans(
 	const entries = beans
 		.map((bean) => {
 			const glance = beanGlance(bean.id, brews, method);
-			return { bean, glance, score: likingScore(bean, glance) };
+			return {
+				bean,
+				glance,
+				record: brewRecord(glance, method),
+				score: likingScore(bean, glance),
+			};
 		})
 		.sort(
 			(a, b) =>
 				Number(Boolean(a.bean.finished)) - Number(Boolean(b.bean.finished)) ||
+				verdictRank(a.bean.status) - verdictRank(b.bean.status) ||
 				b.score - a.score ||
 				+(b.glance.lastBrewedAt ?? 0) - +(a.glance.lastBrewedAt ?? 0) ||
 				b.bean.id - a.bean.id,
 		);
-
-	const candidates = entries.filter(
-		({ bean, score }) =>
-			!bean.finished && bean.status !== "Horrible" && score >= NEUTRAL,
-	);
-	const chosen = candidates.slice(0, PICK_LIMIT);
-	const untried = candidates.find(({ glance }) => glance.brewCount === 0);
-	if (untried && !chosen.includes(untried)) chosen[PICK_LIMIT - 1] = untried;
-
+	const open = entries.filter(({ bean }) => !bean.finished);
 	return {
 		method,
-		picks: chosen.map(({ bean, glance }) => ({
-			bean,
-			glance,
-			reason: pickReason(bean, glance, method),
-			untried: glance.brewCount === 0,
-		})),
+		open: open.filter(({ bean }) => !isSetAside(bean.status)),
+		aside: open.filter(({ bean }) => isSetAside(bean.status)),
 		shelf: entries.map(({ bean }) => bean),
-		glances: new Map(entries.map(({ glance }) => [glance.beanId, glance])),
 	};
 }

@@ -1,16 +1,17 @@
 import { Check } from "lucide-react";
 import type { ReactNode } from "react";
+import BeanSwatch from "@/components/crest/BeanSwatch";
 
 export default function PickCard({
 	name,
-	stripe,
+	beanId,
 	selected,
 	onClick,
 	children,
 }: {
 	name: string;
-	/** Background class of the band along the top. */
-	stripe?: string;
+	/** The bean whose cloth runs along the top. */
+	beanId?: number;
 	selected: boolean;
 	onClick: () => void;
 	/** The line under the name. */
@@ -28,7 +29,9 @@ export default function PickCard({
 			}`}
 			onClick={onClick}
 		>
-			{stripe && <div className={`h-1.5 w-full ${stripe}`} />}
+			{beanId != null && (
+				<BeanSwatch beanId={beanId} className="block h-1.5 w-full" />
+			)}
 			<div className="px-2.5 py-2">
 				<p className="line-clamp-1 font-display text-base font-semibold leading-snug text-foreground">
 					{name}

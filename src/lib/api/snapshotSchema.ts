@@ -10,7 +10,7 @@ export type WorkspaceSnapshot = components["schemas"]["Snapshot"];
 export type WorkspaceResponse = components["schemas"]["SnapshotResponse"];
 
 /** Before schema 4, `origin` mixed countries and regions; bags came with it. */
-type UnsplitBean = Omit<SnapshotBean, "region" | "bags">;
+type UnsplitBean = Omit<SnapshotBean, "region" | "bags" | "crest">;
 
 /** Schema 1: machines had free-text `type`, brews had `espressoWeight`, no recipes. */
 export type WorkspaceSnapshotV1 = {
@@ -32,6 +32,14 @@ export type WorkspaceSnapshotV2 = Omit<
 	schemaVersion: 2;
 	recipes: Omit<SnapshotRecipe, "pours">[];
 };
+/** Schema 4: a bean could not choose what its bag wears. */
+export type WorkspaceSnapshotV4 = Omit<
+	WorkspaceSnapshot,
+	"schemaVersion" | "beans"
+> & {
+	schemaVersion: 4;
+	beans: Omit<SnapshotBean, "crest">[];
+};
 export type WorkspaceSnapshotV3 = Omit<
 	WorkspaceSnapshot,
 	"schemaVersion" | "beans"
@@ -42,10 +50,11 @@ export type WorkspaceSnapshotV3 = Omit<
 /** Any snapshot this client can read: old backups, stored merge bases, cloud. */
 export type AnyWorkspaceSnapshot =
 	| WorkspaceSnapshot
+	| WorkspaceSnapshotV4
 	| WorkspaceSnapshotV3
 	| WorkspaceSnapshotV2
 	| WorkspaceSnapshotV1;
-export const WORKSPACE_SCHEMA_VERSION = 4;
+export const WORKSPACE_SCHEMA_VERSION = 5;
 
 const asArray = <T>(value: T[] | undefined): T[] =>
 	Array.isArray(value) ? value : [];
@@ -53,7 +62,7 @@ const asArray = <T>(value: T[] | undefined): T[] =>
 /**
  * Pure, non-destructive upgrade (mirrors the backend). V1 maps legacy
  * methods and weights, V2 recipes stay flat because pours are optional, and
- * up to V3 regions are split out of `origin`.
+ * up to V3 regions are split out of `origin`. V4 only lacks optional crests.
  */
 export function upgradeSnapshot(
 	snapshot: AnyWorkspaceSnapshot,
@@ -61,6 +70,8 @@ export function upgradeSnapshot(
 	if (snapshot?.schemaVersion === 1) return withRegions(upgradeV1(snapshot));
 	if (snapshot?.schemaVersion === 2 || snapshot?.schemaVersion === 3)
 		return withRegions(snapshot);
+	if (snapshot?.schemaVersion === 4)
+		return { ...snapshot, schemaVersion: WORKSPACE_SCHEMA_VERSION };
 	return snapshot as WorkspaceSnapshot;
 }
 

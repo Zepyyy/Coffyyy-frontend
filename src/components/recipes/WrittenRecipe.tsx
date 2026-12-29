@@ -20,7 +20,7 @@ import {
 	type SweetSpot,
 } from "@/lib/ratioHistory";
 import type { RecipeFormState } from "@/lib/recipeForm";
-import { cn, getColorSwatch } from "@/lib/utils";
+import { cn } from "@/lib/utils";
 import PourScript from "./PourScript";
 import { RatioScale, Stepper, TickRuler } from "./RecipeControls";
 import { placeLabel } from "@/lib/origins";
@@ -250,7 +250,7 @@ export default function WrittenRecipe({
 							<div key={b.id} className="w-44 shrink-0 [&>button]:w-full">
 								<PickCard
 									name={b.name}
-									stripe={getColorSwatch(b.dominantNote).stripe}
+									beanId={b.id}
 									selected={form.beanId === b.id}
 									onClick={() =>
 										editor.set(

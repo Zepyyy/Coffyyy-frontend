@@ -57,7 +57,11 @@ async function check(width, height) {
 			papers.add(css.chrome);
 			if (id === "original") {
 				await page.locator(".journal-cover img").waitFor();
-				assert.equal(await page.locator("main canvas").count(), 0);
+				// No ornament of its own; a bean's crest is not one.
+				assert.equal(
+					await page.locator("main canvas:not([data-crest])").count(),
+					0,
+				);
 			} else {
 				const cover = page.locator(".on-cloth canvas").first();
 				await cover.waitFor();

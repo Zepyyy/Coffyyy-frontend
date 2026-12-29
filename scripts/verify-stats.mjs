@@ -125,7 +125,7 @@ async function check(width, height) {
 		mimeType: "application/json",
 		buffer: Buffer.from(
 			JSON.stringify({
-				schemaVersion: 4,
+				schemaVersion: 5,
 				beans: [{ ...before, id: undefined, localId: "ux-bean", region: [] }],
 				machines: [],
 				recipes: [],

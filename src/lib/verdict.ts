@@ -49,9 +49,24 @@ export function verdictOption(
 	return VERDICT_OPTIONS.find((option) => option.value === status) ?? null;
 }
 
-export function verdictRank(
-	status: Beans["status"] | null | undefined,
-): number {
-	const index = VERDICT_OPTIONS.findIndex((option) => option.value === status);
-	return index === -1 ? VERDICT_OPTIONS.length : index;
+/** Best first. A bean without a verdict still has a chance, so it stands before "Meh". */
+const ORDER = ["Excellent", "Good", "", "Mid", "Horrible"];
+
+export function verdictRank(status: Beans["status"] | null | undefined) {
+	return ORDER.indexOf(verdictOption(status)?.value ?? "");
 }
+
+/** Best verdict first, then by name. */
+export function byVerdict(
+	a: Pick<Beans, "status" | "name">,
+	b: Pick<Beans, "status" | "name">,
+) {
+	return (
+		verdictRank(a.status) - verdictRank(b.status) ||
+		a.name.localeCompare(b.name)
+	);
+}
+
+/** "Meh" and "Not for me": still there, never offered first. */
+export const isSetAside = (status: Beans["status"] | null | undefined) =>
+	verdictRank(status) > ORDER.indexOf("");

@@ -183,6 +183,9 @@ db.version(14)
 		await upgradeMergeBase(tx);
 	});
 
+// Crests are optional, so beans need no rewrite.
+db.version(15).stores({}).upgrade(upgradeMergeBase);
+
 /** The last common state follows the schema, or every row would look changed. */
 async function upgradeMergeBase(tx: Transaction) {
 	await tx

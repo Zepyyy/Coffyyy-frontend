@@ -16,6 +16,10 @@ _Avoid_: machine, equipment
 A reusable target for a Brew method (optionally tied to a bean) that brews can follow. Each brew records its actuals and may link to the Recipe it followed. A Recipe can be promoted from a good brew. Moka has no Recipes.
 _Avoid_: settings, preset
 
+**Crest**:
+What tells a bean apart at a glance: a drawing and a cloth, on its bag and wherever it is listed. Its flavors choose it unless you do.
+_Avoid_: icon, avatar, theme
+
 
 ## Workspace
 

@@ -119,7 +119,7 @@ describe("local snapshot backup", () => {
 		const [brew] = await db.Brews.toArray();
 		expect(brew).toMatchObject({ method: "moka", brewWeight: 100 });
 		expect(brew).not.toHaveProperty("espressoWeight");
-		expect(JSON.parse(await exportLocalSnapshot()).schemaVersion).toBe(4);
+		expect(JSON.parse(await exportLocalSnapshot()).schemaVersion).toBe(5);
 	});
 
 	it("adds a file without touching what is here, once", async () => {
@@ -161,7 +161,7 @@ describe("local snapshot backup", () => {
 			date: new Date(2026, 11, 29),
 		});
 		const file = JSON.stringify({
-			schemaVersion: 4,
+			schemaVersion: 5,
 			beans: [bean("shared", "Old name"), bean("new", "Virtuoso")],
 			machines: [],
 			brews: [brew("a", "shared"), brew("b", "new")],

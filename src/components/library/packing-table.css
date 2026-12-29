@@ -16,6 +16,9 @@
 	list-style: none;
 	overflow: clip;
 }
+.pack-table-surface[data-small] {
+	grid-template-columns: repeat(auto-fill, minmax(min(100%, 13rem), 1fr));
+}
 .pack-table-item {
 	min-width: 0;
 	margin: 0;
@@ -177,7 +180,7 @@
 
 @media (max-width: 500px) {
 	.pack-table-study, .counter-brewers { --mm: 0.45px; }
-	.pack-table-surface, .counter-brewers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+	.pack-table-surface, .pack-table-surface[data-small], .counter-brewers { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 	/* Narrow columns: the stamp hangs under the counter, text gets the width. */
 	.counter-brewer-caption {
 		flex-direction: column;
