@@ -43,6 +43,8 @@ try {
 			reducedMotion: "no-preference",
 		});
 		await context.addInitScript(() => {
+			// Only the original look draws the grain.
+			localStorage.setItem("coffyyy:look", "original");
 			const probe = { costs: [], collect: false };
 			window.__grainProbe = probe;
 			const raf = window.requestAnimationFrame.bind(window);
