@@ -1,6 +1,6 @@
 /** One year of the journal, added up. Pure functions over beans and brews. */
 import { BREW_METHODS } from "@/lib/brewMethods";
-import { likingScore } from "@/lib/beanPicks";
+import { beanLiking } from "@/lib/beanPicks";
 import type { Beans } from "@/types/BeanTypes";
 import type { BrewMethod, Brews } from "@/types/BrewTypes";
 
@@ -101,7 +101,7 @@ export function buildRecap(
 		return [{ bean, cups, rated: rated.length, average }];
 	});
 	const liking = ({ bean, average, rated }: RecapBean) =>
-		likingScore(bean, { avgRating: average, ratedCount: rated });
+		beanLiking(bean, { avgRating: average, ratedCount: rated });
 	const favourite =
 		[...judged].sort(
 			(a, b) => liking(b) - liking(a) || b.average - a.average,

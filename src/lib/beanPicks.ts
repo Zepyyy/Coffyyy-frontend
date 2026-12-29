@@ -104,6 +104,17 @@ export function likingScore(
 	);
 }
 
+/**
+ * How much the coffee itself is liked. A bad cup can be the brewing's fault,
+ * so a verdict on the bean decides alone; cups only stand in without one.
+ */
+export function beanLiking(
+	bean: Beans,
+	glance: Pick<BeanGlance, "avgRating" | "ratedCount">,
+): number {
+	return VERDICT_SCORE[bean.status ?? ""] ?? likingScore(bean, glance);
+}
+
 /** "4.5★", without a trailing ".0". */
 export function starsLabel(rating: number): string {
 	return `${Number(rating.toFixed(1))}★`;

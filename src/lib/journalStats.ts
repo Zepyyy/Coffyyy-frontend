@@ -2,7 +2,7 @@
  * What the whole journal says about taste, dialing in and good cups. Pure
  * functions over beans and brews; anything too thin to back comes out null.
  */
-import { likingScore } from "@/lib/beanPicks";
+import { beanLiking } from "@/lib/beanPicks";
 import { BREW_METHODS } from "@/lib/brewMethods";
 import { adviseShot } from "@/lib/espresso";
 import { newestFirst, parseExtractionTime } from "@/lib/utils";
@@ -58,6 +58,8 @@ export type TasteTrait = {
 };
 export type Taste = {
 	coffees: number;
+	/** Coffees without a verdict, judged by their cups instead. */
+	byCups: Beans[];
 	traits: TasteTrait[];
 	/** Countries that lead, when they are liked. */
 	countries: string[];
@@ -117,7 +119,7 @@ function buildTaste(beans: readonly Beans[], brews: readonly Brews[]): Taste {
 		return [
 			{
 				bean,
-				liking: likingScore(bean, {
+				liking: beanLiking(bean, {
 					ratedCount: ratings.length,
 					avgRating: ratings.length > 0 ? mean(ratings) : null,
 				}),
@@ -134,6 +136,9 @@ function buildTaste(beans: readonly Beans[], brews: readonly Brews[]): Taste {
 	)[0];
 	return {
 		coffees: judged.length,
+		byCups: judged
+			.map(({ bean }) => bean)
+			.filter(({ status }) => !verdictOption(status)),
 		traits: [country, note, process, roaster].filter(
 			({ groups }) => groups.length > 0,
 		),

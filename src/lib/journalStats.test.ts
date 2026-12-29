@@ -102,6 +102,20 @@ describe("taste", () => {
 		]);
 	});
 
+	it("lets a verdict outweigh cups that went wrong", () => {
+		const beans = [
+			bean(1, { origin: ["Ethiopia"], status: "Excellent" }),
+			bean(2, { origin: ["Ethiopia"], status: "Good" }),
+			bean(3, { origin: ["Ethiopia"] }),
+		];
+		const failed = Array.from({ length: 9 }, () => brew(1, 1));
+		const { taste } = stats(beans, [...failed, brew(3, 3), brew(3, 3)]);
+		expect(
+			taste.traits[0].groups[0].coffees.map(({ liking }) => liking),
+		).toEqual([5, 4, 3]);
+		expect(taste.byCups.map(({ id }) => id)).toEqual([3]);
+	});
+
 	it("names the roaster of most coffees, not of half", () => {
 		expect(stats(shelf, [brew(1)]).taste.mainRoaster).toBe("Barn");
 		const mixed = [1, 2, 3, 4].map((n) =>

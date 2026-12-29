@@ -17,12 +17,26 @@ import {
 	type ShotTiming,
 	type Taste,
 } from "@/lib/journalStats";
+import type { Beans } from "@/types/BeanTypes";
 
 const count = (n: number, one: string, many = `${one}s`) =>
 	`${n} ${n === 1 ? one : many}`;
 
 const listed = (names: string[]) =>
 	new Intl.ListFormat("en", { type: "conjunction" }).format(names);
+
+/** Coffees by name, each leading to its page. */
+function BeanLinks({ beans }: { beans: { bean: Beans; cups?: number }[] }) {
+	return beans.map(({ bean, cups = 1 }, index) => (
+		<span key={bean.id}>
+			{index > 0 && ", "}
+			<Link to={`/beans/${bean.id}`} className="text-foreground">
+				<span className="underline underline-offset-4">{bean.name}</span>
+			</Link>
+			{cups > 1 && ` (${cups})`}
+		</span>
+	));
+}
 
 /** A section opens with what was found; the drawing below shows why. */
 function Section({
@@ -59,7 +73,7 @@ function Section({
 }
 
 function TasteSection({ taste }: { taste: Taste }) {
-	const { coffees, countries, process, avoid, mainRoaster } = taste;
+	const { coffees, byCups, countries, process, avoid, mainRoaster } = taste;
 	const places = new Intl.ListFormat("en", { type: "disjunction" });
 	return (
 		<Section
@@ -87,6 +101,14 @@ function TasteSection({ taste }: { taste: Taste }) {
 						: null
 			}
 		>
+			{byCups.length > 0 && (
+				<p className="max-w-2xl text-base text-ink-soft" data-grain-quiet>
+					Your verdict on the bean decides. {byCups.length} without one{" "}
+					{byCups.length === 1 ? "goes" : "go"} by cup ratings:{" "}
+					<BeanLinks beans={byCups.slice(0, 5).map((bean) => ({ bean }))} />
+					{byCups.length > 5 && ` and ${byCups.length - 5} more`}
+				</p>
+			)}
 			{taste.traits.length > 0 && <TasteTraits traits={taste.traits} />}
 		</Section>
 	);
@@ -210,20 +232,7 @@ export default function Stats() {
 						data-grain-quiet
 					>
 						{count(missing, "cup")} without a rating:{" "}
-						{unrated.slice(0, 5).map(({ bean, cups }, index) => (
-							<span key={bean.id}>
-								{index > 0 && ", "}
-								<Link
-									to={`/beans/${bean.id}`}
-									className="group text-foreground"
-								>
-									<span className="underline underline-offset-4">
-										{bean.name}
-									</span>
-								</Link>
-								{cups > 1 && ` (${cups})`}
-							</span>
-						))}
+						<BeanLinks beans={unrated.slice(0, 5)} />
 						{unrated.length > 5 && ` and ${unrated.length - 5} more coffees`}
 					</p>
 				)}
