@@ -2,7 +2,7 @@
  * What the whole journal says about taste, dialing in and good cups. Pure
  * functions over beans and brews; anything too thin to back comes out null.
  */
-import { likingScore } from "@/lib/beanPicks";
+import { beanLiking } from "@/lib/beanPicks";
 import { BREW_METHODS } from "@/lib/brewMethods";
 import { adviseShot } from "@/lib/espresso";
 import { newestFirst, parseExtractionTime } from "@/lib/utils";
@@ -22,6 +22,8 @@ const TIE = 0.3;
 const TREND_CUPS = 10;
 const TREND_BEFORE = 5;
 const MIN_GOOD_SHOTS = 3;
+/** Stars a grind must lead by; less is luck. */
+const GRIND_LEAD = 0.2;
 
 const mean = (values: readonly number[]) =>
 	values.reduce((sum, value) => sum + value, 0) / values.length;
@@ -56,9 +58,13 @@ export type TasteTrait = {
 };
 export type Taste = {
 	coffees: number;
+	/** Coffees without a verdict, judged by their cups instead. */
+	byCups: Beans[];
 	traits: TasteTrait[];
 	/** Countries that lead, when they are liked. */
 	countries: string[];
+	/** A process you like more than any country. */
+	process: TasteGroup | null;
 	/** The note that lets you down most. */
 	avoid: TasteGroup | null;
 	/** The roaster of most of your coffees, which hides what others would do. */
@@ -113,7 +119,7 @@ function buildTaste(beans: readonly Beans[], brews: readonly Brews[]): Taste {
 		return [
 			{
 				bean,
-				liking: likingScore(bean, {
+				liking: beanLiking(bean, {
 					ratedCount: ratings.length,
 					avgRating: ratings.length > 0 ? mean(ratings) : null,
 				}),
@@ -130,12 +136,20 @@ function buildTaste(beans: readonly Beans[], brews: readonly Brews[]): Taste {
 	)[0];
 	return {
 		coffees: judged.length,
+		byCups: judged
+			.map(({ bean }) => bean)
+			.filter(({ status }) => !verdictOption(status)),
 		traits: [country, note, process, roaster].filter(
 			({ groups }) => groups.length > 0,
 		),
 		countries: country.groups
 			.filter(({ average }) => average >= LIKED && lead - average <= TIE)
 			.map(({ name }) => name),
+		process:
+			process.groups[0]?.average >= LIKED &&
+			process.groups[0].average - lead > TIE
+				? process.groups[0]
+				: null,
 		avoid: lowestNote && lowestNote.average < FINE ? lowestNote : null,
 		mainRoaster:
 			biggest && biggest.coffees.length > judged.length / 2
@@ -154,7 +168,7 @@ export type DialIn = {
 	cups: Brews[];
 	/** Which cup first got 4★, counted from 1. */
 	firstGood: number | null;
-	/** Dry coffee used up to and including that cup. */
+	/** Dry coffee up to and including that cup; null when one wasn't weighed. */
 	gramsToGood: number | null;
 	best: RatedBrew | null;
 	/** What to change next, when the last shot wasn't good yet. */
@@ -182,7 +196,7 @@ function buildDialIns(
 					({ overallRating }) => (overallRating ?? 0) >= GOOD,
 				);
 				const good = (newest[0].overallRating ?? 0) >= GOOD;
-				const ground = newest.filter(({ grindSize }) => grindSize != null);
+				const ground = newest.filter(({ grindSize }) => grindSize);
 				const advice =
 					method === "espresso" && !bean.finished && !good && ground.length > 0
 						? adviseShot(ground)
@@ -194,11 +208,11 @@ function buildDialIns(
 						cups,
 						firstGood: at < 0 ? null : at + 1,
 						gramsToGood:
-							at < 0
+							at < 0 || cups.slice(0, at + 1).some((cup) => !cup.beanWeight)
 								? null
 								: cups
 										.slice(0, at + 1)
-										.reduce((sum, cup) => sum + (cup.beanWeight || 0), 0),
+										.reduce((sum, cup) => sum + cup.beanWeight, 0),
 						best: newest
 							.filter(isRated)
 							.reduce<RatedBrew | null>(
@@ -280,7 +294,7 @@ function buildGrindRatings(
 	method: BrewMethod,
 ): GrindRatings | null {
 	const points = brews
-		.filter((brew) => brew.method === method && brew.grindSize != null)
+		.filter((brew) => brew.method === method && brew.grindSize)
 		.filter(isRated)
 		.map((brew) => ({
 			grindSize: brew.grindSize,
@@ -304,7 +318,9 @@ function buildGrindRatings(
 		method,
 		points,
 		best:
-			first && first.average >= LIKED && first.average !== second?.average
+			first &&
+			first.average >= LIKED &&
+			first.average - (second?.average ?? 0) >= GRIND_LEAD
 				? first
 				: null,
 	};

@@ -1,6 +1,6 @@
 /** One year of the journal, added up. Pure functions over beans and brews. */
 import { BREW_METHODS } from "@/lib/brewMethods";
-import { likingScore } from "@/lib/beanPicks";
+import { beanLiking } from "@/lib/beanPicks";
 import type { Beans } from "@/types/BeanTypes";
 import type { BrewMethod, Brews } from "@/types/BrewTypes";
 
@@ -26,8 +26,10 @@ export type Recap = {
 	years: number[];
 	cups: number;
 	coffees: number;
-	/** Dry coffee, in grams. */
+	/** Dry coffee, in grams, of the cups whose dose was weighed. */
 	grams: number;
+	/** Every cup's dose was weighed, so `grams` is the whole year. */
+	allWeighed: boolean;
 	first: Date;
 	last: Date;
 	methods: Array<{ method: BrewMethod; cups: number }>;
@@ -99,7 +101,7 @@ export function buildRecap(
 		return [{ bean, cups, rated: rated.length, average }];
 	});
 	const liking = ({ bean, average, rated }: RecapBean) =>
-		likingScore(bean, { avgRating: average, ratedCount: rated });
+		beanLiking(bean, { avgRating: average, ratedCount: rated });
 	const favourite =
 		[...judged].sort(
 			(a, b) => liking(b) - liking(a) || b.average - a.average,
@@ -118,6 +120,7 @@ export function buildRecap(
 		cups: brews.length,
 		coffees: brewed.length,
 		grams: brews.reduce((sum, brew) => sum + (brew.beanWeight || 0), 0),
+		allWeighed: brews.every((brew) => brew.beanWeight > 0),
 		first,
 		last,
 		methods: BREW_METHODS.map((method) => ({

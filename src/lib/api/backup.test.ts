@@ -2,7 +2,12 @@ import "fake-indexeddb/auto";
 import { beforeEach, describe, expect, it } from "vitest";
 import { db } from "@/db/db";
 import { saveEnrollment } from "@/db/sync/enrollment";
-import { exportLocalSnapshot, importLocalSnapshot } from "./backup";
+import {
+	addLocalSnapshot,
+	exportLocalSnapshot,
+	importLocalSnapshot,
+	inspectBackup,
+} from "./backup";
 
 describe("local snapshot backup", () => {
 	beforeEach(async () => {
@@ -115,5 +120,67 @@ describe("local snapshot backup", () => {
 		expect(brew).toMatchObject({ method: "moka", brewWeight: 100 });
 		expect(brew).not.toHaveProperty("espressoWeight");
 		expect(JSON.parse(await exportLocalSnapshot()).schemaVersion).toBe(4);
+	});
+
+	it("adds a file without touching what is here, once", async () => {
+		const bean = (localId: string, name: string) => ({
+			localId,
+			name,
+			rating: 0,
+			status: "New" as const,
+			dominantNote: "" as const,
+			roastLevel: 3,
+			origin: [],
+			region: [],
+			process: [],
+			variety: [],
+			brand: "",
+			botanic: "Arabica" as const,
+			designation: "" as const,
+			flavors: [],
+			finished: false,
+		});
+		const brew = (localId: string, beanLocalId: string) => ({
+			localId,
+			beanLocalId,
+			method: "moka",
+			beanWeight: 0,
+			brewWeight: 0,
+			grindSize: 36,
+			date: "2025-09-14T10:00:00Z",
+		});
+		const kept = await db.Beans.add(bean("shared", "Renamed here"));
+		await db.Brews.add({
+			localId: "mine",
+			beanId: kept,
+			machineId: undefined,
+			method: "espresso",
+			beanWeight: 18,
+			brewWeight: 36,
+			grindSize: 8,
+			date: new Date(2026, 11, 29),
+		});
+		const file = JSON.stringify({
+			schemaVersion: 4,
+			beans: [bean("shared", "Old name"), bean("new", "Virtuoso")],
+			machines: [],
+			brews: [brew("a", "shared"), brew("b", "new")],
+			recipes: [],
+		});
+
+		expect(await inspectBackup(file)).toEqual({ brews: 2, added: 2 });
+		expect(await addLocalSnapshot(file)).toBe(2);
+		expect(await addLocalSnapshot(file)).toBe(0);
+		expect((await db.Beans.toArray()).map(({ name }) => name)).toEqual([
+			"Renamed here",
+			"Virtuoso",
+		]);
+		const brews = await db.Brews.toArray();
+		expect(brews.map(({ localId }) => localId).sort()).toEqual([
+			"a",
+			"b",
+			"mine",
+		]);
+		expect(brews.find(({ localId }) => localId === "a")?.beanId).toBe(kept);
 	});
 });

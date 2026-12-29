@@ -41,6 +41,16 @@ export function flowClass(flow: string | undefined | null): string {
 	return "text-foreground/80";
 }
 
+/** "18g → 36g"; "?" for a side that wasn't weighed (stored as 0), null for none. */
+export function weightsLabel({
+	beanWeight,
+	brewWeight,
+}: Partial<Pick<Brews, "beanWeight" | "brewWeight">>): string | null {
+	if (!beanWeight && !brewWeight) return null;
+	const grams = (weight: number | undefined) => (weight ? `${weight}g` : "?");
+	return `${grams(beanWeight)} → ${grams(brewWeight)}`;
+}
+
 /**
  * One-line recipe, method-aware:
  * espresso  "grind 12 · 18g → 36g · 1:2 · 28s · even"
@@ -60,10 +70,8 @@ export function recipeLine(
 	> & { grindSize?: number },
 ): string {
 	return [
-		brew.grindSize != null ? `grind ${brew.grindSize}` : null,
-		brew.beanWeight != null
-			? `${brew.beanWeight}g → ${brew.brewWeight ?? "?"}g`
-			: null,
+		brew.grindSize ? `grind ${brew.grindSize}` : null,
+		weightsLabel(brew),
 		formatRatio(brew.beanWeight, brew.brewWeight),
 		formatExtractionTime(brew.extractionTime),
 		...methodExtras(brew),

@@ -72,7 +72,7 @@ export function beanGlance(
 
 /** The grind the brew form opens at, so Home and the form always agree. */
 function nextGrind(own: Brews[], method: BrewMethod): number | null {
-	const ground = own.filter((brew) => brew.grindSize != null);
+	const ground = own.filter((brew) => brew.grindSize);
 	if (ground.length === 0) return null;
 	if (method === "espresso") return adviseShot(ground).grind;
 	if (method === "moka") return ground[0].grindSize;
@@ -102,6 +102,17 @@ export function likingScore(
 			1,
 		),
 	);
+}
+
+/**
+ * How much the coffee itself is liked. A bad cup can be the brewing's fault,
+ * so a verdict on the bean decides alone; cups only stand in without one.
+ */
+export function beanLiking(
+	bean: Beans,
+	glance: Pick<BeanGlance, "avgRating" | "ratedCount">,
+): number {
+	return VERDICT_SCORE[bean.status ?? ""] ?? likingScore(bean, glance);
 }
 
 /** "4.5★", without a trailing ".0". */

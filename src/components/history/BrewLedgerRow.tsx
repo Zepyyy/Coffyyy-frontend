@@ -9,6 +9,7 @@ import {
 	strengthLabel,
 	tasteLabel,
 	flowLabel,
+	weightsLabel,
 } from "@/lib/brewFormat";
 import { formatRatio, methodConfig } from "@/lib/brewMethods";
 import { MethodIcon } from "@/components/method/MethodMarks";
@@ -204,6 +205,7 @@ export const BrewLedgerRow = memo(function BrewLedgerRow({
 	const [isDeleting, setIsDeleting] = useState(false);
 	const [deleteError, setDeleteError] = useState(false);
 
+	const year = new Date(brew.date).getFullYear();
 	const time = formatExtractionTime(brew.extractionTime);
 	const ratio = formatRatio(brew.beanWeight, brew.brewWeight);
 	const config = methodConfig(brew.method);
@@ -217,10 +219,7 @@ export const BrewLedgerRow = memo(function BrewLedgerRow({
 			? `${brew.waterTemp}°C`
 			: null;
 	const heat = config.heat && brew.heat ? brew.heat : null;
-	const doseAndRatio = [
-		brew.beanWeight != null ? `${brew.beanWeight}g` : null,
-		ratio,
-	]
+	const doseAndRatio = [brew.beanWeight ? `${brew.beanWeight}g` : null, ratio]
 		.filter(Boolean)
 		.join(" · ");
 
@@ -268,6 +267,9 @@ export const BrewLedgerRow = memo(function BrewLedgerRow({
 				) : (
 					<span className="whitespace-nowrap text-ink-soft">
 						{dayFormat.format(new Date(brew.date))}
+						{year !== new Date().getFullYear() && (
+							<span className="block text-xs text-ink-faint">{year}</span>
+						)}
 					</span>
 				)}
 				{showMethod && <MethodIcon method={brew.method} />}
@@ -283,7 +285,7 @@ export const BrewLedgerRow = memo(function BrewLedgerRow({
 							Grind{" "}
 						</span>
 					)}
-					{brew.grindSize ??
+					{brew.grindSize ||
 						(brewerScoped ? (
 							<>
 								<span aria-hidden>—</span>
@@ -354,12 +356,7 @@ export const BrewLedgerRow = memo(function BrewLedgerRow({
 
 					<div className="flex flex-wrap gap-x-8 gap-y-2">
 						{[
-							[
-								`Dose → ${config.brewWeight.label}`,
-								brew.beanWeight != null
-									? `${brew.beanWeight}g → ${brew.brewWeight ?? "?"}g`
-									: null,
-							],
+							[`Dose → ${config.brewWeight.label}`, weightsLabel(brew)],
 							[config.time.label, time],
 							["Flow", config.flow ? flowLabel(brew.flow) : null],
 							["Water temp", temp],

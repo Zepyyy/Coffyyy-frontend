@@ -114,7 +114,7 @@ export default function BrewFeedback({
 	const date = formatMoment(brew.date);
 
 	const specs = [
-		brew.grindSize != null ? `grind ${brew.grindSize}` : null,
+		brew.grindSize ? `grind ${brew.grindSize}` : null,
 		[
 			brew.beanWeight ? `${brew.beanWeight}g` : null,
 			brew.brewWeight ? `${brew.brewWeight}g` : null,
