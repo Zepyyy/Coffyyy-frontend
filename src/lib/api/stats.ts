@@ -99,16 +99,16 @@ export function buildParameterSummary(
 ): BeanBrewParameterSummary {
 	const config = methodConfig(method);
 	const averageBeanWeight = average(
-		brews.map((brew) => brew.beanWeight ?? null),
+		brews.map((brew) => brew.beanWeight || null),
 	);
 	const averageBrewWeight = average(
-		brews.map((brew) => brew.brewWeight ?? null),
+		brews.map((brew) => brew.brewWeight || null),
 	);
 	const averageExtractionSeconds = average(
 		brews.map((brew) => parseExtractionTime(brew.extractionTime)),
 	);
 	const averageGrindNumeric = average(
-		brews.map((brew) => brew.grindSize ?? null),
+		brews.map((brew) => brew.grindSize || null),
 	);
 	const averageRatio =
 		averageBeanWeight && averageBrewWeight

@@ -72,7 +72,7 @@ export function beanGlance(
 
 /** The grind the brew form opens at, so Home and the form always agree. */
 function nextGrind(own: Brews[], method: BrewMethod): number | null {
-	const ground = own.filter((brew) => brew.grindSize != null);
+	const ground = own.filter((brew) => brew.grindSize);
 	if (ground.length === 0) return null;
 	if (method === "espresso") return adviseShot(ground).grind;
 	if (method === "moka") return ground[0].grindSize;

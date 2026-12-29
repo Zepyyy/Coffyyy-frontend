@@ -117,6 +117,43 @@ async function check(width, height) {
 		.getByRole("link", { name: "Stats", exact: true })
 		.click();
 	await page.getByRole("heading", { name: "Stats", level: 1 }).waitFor();
+
+	// A file adds to the journal; what is here stays as it is.
+	await page.getByRole("button", { name: /sync/i }).first().click();
+	await page.locator("input[type=file]").setInputFiles({
+		name: "old.json",
+		mimeType: "application/json",
+		buffer: Buffer.from(
+			JSON.stringify({
+				schemaVersion: 4,
+				beans: [{ ...before, id: undefined, localId: "ux-bean", region: [] }],
+				machines: [],
+				recipes: [],
+				brews: [
+					{
+						localId: "old-moka",
+						method: "moka",
+						beanLocalId: "ux-bean",
+						beanWeight: 0,
+						brewWeight: 0,
+						grindSize: 36,
+						overallRating: 4,
+						date: "2025-09-14T10:00:00.000Z",
+					},
+				],
+			}),
+		),
+	});
+	await page.getByText("1 brew in this file, 1 new here.").waitFor();
+	await page.getByRole("button", { name: "Add to journal" }).click();
+	await page.getByText(/^1 brew added/).waitFor();
+	assert.equal((await bean(page)).name, "Moonwalk II");
+	await page.goto(`${BASE}/recap/2025`);
+	await page.getByText("1 cup, 1 coffee.").waitFor();
+	await page.goto(`${BASE}/beans/101?method=moka`);
+	await page.getByText("2025", { exact: true }).waitFor();
+	assert.equal(await page.getByText("0g", { exact: true }).count(), 0);
+	await fits("Bean page with an old brew");
 	assert.deepEqual(errors, []);
 	await page.close();
 }

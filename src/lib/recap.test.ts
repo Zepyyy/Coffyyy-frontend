@@ -48,6 +48,7 @@ describe("buildRecap", () => {
 			cups: 2,
 			coffees: 2,
 			grams: 33,
+			allWeighed: true,
 			best: { rating: 5 },
 		});
 		expect(recap?.months).toHaveLength(12);

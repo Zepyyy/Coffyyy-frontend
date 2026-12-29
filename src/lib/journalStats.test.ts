@@ -110,6 +110,20 @@ describe("taste", () => {
 		expect(stats(mixed, [brew(1)]).taste.mainRoaster).toBeNull();
 	});
 
+	it("points out a process liked clearly more than any country", () => {
+		const beans = [1, 2, 3, 4].map((n) =>
+			bean(n, {
+				origin: ["Colombia"],
+				process: n > 2 ? ["Thermal shock"] : ["Washed"],
+				status: n > 2 ? "Excellent" : "Mid",
+			}),
+		);
+		const { process } = stats(beans, [brew(1)]).taste;
+		expect(process).toMatchObject({ name: "Thermal shock", average: 5 });
+		const even = beans.map((b) => ({ ...b, status: "Good" as const }));
+		expect(stats(even, [brew(1)]).taste.process).toBeNull();
+	});
+
 	it("does not call a disliked country a favourite", () => {
 		const poor = [1, 2].map((n) =>
 			bean(n, { origin: ["Peru"], dominantNote: "Sour", status: "Mid" }),
@@ -135,6 +149,17 @@ describe("dialing in", () => {
 			["pour-over", 1, 15],
 			["espresso", 3, 54],
 		]);
+	});
+
+	it("does not add up cups that were never weighed", () => {
+		const [dialIn] = stats(
+			[bean(1)],
+			[
+				brew(1, 3, { method: "moka", beanWeight: 0 }),
+				brew(1, 5, { method: "moka", beanWeight: 20 }),
+			],
+		).dialIns;
+		expect(dialIn).toMatchObject({ firstGood: 2, gramsToGood: null });
 	});
 
 	it("says what to change only while the last shot isn't good", () => {
@@ -201,5 +226,12 @@ describe("good cups", () => {
 		expect(best(pour(4, 22), pour(4, 22), pour(4, 23), pour(4, 23))) //
 			.toBeUndefined();
 		expect(best(pour(5, 22), pour(5, 22))).toBeUndefined();
+		// 4.3 against 4.25 is luck.
+		expect(
+			best(
+				...[pour(4, 22), pour(4, 22), pour(5, 22)],
+				...[pour(4, 23), pour(4, 23), pour(4, 23), pour(5, 23)],
+			),
+		).toBeUndefined();
 	});
 });

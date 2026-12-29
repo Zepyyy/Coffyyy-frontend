@@ -11,7 +11,12 @@ const FIRST = 8;
 function progress({ firstGood, gramsToGood, cups }: DialIn) {
 	if (firstGood === 1) return "4★ or better on the first cup";
 	if (firstGood != null)
-		return `4★ or better by cup ${firstGood}, ${Math.round(gramsToGood ?? 0)} g in`;
+		return [
+			`4★ or better by cup ${firstGood}`,
+			gramsToGood != null && `${Math.round(gramsToGood)} g in`,
+		]
+			.filter(Boolean)
+			.join(", ");
 	return cups.some(({ overallRating }) => overallRating != null)
 		? `No 4★ yet after ${cups.length} ${cups.length === 1 ? "cup" : "cups"}`
 		: "Not rated yet";
@@ -45,7 +50,7 @@ function Row({ dialIn }: { dialIn: DialIn }) {
 					<p className="text-sm text-ink-soft">
 						Best: {best.overallRating}★ at{" "}
 						{[
-							best.grindSize != null && `grind ${best.grindSize}`,
+							best.grindSize > 0 && `grind ${best.grindSize}`,
 							formatExtractionTime(best.extractionTime),
 						]
 							.filter(Boolean)

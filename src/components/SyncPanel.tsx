@@ -20,7 +20,12 @@ import SyncQr from "@/components/SyncQr";
 import { Button } from "@/components/ui/button";
 import type { AuthStatus } from "@/contexts/auth-context";
 import { useAuth } from "@/hooks/useAuth";
-import { exportLocalSnapshot, importLocalSnapshot } from "@/lib/api/backup";
+import {
+	addLocalSnapshot,
+	exportLocalSnapshot,
+	importLocalSnapshot,
+	inspectBackup,
+} from "@/lib/api/backup";
 import { parseSyncCode } from "@/lib/syncLink";
 import { cn } from "@/lib/utils";
 
@@ -66,7 +71,7 @@ function BackupActions({
 			<div>
 				<p className="font-data text-xs text-muted-foreground">Local backup</p>
 				<p className="mt-0.5 text-xs text-muted-foreground/75">
-					Save or restore this browser's workspace.
+					Save this journal to a file, or bring one in.
 				</p>
 			</div>
 			<div className="flex shrink-0 gap-1">
@@ -92,6 +97,42 @@ function BackupActions({
 					event.target.value = "";
 				}}
 			/>
+		</div>
+	);
+}
+
+type PickedFile = { json: string; brews: number; added: number };
+
+const brewCount = (n: number) => `${n} ${n === 1 ? "brew" : "brews"}`;
+
+/** Adding is the safe choice, so it comes first; replacing asks once more. */
+function PickedFileChoice({
+	file,
+	onAdd,
+	onReplace,
+	onCancel,
+}: {
+	file: PickedFile;
+	onAdd: () => void;
+	onReplace: () => void;
+	onCancel: () => void;
+}) {
+	return (
+		<div className="mt-3 space-y-3">
+			<p className="text-sm">
+				{file.added === 0
+					? `All ${brewCount(file.brews)} in this file are already here.`
+					: `${brewCount(file.brews)} in this file, ${file.added} new here.`}
+			</p>
+			<div className="grid grid-cols-2 gap-2">
+				<Button onClick={onAdd}>Add to journal</Button>
+				<Button variant="outline" onClick={onReplace}>
+					Replace journal
+				</Button>
+			</div>
+			<Button variant="ghost" size="sm" onClick={onCancel}>
+				Cancel
+			</Button>
 		</div>
 	);
 }
@@ -132,7 +173,34 @@ export default function SyncPanel() {
 		URL.revokeObjectURL(url);
 	}
 
-	async function importFile(file: File) {
+	const [picked, setPicked] = useState<PickedFile | null>(null);
+	const unreadable =
+		"Could not read this file. Choose a Coffyyy workspace backup.";
+
+	async function pickFile(file: File) {
+		setPicked(null);
+		try {
+			const json = await file.text();
+			setPicked({ json, ...(await inspectBackup(json)) });
+			setMessage(null);
+		} catch {
+			say(unreadable);
+		}
+	}
+
+	async function addFile({ json }: PickedFile) {
+		try {
+			const added = await addLocalSnapshot(json);
+			setPicked(null);
+			say(
+				`${brewCount(added)} added. Changes save automatically when sync is active.`,
+			);
+		} catch {
+			say("Could not add this file. Nothing changed. Try again.");
+		}
+	}
+
+	async function replaceWithFile({ json }: PickedFile) {
 		if (
 			!window.confirm(
 				auth.status === "active"
@@ -142,12 +210,13 @@ export default function SyncPanel() {
 		)
 			return;
 		try {
-			await importLocalSnapshot(await file.text());
+			await importLocalSnapshot(json);
+			setPicked(null);
 			say(
 				"Workspace restored. Changes save automatically when sync is active.",
 			);
 		} catch {
-			say("Could not restore this file. Choose a Coffyyy workspace backup.");
+			say(unreadable);
 		}
 	}
 
@@ -460,9 +529,17 @@ export default function SyncPanel() {
 
 				<div className="border-t border-border pt-4">
 					<BackupActions
-						onImportFile={(file) => void importFile(file)}
+						onImportFile={(file) => void pickFile(file)}
 						onExport={() => void downloadExport()}
 					/>
+					{picked && (
+						<PickedFileChoice
+							file={picked}
+							onAdd={() => void addFile(picked)}
+							onReplace={() => void replaceWithFile(picked)}
+							onCancel={() => setPicked(null)}
+						/>
+					)}
 				</div>
 
 				{/* Always mounted, so screen readers hear the text arrive. */}

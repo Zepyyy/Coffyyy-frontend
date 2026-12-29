@@ -376,7 +376,7 @@ export function adviseShot(
 ): ShotAdvice {
 	const config = methodConfig("espresso");
 	const shots = brews
-		.filter((brew) => brew.method === "espresso" && brew.grindSize != null)
+		.filter((brew) => brew.method === "espresso" && brew.grindSize)
 		.sort(newestFirst)
 		.slice(0, HISTORY);
 	const last = shots[0];

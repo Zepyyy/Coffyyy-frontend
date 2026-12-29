@@ -59,7 +59,7 @@ function Section({
 }
 
 function TasteSection({ taste }: { taste: Taste }) {
-	const { coffees, countries, avoid, mainRoaster } = taste;
+	const { coffees, countries, process, avoid, mainRoaster } = taste;
 	const places = new Intl.ListFormat("en", { type: "disjunction" });
 	return (
 		<Section
@@ -73,14 +73,18 @@ function TasteSection({ taste }: { taste: Taste }) {
 				<>
 					{coffees < FIRM_COFFEES &&
 						`Only ${count(coffees, "coffee")} so far, so take this as a hint until you reach about ${FIRM_COFFEES}. `}
+					{process &&
+						`The ${process.coffees.length} ${process.name.toLowerCase()} ones do best of all, at ${starsLabel(process.average)}. `}
 					{avoid &&
 						`Coffees with ${avoid.name.toLowerCase()} as their main note do worst, at ${starsLabel(avoid.average)}.`}
 				</>
 			}
 			next={
-				countries.length > 0 && mainRoaster
-					? `For the next bag, try ${places.format(countries)} from another roaster. Most of your coffees are from ${mainRoaster}, so you can't tell the roaster from the country yet.`
-					: null
+				process
+					? `For the next bag, look for another ${process.name.toLowerCase()} coffee.`
+					: countries.length > 0 && mainRoaster
+						? `For the next bag, try ${places.format(countries)} from another roaster. Most of your coffees are from ${mainRoaster}, so you can't tell the roaster from the country yet.`
+						: null
 			}
 		>
 			{taste.traits.length > 0 && <TasteTraits traits={taste.traits} />}

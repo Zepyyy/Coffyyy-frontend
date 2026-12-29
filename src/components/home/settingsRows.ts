@@ -20,9 +20,10 @@ export function rowFromBrew(label: string, brew: Brews): SettingsRow {
 	const config = methodConfig(brew.method);
 	return {
 		label,
-		grind: brew.grindSize == null ? null : String(brew.grindSize),
-		dose: brew.beanWeight ?? null,
-		out: brew.brewWeight ?? null,
+		grind: brew.grindSize ? String(brew.grindSize) : null,
+		// 0 is how a weight nobody measured is stored.
+		dose: brew.beanWeight || null,
+		out: brew.brewWeight || null,
 		ratio:
 			brew.beanWeight && brew.brewWeight
 				? brew.brewWeight / brew.beanWeight

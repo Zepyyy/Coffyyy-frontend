@@ -26,8 +26,10 @@ export type Recap = {
 	years: number[];
 	cups: number;
 	coffees: number;
-	/** Dry coffee, in grams. */
+	/** Dry coffee, in grams, of the cups whose dose was weighed. */
 	grams: number;
+	/** Every cup's dose was weighed, so `grams` is the whole year. */
+	allWeighed: boolean;
 	first: Date;
 	last: Date;
 	methods: Array<{ method: BrewMethod; cups: number }>;
@@ -118,6 +120,7 @@ export function buildRecap(
 		cups: brews.length,
 		coffees: brewed.length,
 		grams: brews.reduce((sum, brew) => sum + (brew.beanWeight || 0), 0),
+		allWeighed: brews.every((brew) => brew.beanWeight > 0),
 		first,
 		last,
 		methods: BREW_METHODS.map((method) => ({

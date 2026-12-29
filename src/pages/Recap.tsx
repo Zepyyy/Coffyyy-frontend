@@ -224,8 +224,15 @@ export default function Recap() {
 					{recap.year} in coffee
 				</h1>
 				<p className="mt-1.5 text-base text-ink-soft sm:mt-3">
-					{count(recap.cups, "cup")}, {count(recap.coffees, "coffee")},{" "}
-					{weight(recap.grams)} of beans.
+					{[
+						count(recap.cups, "cup"),
+						count(recap.coffees, "coffee"),
+						recap.grams > 0 &&
+							`${recap.allWeighed ? "" : "at least "}${weight(recap.grams)} of beans`,
+					]
+						.filter(Boolean)
+						.join(", ")}
+					.
 				</p>
 			</JournalCloth>
 			<RecapBody recap={recap} />
