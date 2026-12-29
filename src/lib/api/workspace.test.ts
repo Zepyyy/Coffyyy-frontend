@@ -16,7 +16,7 @@ import {
 } from "./snapshotSchema";
 
 const snapshot: WorkspaceSnapshot = {
-	schemaVersion: 4,
+	schemaVersion: 5,
 	beans: [
 		{
 			localId: "bean-1",
@@ -360,7 +360,7 @@ describe("workspace snapshot seam", () => {
 			})),
 		};
 		const upgraded = upgradeSnapshot(v3);
-		expect(upgraded.schemaVersion).toBe(4);
+		expect(upgraded.schemaVersion).toBe(5);
 		expect(upgraded.beans[0]).toMatchObject({
 			origin: ["Ethiopia", "Costa Rica"],
 			region: ["Yirgacheff"],
@@ -384,6 +384,21 @@ describe("workspace snapshot seam", () => {
 		};
 		await replaceLocalSnapshot(bagged);
 		expect(snapshotHash(await readLocalSnapshot())).toBe(snapshotHash(bagged));
+	});
+
+	it("carries a chosen crest through a pull and a push, from v4 on", async () => {
+		const v4 = { ...withRecipe, schemaVersion: 4 as const };
+		expect(upgradeSnapshot(v4)).toEqual(withRecipe);
+		const crested = {
+			...withRecipe,
+			beans: withRecipe.beans.map((bean) => ({
+				...bean,
+				// A drawing from a newer client is kept, not dropped.
+				crest: { drawing: "durian", cloth: "iris" },
+			})),
+		};
+		await replaceLocalSnapshot(crested);
+		expect(snapshotHash(await readLocalSnapshot())).toBe(snapshotHash(crested));
 	});
 
 	it("preserves flat recipes and their links when upgrading v2", async () => {
@@ -428,7 +443,7 @@ describe("workspace snapshot seam", () => {
 	it("upgrades v1 snapshots non-destructively", () => {
 		const upgraded = upgradeSnapshot(v1);
 		validateSnapshot(upgraded);
-		expect(upgraded.schemaVersion).toBe(4);
+		expect(upgraded.schemaVersion).toBe(5);
 		expect(upgraded.recipes).toEqual([]);
 		expect(upgraded.machines.map((m) => m.method)).toEqual([
 			"espresso",
@@ -453,7 +468,7 @@ describe("workspace snapshot seam", () => {
 		await replaceLocalSnapshot(v1);
 		const brew = await db.Brews.get({ localId: "b-v60" });
 		expect(brew).toMatchObject({ method: "pour-over", brewWeight: 250 });
-		expect((await readLocalSnapshot()).schemaVersion).toBe(4);
+		expect((await readLocalSnapshot()).schemaVersion).toBe(5);
 	});
 
 	it("saves a running V60 after snapshot remapping and retries the same brew", async () => {

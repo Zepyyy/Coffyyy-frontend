@@ -27,7 +27,7 @@ const bean = (localId, name) => ({
 	finished: false,
 });
 const journal = () => ({
-	schemaVersion: 4,
+	schemaVersion: 5,
 	beans: [bean("guji", "Guji Natural"), bean("huila", "Huila")],
 	machines: [
 		{

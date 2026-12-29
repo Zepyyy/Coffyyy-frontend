@@ -93,10 +93,10 @@ export function newestFirst(a: { date: Date }, b: { date: Date }) {
 /** Narrows free-form UI input to a contract enum, e.g. the "?" chip to "". */
 export function oneOf<T extends string>(
 	values: ReadonlyArray<T>,
-	value: string,
+	value: string | undefined,
 	fallback: T,
 ): T {
-	return (values as ReadonlyArray<string>).includes(value)
+	return (values as ReadonlyArray<string>).includes(value as string)
 		? (value as T)
 		: fallback;
 }

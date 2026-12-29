@@ -1,4 +1,6 @@
+import type { Crest } from "@/lib/crests";
 import type { Beans } from "@/types/BeanTypes";
+import { DRAWING_SIZE } from "@/components/crest/drawings";
 import { currentDress, type Dress } from "./dress";
 import { placeLabel, shortPlace } from "@/lib/origins";
 
@@ -79,7 +81,12 @@ function wrappedText(
 		[3, preferredSize * 0.45, false],
 		[3, 18, true],
 	] as const) {
-		for (size = preferredSize; size >= floor; size -= 2) {
+		// Three lines are set smaller, to leave room for what is under them.
+		for (
+			size = preferredSize * (maxLines === 3 ? 0.76 : 1);
+			size >= floor;
+			size -= 2
+		) {
 			setSize(size);
 			for (let count = 1; count <= Math.min(maxLines, words.length); count++) {
 				const found = balanced(count, allowOrphan);
@@ -98,6 +105,7 @@ function wrappedText(
 
 function material(
 	bean: Beans,
+	crest: Crest,
 	face: Face,
 	status: string,
 	dress: Dress,
@@ -106,7 +114,7 @@ function material(
 	canvas.width = textureWidth;
 	canvas.height = textureHeight;
 	const ctx = canvas.getContext("2d")!;
-	const ink = dress.ink(bean.dominantNote);
+	const ink = dress.ink(crest);
 	const { dark, light } = dress;
 	const w = canvas.width;
 	const h = canvas.height;
@@ -156,9 +164,22 @@ function material(
 		ctx.fillText(brand, 43, 103, 298);
 		ctx.fillRect(43, 121, 298, 1);
 		ctx.fillStyle = ink.title;
-		wrappedText(ctx, bean.name || "Unnamed bean", 192, 298, 60, dress);
+		const nameEnd = wrappedText(
+			ctx,
+			bean.name || "Unnamed bean",
+			192,
+			298,
+			60,
+			dress,
+		);
 
-		dress.decorate(ctx, ink, bean);
+		// As large as the name leaves room for, in the lower corner.
+		const size = Math.min(160, 394 - nameEnd - 14);
+		ctx.save();
+		ctx.translate(345 - size, 394 - size);
+		ctx.scale(size / DRAWING_SIZE, size / DRAWING_SIZE);
+		dress.decorate(ctx, ink, bean, crest);
+		ctx.restore();
 
 		ctx.fillStyle = ink.small;
 		ctx.fillRect(43, 402, 298, 1);
@@ -222,10 +243,15 @@ function material(
 	return { artwork: canvas, face };
 }
 
-export function createPouch(bean: Beans, back: boolean, status = "") {
+export function createPouch(
+	bean: Beans,
+	crest: Crest,
+	back: boolean,
+	status = "",
+) {
 	const faces: Face[] = back ? ["right", "back"] : ["front", "left"];
 	const dress = currentDress();
-	return faces.map((face) => material(bean, face, status, dress));
+	return faces.map((face) => material(bean, crest, face, status, dress));
 }
 
 function vertex(face: Face, u: number, v: number, angle: number): Vertex {

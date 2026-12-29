@@ -44,6 +44,7 @@ const BEAN_FIELDS: Record<keyof Omit<SnapshotBean, "localId">, true> = {
 	designation: true,
 	finished: true,
 	bags: true,
+	crest: true,
 };
 const MACHINE_FIELDS: Record<keyof Omit<SnapshotMachine, "localId">, true> = {
 	name: true,

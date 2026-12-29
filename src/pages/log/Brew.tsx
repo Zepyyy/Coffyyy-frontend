@@ -91,6 +91,7 @@ import {
 import type { Brews } from "@/types/BrewTypes";
 import type { Recipes } from "@/types/RecipeTypes";
 import { placeLabel } from "@/lib/origins";
+import { byVerdict } from "@/lib/verdict";
 
 const METHOD_OPTIONS = BREW_METHODS.map((value) => methodOption(value));
 const INITIAL: BrewLogForm = {
@@ -152,6 +153,7 @@ export default function BrewLog() {
 	const { key: visit } = useLocation();
 	const [lastVisit, setLastVisit] = useState(visit);
 	const [beanSearch, setBeanSearch] = useState("");
+	const [showEmpty, setShowEmpty] = useState(false);
 	const [notesOpen, setNotesOpen] = useState(false);
 	const [brewerOpen, setBrewerOpen] = useState(false);
 	const [beanOpen, setBeanOpen] = useState(false);
@@ -754,15 +756,24 @@ export default function BrewLog() {
 
 	const filteredBeans = useMemo(() => {
 		const q = beanSearch.trim().toLowerCase();
-		if (!q) return beans;
+		// A search looks through empty bags too.
+		if (!q)
+			return beans
+				.filter((b) => showEmpty || !b.finished || b.id === form.beanId)
+				.sort(
+					(a, b) =>
+						Number(Boolean(a.finished)) - Number(Boolean(b.finished)) ||
+						byVerdict(a, b),
+				);
 		return beans.filter((b) =>
-			[b.name, placeLabel(b)]
+			[b.name, b.brand, placeLabel(b), ...(b.flavors ?? [])]
 				.filter(Boolean)
 				.join(" ")
 				.toLowerCase()
 				.includes(q),
 		);
-	}, [beanSearch, beans]);
+	}, [beanSearch, beans, form.beanId, showEmpty]);
+	const emptyCount = beans.filter((b) => b.finished).length;
 
 	const selectedBean = beans.find((b) => b.id === form.beanId);
 	const isEmpty = beans.length === 0;
@@ -1145,7 +1156,7 @@ export default function BrewLog() {
 										) : (
 											<>
 												{beans.length > 8 && (
-													<label className="relative block max-w-xs">
+													<label className="relative mb-3 block max-w-xs">
 														<Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground/60" />
 														<input
 															className="h-9 w-full rounded-lg border border-line-strong bg-paper pl-9 pr-3 font-sans text-sm placeholder:text-ink-faint focus:outline-none focus:ring-1 focus:ring-dye/60"
@@ -1160,16 +1171,7 @@ export default function BrewLog() {
 													{filteredBeans.map((beanInfo) => (
 														<BeanSelectorCard
 															key={beanInfo.id}
-															bean={{
-																id: beanInfo.id,
-																name: beanInfo.name,
-																origin: beanInfo.origin,
-																region: beanInfo.region,
-																dominantNote: beanInfo.dominantNote,
-																process: beanInfo.process,
-																roastLevel: beanInfo.roastLevel,
-																variety: beanInfo.variety,
-															}}
+															bean={beanInfo}
 															selected={form.beanId === beanInfo.id}
 															onClick={() => {
 																selectBean(beanInfo.id);
@@ -1181,7 +1183,19 @@ export default function BrewLog() {
 														/>
 													))}
 												</div>
-												{!isEmpty && filteredBeans.length === 0 && (
+												{!beanSearch.trim() && !showEmpty && emptyCount > 0 && (
+													<button
+														type="button"
+														className="group inline-flex min-h-11 items-center text-[15px] font-medium text-ink-soft hover:text-foreground"
+														onClick={() => setShowEmpty(true)}
+													>
+														<span className="word-link">
+															Show {emptyCount} empty{" "}
+															{emptyCount === 1 ? "bag" : "bags"}
+														</span>
+													</button>
+												)}
+												{beanSearch.trim() && filteredBeans.length === 0 && (
 													<p className="font-sans text-sm text-muted-foreground">
 														No bean matches “{beanSearch}”.
 													</p>

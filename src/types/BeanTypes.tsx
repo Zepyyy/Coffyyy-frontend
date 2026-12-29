@@ -7,17 +7,6 @@ export type Beans = Omit<SnapshotBean, "localId"> & {
 	id: number;
 	localId?: string;
 };
-export type BeanCardProps = {
-	id: number;
-	name: string;
-	origin: string[];
-	region?: string[];
-	dominantNote: Beans["dominantNote"];
-	process?: string[];
-	roastLevel?: number;
-	variety?: string[];
-	status?: Beans["status"];
-};
 
 export type BeanForm = {
 	name: string;
@@ -33,6 +22,8 @@ export type BeanForm = {
 	variety: string[];
 	dominantNote: string;
 	flavors: string[];
+	/** What you chose for its bag; its flavours choose the rest. */
+	crest: NonNullable<SnapshotBean["crest"]>;
 };
 
 export type BeanSuggestions = {

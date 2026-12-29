@@ -12,14 +12,10 @@ import {
 	weightsLabel,
 } from "@/lib/brewFormat";
 import { formatRatio, methodConfig } from "@/lib/brewMethods";
+import BeanSwatch from "@/components/crest/BeanSwatch";
 import { MethodIcon } from "@/components/method/MethodMarks";
 import { methodInkClass } from "@/lib/methodIdentity";
-import {
-	cn,
-	formatExtractionTime,
-	formatMoment,
-	getColorSwatch,
-} from "@/lib/utils";
+import { cn, formatExtractionTime, formatMoment } from "@/lib/utils";
 import type { Beans } from "@/types/BeanTypes";
 import type { Brews } from "@/types/BrewTypes";
 import type { Recipes } from "@/types/RecipeTypes";
@@ -253,13 +249,7 @@ export const BrewLedgerRow = memo(function BrewLedgerRow({
 			>
 				{showBean ? (
 					<span className="col-span-full flex min-w-0 items-center gap-2 font-sans text-sm text-foreground sm:col-span-1">
-						<span
-							className={cn(
-								"h-2.5 w-4 shrink-0",
-								getColorSwatch(bean?.dominantNote).stripe,
-							)}
-							aria-hidden
-						/>
+						<BeanSwatch beanId={bean?.id} className="h-2.5 w-4" />
 						<span className={brewerScoped ? "min-w-0 break-words" : "truncate"}>
 							{bean?.name ?? "Unknown bean"}
 						</span>
