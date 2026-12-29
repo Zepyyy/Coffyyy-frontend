@@ -116,6 +116,8 @@ try {
 				"/home",
 				"/history",
 				"/recap",
+				"/stats",
+				"/beans/101/edit",
 				"/library",
 				"/library?tab=recipes",
 				"/library?tab=machines",

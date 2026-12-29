@@ -10,6 +10,28 @@ async function updateBeanById(bean: Partial<Beans>, id: number) {
 	return db.Beans.update(id, bean);
 }
 
+/** Corrects a bean's details. Returns the reason when it can't. */
+async function editBean(
+	changes: Partial<Beans>,
+	id: number,
+): Promise<Error | null> {
+	try {
+		return await db.transaction("rw", db.Beans, async () => {
+			if (!(await db.Beans.get(id)))
+				return new Error("This bean is no longer in your library.");
+			if (changes.name !== undefined) {
+				const taken = await db.Beans.where("name").equals(changes.name).first();
+				if (taken && taken.id !== id)
+					return new Error(`Another bean is already called ${changes.name}.`);
+			}
+			await db.Beans.update(id, changes);
+			return null;
+		});
+	} catch (error) {
+		return error instanceof Error ? error : new Error(String(error));
+	}
+}
+
 /** Roast date, empty, or another bag. Returns 0 when the bean is gone. */
 async function changeBeanBags(change: BagChange, id: number) {
 	return db.transaction("rw", [db.Beans, db.Brews], async () => {
@@ -102,6 +124,7 @@ async function linkBrewToRecipe(brewId: number, recipeId: number | undefined) {
 
 export {
 	changeBeanBags,
+	editBean,
 	linkBrewToRecipe,
 	updateBeanById,
 	updateBrewById,
