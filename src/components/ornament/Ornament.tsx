@@ -1,10 +1,19 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { backgroundFrame } from "@/components/grain/engine";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useReducedMotion } from "@/hooks/useReducedMotion";
 import { cn } from "@/lib/utils";
 import type { LookId } from "@/looks/looks";
-import { makeWork } from "./draw";
+import EmeraldCherry, {
+	type Hanging,
+} from "@/components/emerald/EmeraldCherry";
+import {
+	type Garden,
+	isLoose,
+	plant,
+	uproot,
+} from "@/components/emerald/garden";
+import { makeWork, type Work } from "./draw";
 import type { Ground } from "./inks";
 import type { Piece } from "./types";
 
@@ -47,6 +56,7 @@ function Drawn({
 	const reduced = useReducedMotion();
 	const moving = animated ?? !reduced;
 	const settings = useRef(moving);
+	const [hanging, setHanging] = useState<Hanging | null>(null);
 	useEffect(() => {
 		settings.current = moving;
 	}, [moving]);
@@ -58,6 +68,25 @@ function Drawn({
 		if (!element || !box || !ctx) return;
 		let frame = 0;
 		let size = "";
+		let garden: Garden | null = null;
+		/** Whitework's branches can be dyed, starting from their cherry. */
+		const tend = (work: Work, ratio: number, growing: boolean) => {
+			if (garden) uproot(garden);
+			garden = null;
+			if (!work.planting || (piece !== "cover" && piece !== "margins")) return;
+			garden = plant({
+				canvas: element,
+				ctx,
+				planting: work.planting,
+				side,
+				ratio,
+				growing,
+			});
+			if (!growing) hang();
+		};
+		const hang = () => {
+			if (garden?.cherry) setHanging({ garden, cherry: garden.cherry });
+		};
 		const draw = () => {
 			const W = box.clientWidth;
 			const H = box.clientHeight;
@@ -78,13 +107,16 @@ function Drawn({
 				gutter: W < 640 ? 0 : backgroundFrame(W, { x: 0, y: 0, w: W, h: H }).x,
 				accent,
 				ratio,
+				loose: isLoose(),
 			});
 			if (!work) return;
 			const key = `${look} ${piece}`;
 			if (!first || !settings.current || (!replay && made.has(key))) {
 				work.advance(ctx, 0, 1);
+				tend(work, ratio, false);
 				return;
 			}
+			tend(work, ratio, true);
 			let done = 0;
 			let start = 0;
 			const step = (now: number) => {
@@ -93,7 +125,11 @@ function Drawn({
 				work.advance(ctx, done, t);
 				done = t;
 				if (t < 1) frame = requestAnimationFrame(step);
-				else made.add(key);
+				else {
+					made.add(key);
+					if (garden) garden.growing = false;
+					hang();
+				}
 			};
 			frame = requestAnimationFrame(step);
 		};
@@ -102,17 +138,22 @@ function Drawn({
 		return () => {
 			observer.disconnect();
 			cancelAnimationFrame(frame);
+			if (garden) uproot(garden);
+			setHanging(null);
 		};
 	}, [piece, ground, accent, look, side, replay]);
 
 	return (
-		<canvas
-			ref={canvas}
-			aria-hidden
-			className={cn(
-				"pointer-events-none absolute inset-0 size-full",
-				className,
-			)}
-		/>
+		<>
+			<canvas
+				ref={canvas}
+				aria-hidden
+				className={cn(
+					"pointer-events-none absolute inset-0 size-full",
+					className,
+				)}
+			/>
+			{hanging && <EmeraldCherry {...hanging} still={!moving} />}
+		</>
 	);
 }
