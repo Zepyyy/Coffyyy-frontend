@@ -2,7 +2,9 @@ import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router";
 import { deleteBeanById } from "@/db/crud/delete";
 import { verdictOption } from "@/lib/verdict";
+import { useCrest } from "@/contexts/crest-context";
 import { useTheme } from "@/contexts/ThemeContext";
+import type { Crest } from "@/lib/crests";
 import type { Beans } from "@/types/BeanTypes";
 import type { BeanDialInState } from "@/types/BrewTypes";
 import { currentDress } from "./packaging/dress";
@@ -13,7 +15,12 @@ let renderQueue = Promise.resolve();
 // Rendered bags outlive the page, so returning to the Library is instant.
 const rendered = new Map<string, string>();
 
-function bagKey(coffee: Beans, back: boolean, status = "") {
+function bagKey(
+	coffee: Beans,
+	crest: Crest | undefined,
+	back: boolean,
+	status = "",
+) {
 	return JSON.stringify([
 		// The look and its side, as ThemeProvider dressed the document.
 		document.documentElement.dataset.look,
@@ -28,7 +35,7 @@ function bagKey(coffee: Beans, back: boolean, status = "") {
 		coffee.process,
 		coffee.flavors,
 		coffee.roastLevel,
-		coffee.dominantNote,
+		crest,
 		back,
 	]);
 }
@@ -43,11 +50,12 @@ function remember(key: string, url: string) {
 
 function bagImage(
 	coffee: Beans,
+	crest: Crest,
 	back: boolean,
 	signal: AbortSignal,
 	status = "",
 ) {
-	const key = bagKey(coffee, back, status);
+	const key = bagKey(coffee, crest, back, status);
 	const cached = rendered.get(key);
 	if (cached) return Promise.resolve(cached);
 	const draw = async () => {
@@ -66,7 +74,7 @@ function bagImage(
 		canvas.height = Math.round(455 * scale);
 		drawPouch(
 			canvas,
-			createPouch(coffee, back, status),
+			createPouch(coffee, crest, back, status),
 			back ? Math.PI + 0.17 : 0.17,
 		);
 		const blob = await new Promise<Blob | null>((resolve) =>
@@ -87,13 +95,25 @@ function bagImage(
 }
 
 /** A bean's bag on its own, front face (the bean page's portrait). */
-export function CoffeeBag({ coffee }: { coffee: Beans }) {
+export function CoffeeBag({
+	coffee,
+	crest: tried,
+}: {
+	coffee: Beans;
+	/** To try one on that is not saved yet. */
+	crest?: Crest;
+}) {
 	const { look, theme } = useTheme();
-	const [url, setUrl] = useState(() => rendered.get(bagKey(coffee, false)));
+	const saved = useCrest(coffee.id);
+	const crest = tried ?? saved;
+	const [url, setUrl] = useState(() =>
+		rendered.get(bagKey(coffee, crest, false)),
+	);
 	// A new look is a new bag.
 	useEffect(() => {
+		if (!crest) return;
 		const controller = new AbortController();
-		void bagImage(coffee, false, controller.signal).then(
+		void bagImage(coffee, crest, false, controller.signal).then(
 			(next) => {
 				if (next) setUrl(next);
 			},
@@ -102,7 +122,7 @@ export function CoffeeBag({ coffee }: { coffee: Beans }) {
 			},
 		);
 		return () => controller.abort();
-	}, [coffee, look, theme]);
+	}, [coffee, crest, look, theme]);
 	return url ? (
 		<img
 			src={url}
@@ -122,6 +142,7 @@ function PackedBag({
 	dialedIn?: boolean;
 }) {
 	const { look, theme } = useTheme();
+	const crest = useCrest(coffee.id);
 	const button = useRef<HTMLButtonElement>(null);
 	const lifetime = useRef<AbortController>(null);
 	const name = coffee.name || "Unnamed bean";
@@ -131,9 +152,11 @@ function PackedBag({
 	]
 		.filter(Boolean)
 		.join(" · ");
-	const [front, setFront] = useState(() => rendered.get(bagKey(coffee, false)));
+	const [front, setFront] = useState(() =>
+		rendered.get(bagKey(coffee, crest, false)),
+	);
 	const [back, setBack] = useState(() =>
-		rendered.get(bagKey(coffee, true, status)),
+		rendered.get(bagKey(coffee, crest, true, status)),
 	);
 	const [flipped, setFlipped] = useState(false);
 	const [pending, setPending] = useState(false);
@@ -143,15 +166,16 @@ function PackedBag({
 
 	// A new look is a new bag.
 	useEffect(() => {
+		if (!crest) return;
 		const controller = new AbortController();
 		lifetime.current = controller;
-		setBack(rendered.get(bagKey(coffee, true, status)));
+		setBack(rendered.get(bagKey(coffee, crest, true, status)));
 		const target = button.current;
 		const observer = new IntersectionObserver(
 			([entry]) => {
 				if (!entry.isIntersecting) return;
 				observer.disconnect();
-				void bagImage(coffee, false, controller.signal).then(
+				void bagImage(coffee, crest, false, controller.signal).then(
 					(url) => {
 						if (url) setFront(url);
 					},
@@ -167,10 +191,10 @@ function PackedBag({
 			controller.abort();
 			observer.disconnect();
 		};
-	}, [coffee, status, look, theme]);
+	}, [coffee, crest, status, look, theme]);
 
 	async function turn() {
-		if (pending || deleting || !lifetime.current) return;
+		if (!crest || pending || deleting || !lifetime.current) return;
 		if (flipped || back) {
 			setConfirmDelete(false);
 			setDeleteError(false);
@@ -180,7 +204,7 @@ function PackedBag({
 		const { signal } = lifetime.current;
 		setPending(true);
 		try {
-			const url = await bagImage(coffee, true, signal, status);
+			const url = await bagImage(coffee, crest, true, signal, status);
 			if (signal.aborted) return;
 			if (!url) {
 				setFlipped(true);
@@ -276,7 +300,10 @@ function PackedBag({
 							) : (
 								<>
 									<Link to={`/beans/${coffee.id}`}>
-										Coffee history<span className="sr-only"> for {name}</span>
+										Details<span className="sr-only"> of {name}</span>
+									</Link>
+									<Link to={`/beans/${coffee.id}/edit`}>
+										Edit<span className="sr-only"> {name}</span>
 									</Link>
 									<button type="button" onClick={() => setConfirmDelete(true)}>
 										Delete<span className="sr-only"> {name}</span>
@@ -293,15 +320,24 @@ function PackedBag({
 }
 
 export default function PackingTable({
+	label,
 	beans,
 	dialInByBean,
+	small = false,
 }: {
+	label: string;
 	beans: Beans[];
+	/** Bags to keep, not to choose from. */
+	small?: boolean;
 	dialInByBean: Map<number, BeanDialInState>;
 }) {
 	return (
 		<div className="pack-table-study" data-grain-quiet>
-			<ul className="pack-table-surface" aria-label="Coffee bags">
+			<ul
+				className="pack-table-surface"
+				data-small={small || undefined}
+				aria-label={label}
+			>
 				{beans.map((coffee) => (
 					<PackedBag
 						key={coffee.id}

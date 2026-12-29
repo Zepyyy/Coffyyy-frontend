@@ -1,79 +1,76 @@
-import { cn, getColorSwatch } from "@/lib/utils";
-import { verdictOption } from "@/lib/verdict";
-import type { BeanCardProps } from "@/types/BeanTypes";
-import { type BeanGlance, starsLabel } from "@/lib/beanPicks";
-import RoastDots from "./RoastDots";
+import type { ReactNode } from "react";
+import CrestMark from "@/components/crest/CrestMark";
+import { useCrest } from "@/contexts/crest-context";
 import { shortPlace } from "@/lib/origins";
+import { cn } from "@/lib/utils";
+import { verdictOption } from "@/lib/verdict";
+import type { Beans } from "@/types/BeanTypes";
 
 /**
- * A bean as a label: its note as a swatch, its name, then what you
- * know of it. Once brewed, its rating and grind take the roast spectrum's place.
+ * A bean as its label: its name in the plain face, which reads faster than the
+ * display one, and its crest beside it, to be found by colour and shape.
  */
 export default function BeanSelectorCard({
 	bean,
 	selected,
 	onClick,
-	glance,
+	record,
+	children,
 }: {
-	bean: BeanCardProps;
+	bean: Beans;
 	selected: boolean;
 	onClick: () => void;
-	/** What the current method's brews say about this bean. */
-	glance?: BeanGlance;
+	/** What its brews say. */
+	record?: string;
+	/** What to do with it, along the foot of the card. */
+	children?: ReactNode;
 }) {
-	const swatch = getColorSwatch(bean.dominantNote);
+	const crest = useCrest(bean.id);
 	const verdict = verdictOption(bean.status);
 
 	return (
-		<button
-			type="button"
-			onClick={onClick}
-			aria-pressed={selected}
+		<div
 			data-active={selected}
 			className={cn(
-				"traced hover-line group flex min-h-40 cursor-pointer flex-col border p-4 text-start",
+				"traced hover-line flex min-w-0 scroll-mt-[calc(5rem+env(safe-area-inset-top))] flex-col border",
 				selected ? "border-dye bg-dye-tint" : "border-line bg-paper-raised",
 			)}
 		>
-			<span className="flex w-full items-center gap-2">
-				<span
-					className={cn("h-2.5 w-4 shrink-0", swatch.stripe)}
-					title={bean.dominantNote ?? undefined}
-					aria-label={bean.dominantNote ?? undefined}
-					role="img"
-				/>
-				<span className="eyebrow truncate">{shortPlace(bean) ?? "Blend"}</span>
-			</span>
-			<span className="mt-1.5 line-clamp-2 font-display text-xl font-semibold leading-tight text-foreground">
-				{bean.name}
-			</span>
-			<span
-				className={cn(
-					"mt-1 w-full truncate text-sm",
-					verdict ? verdict.text : "text-ink-faint",
-				)}
+			<button
+				type="button"
+				onClick={onClick}
+				aria-pressed={selected}
+				className="flex flex-1 cursor-pointer flex-col text-start"
 			>
-				{verdict ? verdict.label : (bean.variety?.join(", ") ?? "")}
-			</span>
-			{glance?.grind != null ? (
-				<span className="mt-auto flex w-full flex-wrap items-baseline justify-between gap-x-2 pt-3 font-data text-[15px] font-semibold tabular-nums">
-					{glance.avgRating != null ? (
-						<span className="text-dye-deep">
-							{starsLabel(glance.avgRating)}
+				<span className="flex w-full flex-1 flex-col px-3 pb-3.5 pt-3 sm:px-4">
+					<span className="flex items-start gap-1.5">
+						<span className="min-w-0 flex-1">
+							<span className="line-clamp-3 text-[17px] font-bold leading-snug text-foreground original:font-display original:text-xl original:font-semibold">
+								{bean.name}
+							</span>
+							<span className="mt-0.5 line-clamp-3 text-sm text-ink-soft sm:line-clamp-2">
+								{bean.flavors?.join(", ") || shortPlace(bean)}
+							</span>
 						</span>
-					) : (
-						<span className="text-sm font-normal text-ink-faint">unrated</span>
-					)}
-					<span className="text-foreground">
-						<span className="text-sm font-normal text-ink-soft">grind </span>
-						{glance.grind}
+						<CrestMark
+							crest={crest}
+							loved={bean.status === "Excellent"}
+							className="-mr-1.5 h-14 sm:h-16"
+						/>
 					</span>
+					{(verdict || record) && (
+						<span className="mt-auto pt-2.5 text-sm text-ink-soft">
+							{verdict && (
+								<span className={cn("block font-semibold", verdict.text)}>
+									{verdict.label}
+								</span>
+							)}
+							{record}
+						</span>
+					)}
 				</span>
-			) : (
-				<span className="mt-auto pt-3 text-ink-faint">
-					<RoastDots level={bean.roastLevel} />
-				</span>
-			)}
-		</button>
+			</button>
+			{children}
+		</div>
 	);
 }

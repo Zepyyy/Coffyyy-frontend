@@ -1,9 +1,10 @@
 import { ChevronDown } from "lucide-react";
 import PageTitle from "@/components/layout/PageTitle";
-import { useState } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useLocation, useNavigate, useParams } from "react-router";
 import { Button } from "@/components/ui/button";
-import BeanLivePreview from "@/components/log/BeanLivePreview";
+import BagPreview from "@/components/log/BagPreview";
+import CrestPicker from "@/components/log/CrestPicker";
 import MultiChips from "@/components/log/MultiChoiceChips";
 import OptionChips from "@/components/log/OptionChips";
 import SingleChoiceChips from "@/components/log/SingleChoiceChips";
@@ -13,7 +14,11 @@ import {
 	beanDominantNoteValues,
 } from "@/lib/api/schema.gen";
 import { addBean, editBean } from "@/lib/data";
-import { useBean, useBeanSuggestions } from "@/hooks/api/useBeans";
+import {
+	useBean,
+	useBeanSuggestions,
+	useLoadedBeans,
+} from "@/hooks/api/useBeans";
 import Notice from "@/components/ui/Notice";
 import {
 	DEFAULT_BOTANICS,
@@ -21,6 +26,7 @@ import {
 	DEFAULT_DOMINANT_NOTES,
 } from "@/lib/defaults";
 import { dayKey } from "@/lib/bags";
+import { beanCrests } from "@/lib/crests";
 import { countryNames } from "@/lib/origins";
 import { inputClass } from "@/components/log/formStyles";
 import { validateRequiredFields } from "@/lib/formValidation";
@@ -40,6 +46,7 @@ const INITIAL: BeanForm = {
 	variety: [],
 	dominantNote: "",
 	flavors: [],
+	crest: {},
 };
 
 function formFromBean(bean: Beans): BeanForm {
@@ -57,6 +64,7 @@ function formFromBean(bean: Beans): BeanForm {
 		variety: bean.variety ?? [],
 		dominantNote: bean.dominantNote ?? "",
 		flavors: bean.flavors ?? [],
+		crest: bean.crest ?? {},
 	};
 }
 
@@ -75,6 +83,7 @@ function coffeeFromForm(form: BeanForm) {
 		roastLevel: Number.isFinite(roast) && roast > 0 ? roast : -1,
 		dominantNote: oneOf(beanDominantNoteValues, form.dominantNote, ""),
 		flavors: form.flavors,
+		crest: Object.keys(form.crest).length > 0 ? form.crest : undefined,
 	};
 }
 
@@ -95,6 +104,27 @@ function StepHeading({ title, hint }: { title: string; hint: string }) {
 			</span>
 		</div>
 	);
+}
+
+/** The bean as the form has it. A new one comes after all the others. */
+function useDraft(form: BeanForm, bean: Beans | undefined) {
+	const beans = useLoadedBeans();
+	return useMemo(() => {
+		const coffee: Beans = {
+			rating: 0,
+			status: "",
+			finished: false,
+			...bean,
+			...coffeeFromForm(form),
+			id: bean?.id ?? Number.MAX_SAFE_INTEGER,
+			name: form.name.trim() || "Bean name",
+		};
+		const others = beans?.filter(({ id }) => id !== coffee.id);
+		return {
+			coffee,
+			crest: others && beanCrests([...others, coffee]).get(coffee.id),
+		};
+	}, [form, bean, beans]);
 }
 
 /** `/log/bean` adds a bean; `/beans/4/edit` edits that one. */
@@ -133,6 +163,14 @@ function BeanLogForm({ bean }: { bean?: Beans }) {
 	const [moreOpen, setMoreOpen] = useState(bean != null);
 
 	const suggestions = useBeanSuggestions();
+	const { coffee, crest } = useDraft(form, bean);
+
+	// The router looks for `#bag` before the bean has loaded.
+	const bag = useRef<HTMLElement>(null);
+	const { hash } = useLocation();
+	useEffect(() => {
+		if (hash === "#bag") bag.current?.scrollIntoView();
+	}, [hash]);
 
 	function clearFieldError(field: keyof BeanForm) {
 		setFieldErrors((prev) => {
@@ -255,10 +293,10 @@ function BeanLogForm({ bean }: { bean?: Beans }) {
 				{bean && <PageTitle className="lg:hidden">Edit bean</PageTitle>}
 				<aside className="space-y-6 lg:sticky lg:top-20 lg:self-start lg:block hidden">
 					<PageTitle>{bean ? "Edit bean" : "Add a bean"}</PageTitle>
-					<BeanLivePreview form={form} />
+					<BagPreview coffee={coffee} crest={crest} />
 					{!bean && (
 						<p className="font-sans text-xs text-muted-foreground">
-							This is the library card you're filling in. The details can wait.
+							This is the bag you're filling in. The details can wait.
 						</p>
 					)}
 					{Object.keys(fieldErrors).length > 0 && (
@@ -396,6 +434,20 @@ function BeanLogForm({ bean }: { bean?: Beans }) {
 									onToggle={(v) => toggleItem("flavors", v)}
 									placeholder="e.g. Blueberry, Dark chocolate…"
 									requiredField={fieldErrors.flavors}
+								/>
+							</div>
+						</section>
+
+						<section ref={bag} id="bag" className="scroll-mt-20 space-y-6">
+							<StepHeading title="Its bag" hint="So you spot it at a glance." />
+							<div className="flex flex-col gap-6 sm:flex-row">
+								<div className="mx-auto w-44 shrink-0 sm:mx-0 sm:w-56 lg:hidden">
+									<BagPreview coffee={coffee} crest={crest} />
+								</div>
+								<CrestPicker
+									crest={crest}
+									chosen={form.crest}
+									onChange={(chosen) => setField("crest", chosen)}
 								/>
 							</div>
 						</section>

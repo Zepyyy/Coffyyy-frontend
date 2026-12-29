@@ -96,28 +96,22 @@ describe("beanGlance", () => {
 });
 
 describe("pickBeans", () => {
-	it("never picks finished or disliked beans, and shelves finished ones last", () => {
+	it("offers open bags by verdict, whatever their cups scored", () => {
 		const result = pickBeans(
 			[
 				bean(1, { finished: true, status: "Excellent" }),
 				bean(2, { status: "Horrible" }),
 				bean(3, { status: "Good" }),
+				bean(4, { status: "Mid" }),
+				bean(5),
+				bean(6, { status: "Excellent" }),
 			],
-			[brew(1, 1, { overallRating: 5 }), brew(2, 1, { overallRating: 5 })],
+			[brew(2, 1, { overallRating: 5 }), brew(6, 1, { overallRating: 1 })],
 			"espresso",
 		);
-		expect(names(result.picks)).toEqual([3]);
-		expect(result.shelf.map((b) => b.id)).toEqual([3, 2, 1]);
-	});
-
-	it("doesn't recommend beans that rated badly", () => {
-		const result = pickBeans(
-			[bean(1), bean(2, { status: "Mid" })],
-			[brew(1, 1, { overallRating: 2 })],
-			"espresso",
-		);
-		expect(result.picks).toEqual([]);
-		expect(result.shelf).toHaveLength(2);
+		expect(names(result.open)).toEqual([6, 3, 5]);
+		expect(names(result.aside)).toEqual([4, 2]);
+		expect(result.shelf.map((b) => b.id)).toEqual([6, 3, 5, 4, 2, 1]);
 	});
 
 	it("trusts several good cups over a single one", () => {
@@ -129,7 +123,7 @@ describe("pickBeans", () => {
 			],
 			"espresso",
 		);
-		expect(names(result.picks)).toEqual([2, 1]);
+		expect(names(result.open)).toEqual([2, 1]);
 	});
 
 	it("breaks ties by the latest brew", () => {
@@ -138,40 +132,24 @@ describe("pickBeans", () => {
 			[brew(1, 6), brew(2, 1)],
 			"espresso",
 		);
-		expect(names(result.picks)).toEqual([2, 1]);
-	});
-
-	it("keeps a place for a bean never tried this way", () => {
-		const loved = [1, 2, 3, 4].map((id) => bean(id, { status: "Excellent" }));
-		const result = pickBeans(
-			[...loved, bean(5)],
-			loved.map((b) => brew(b.id, b.id, { overallRating: 5 })),
-			"espresso",
-		);
-		expect(names(result.picks)).toEqual([1, 2, 5]);
-		expect(result.picks[2]).toMatchObject({
-			untried: true,
-			reason: "Not tried as espresso yet",
-		});
+		expect(names(result.open)).toEqual([2, 1]);
 	});
 
 	it("says only what was logged", () => {
-		const reason = (status: Beans["status"], brews: Brews[]) =>
-			pickBeans([bean(1, { status })], brews, "espresso").picks[0].reason;
+		const record = (brews: Brews[]) =>
+			pickBeans([bean(1)], brews, "espresso").open[0].record;
 		expect(
-			reason("New", [
+			record([
 				brew(1, 1, { overallRating: 4 }),
 				brew(1, 2, { overallRating: 5 }),
 				brew(1, 3),
 			]),
 		).toBe("4.5★ over 2 shots");
-		expect(reason("New", [brew(1, 1, { overallRating: 4 })])).toBe(
+		expect(record([brew(1, 1, { overallRating: 4 })])).toBe(
 			"4★, one shot rated",
 		);
-		expect(reason("New", [brew(1, 1)])).toBe("1 shot, not rated yet");
-		expect(reason("Excellent", [])).toBe(
-			"You love it, not tried as espresso yet",
-		);
+		expect(record([brew(1, 1)])).toBe("1 shot, not rated yet");
+		expect(record([])).toBe("Not tried as espresso yet");
 	});
 
 	it("formats stars without a trailing zero", () => {

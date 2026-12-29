@@ -126,6 +126,61 @@ describe("Dexie version 14 upgrade", () => {
 	});
 });
 
+describe("Dexie version 15 upgrade", () => {
+	afterAll(() => db.close());
+
+	it("leaves an unedited journal equal to its merge base", async () => {
+		db.close();
+		await Dexie.delete("Coffyyy");
+		const legacy = new Dexie("Coffyyy");
+		legacy.version(14).stores({
+			Beans: "++id, localId, name",
+			Machines: "++id, localId, name, method",
+			Brews: "++id, localId, beanId, machineId, recipeId, method, date",
+			Recipes: "++id, localId, method, beanId",
+			Enrollment: "&id, workspaceId, paused",
+		});
+		await legacy.open();
+		const bean = {
+			localId: "genesis",
+			name: "Genesis",
+			rating: 0,
+			roastLevel: 5,
+			origin: ["Ethiopia"],
+			region: ["Yirgacheff"],
+			process: ["Natural"],
+			variety: [],
+			brand: "",
+			flavors: ["Peach"],
+			status: "Good" as const,
+			dominantNote: "Fruity" as const,
+			botanic: "Arabica" as const,
+			designation: "Pure Origin" as const,
+			finished: false,
+			bags: [{ startedAt: "2026-12-01T08:00:00.000Z" }],
+		};
+		await legacy.table("Beans").add({ ...bean });
+		await legacy.table("Enrollment").add({
+			id: "current",
+			baseSnapshot: {
+				schemaVersion: 4,
+				beans: [bean],
+				machines: [],
+				brews: [],
+				recipes: [],
+			},
+			lastSyncedHash: "v4 hash",
+			cloudVersion: 7,
+		});
+		legacy.close();
+
+		await db.open();
+		expect(snapshotHash(await readLocalSnapshot())).toBe(
+			(await db.Enrollment.get("current"))?.lastSyncedHash,
+		);
+	});
+});
+
 describe("Dexie version 13 upgrade", () => {
 	afterAll(() => db.close());
 
@@ -173,7 +228,7 @@ describe("Dexie version 13 upgrade", () => {
 
 		await db.open();
 		const updatedBase = upgradeSnapshot(baseSnapshot);
-		expect(updatedBase.schemaVersion).toBe(4);
+		expect(updatedBase.schemaVersion).toBe(5);
 		expect(await db.Enrollment.get("current")).toMatchObject({
 			baseSnapshot: updatedBase,
 			lastSyncedHash: snapshotHash(updatedBase),

@@ -84,15 +84,43 @@ A method is told apart by its instrument and its ink, everywhere it appears.
 - Rejected: pastel tints (salmon/sky), solid-vs-hairline, edge strips of any
   texture, monogram letters ("Es"/"Po"), captions like "9 bar" on the mark.
 
+## Crests: finding a bean at a glance (2026-12-29)
+
+With 21 beans, the owner could not tell them apart: colour by dominant note gave
+four hues for twenty beans, and the sprig on a bag was random. A bean now wears a
+crest: a drawing and a cloth (`lib/crests.ts`, `lib/cloths.ts`,
+`components/crest/drawings.ts`). The strawberry one, the pear one, on its card,
+its bag and in History.
+
+- White thread on dyed cloth is for bags only. On a page the drawing is sewn
+  small, straight onto the paper, in the bean's own dyed thread. Blocks of colour
+  with a large fruit on Home's cards were tried and rejected (2026-12-29).
+- The flavours choose first. Fruit and flowers come before chocolate, caramel and
+  nuts, which most coffees taste of. Older beans choose first, so a new bean
+  never changes one you know. No flavours: a plain branch in the dominant note's
+  colour.
+- The owner can change either half under "Its bag" on the bean's form, from a
+  closed set of cloths made to stand beside the lavender. No free colour picker.
+- Names of cloths and drawings are stored with the bean and synced. Add to them,
+  never rename one.
+- Each drawing is told apart by its outline.
+- On cards the name is set in the text face; the display face is slower to scan.
+
+## Home offers, the Library keeps
+
+Home shows only open bags, best verdict first, with their grind and a way to
+brew. "Meh" and "Not for me" are one quiet line under them; empty bags are in the
+Library, after the open ones. A bean's notes open right under its row, never at
+the foot of the page.
+
 ## Stitch marks (approved 2026-11-29)
 
 The small reward for looking closely: a tiny satin-stitch embroidery, drawn
-thread by thread. Each theme has its own (`packaging/dress.ts`), all sprigs so far.
+thread by thread. Crests, above, are the one kind that carries meaning.
 
 - Engraving says what a thing is (its method, its instrument). A stitch mark
   only adds care; it never carries meaning a person needs.
-- One per object, at printer's-mark size, placed like a maker's mark
-  (a bag's lower corner). Never the subject, never a pattern or border.
+- One per object, placed like a maker's mark (a bag's lower corner). Never the subject, never a pattern or border.
 - Directional satin stitches with a shadow pass and highlight threads, in
   muted thread colours; lightened on dark grounds.
 - In use: bags, empty states, the accent on a bag marked "Love it" (Whitework).
@@ -140,13 +168,13 @@ Bags and brewers stand on the journal paper on one hairline counter line,
 no backdrop panels. Brewers are engravings in their method ink at one shared
 millimetre scale (an espresso machine is taller than a bag, a moka pot about
 half), captioned with their tilted method stamp. A bag is printed in its
-bean's colour family, the same hue as the bean's square on Home and History.
+bean's crest: that cloth, that drawing.
 Turning a bag never moves the page: the space for its actions under each
 counter is always reserved. The bean page shows the same bag on the same line.
 
 ## One colour per meaning
 
-- Bean: its note colour (square on cards, the bag's print).
+- Bean: its crest's cloth (cards, swatches, the bag's print).
 - Method: its ink (engravings, stamps, the ratio).
 - Taste and rating: the theme's `dye` (stars, the taste compass, rating by grind).
 

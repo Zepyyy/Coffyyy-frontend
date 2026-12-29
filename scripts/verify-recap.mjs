@@ -96,7 +96,7 @@ async function check(width, height) {
 
 	// The recap: always from History, from Home in December and January.
 	await page.goto(`${BASE}/home`);
-	await page.getByRole("heading", { name: "Beans", exact: true }).waitFor();
+	await page.getByRole("heading", { name: "What to brew" }).waitFor();
 	const offer = page.getByRole("link", { name: /^Your \d+ in coffee/ });
 	if (inSeason) await offer.waitFor();
 	else assert.equal(await offer.count(), 0);

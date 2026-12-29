@@ -4,7 +4,7 @@ import BrewFeedback from "@/components/feedback/BrewFeedback";
 import { Button } from "@/components/ui/button";
 import SteamCup from "@/components/ui/SteamCup";
 import type { ShotAdvice } from "@/lib/espresso";
-import type { BeanCardProps } from "@/types/BeanTypes";
+import type { Beans } from "@/types/BeanTypes";
 import type { Brews } from "@/types/BrewTypes";
 
 /** A next step after saving: a silver-ruled row, what it is for on the right. */
@@ -49,7 +49,7 @@ export default function SavedBrew({
 	onAnother,
 }: {
 	brew: Brews;
-	bean: BeanCardProps | undefined;
+	bean: Beans | undefined;
 	advice?: ShotAdvice | null;
 	onAnother: () => void;
 }) {

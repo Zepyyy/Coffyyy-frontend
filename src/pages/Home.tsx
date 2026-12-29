@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useState } from "react";
 import { Link, useSearchParams } from "react-router";
 import Panorama from "@/components/grain/Panorama";
 import MethodEngraving from "@/components/method/MethodEngraving";
@@ -9,25 +9,18 @@ import { isPanorama } from "@/components/grain/creatures";
 import { useActiveBackground } from "@/components/grain/useActiveBackground";
 import JournalPage from "@/components/layout/JournalPage";
 import { readBrewSelection } from "@/components/log/brewSelection";
-import BeanSelectorCard from "@/components/home/BeanSelectorCard";
-import BestBrewPanel from "@/components/home/BestBrewPanel";
+import BeanShelf from "@/components/home/BeanShelf";
 import JournalCloth from "@/components/home/JournalCloth";
 import JournalGreeting from "@/components/home/JournalGreeting";
-import NoBrewsPanel from "@/components/home/NoBrewsPanel";
 import PendingTasting from "@/components/home/PendingTasting";
-import WhatToBrew from "@/components/home/WhatToBrew";
-import AddCard from "@/components/library/AddCard";
 import Notice from "@/components/ui/Notice";
-import { useBeanPicks, useShelfInsights } from "@/hooks/api/useBeanPicks";
+import { useBeanPicks } from "@/hooks/api/useBeanPicks";
 import { useLoadedBeans } from "@/hooks/api/useBeans";
 import { useLatestUnratedBrew, useRecentBrews } from "@/hooks/api/useBrews";
 import { useCupsIn } from "@/hooks/api/useRecap";
-import { useBrewCountForBeanId } from "@/hooks/api/useStats";
-import type { BeanPicks } from "@/lib/beanPicks";
 import { readSession } from "@/components/log/brewSession";
 import { readShotSession } from "@/components/log/shotSession";
 import { recapSeason } from "@/lib/recap";
-import { isBrewMethod } from "@/lib/brewMethods";
 import {
 	dismissFeedbackBrew,
 	getDismissedFeedbackBrewIds,
@@ -73,133 +66,6 @@ function dailyLine(
 		),
 	);
 	return `It's been ${days} days since the last brew.`;
-}
-
-/**
- * Brings the opened bean's panel into view after a tap, only when little of it
- * shows. `shownId` is the bean the panel has data for.
- */
-function useRevealPanel(shownId: number | undefined) {
-	const panel = useRef<HTMLDivElement>(null);
-	const wanted = useRef<number | null>(null);
-	useEffect(() => {
-		if (wanted.current == null || wanted.current !== shownId) return;
-		if (!panel.current) return;
-		wanted.current = null;
-		const { top } = panel.current.getBoundingClientRect();
-		if (top < window.innerHeight * 0.45) return;
-		const reduced = window.matchMedia(
-			"(prefers-reduced-motion: reduce)",
-		).matches;
-		panel.current.scrollIntoView({
-			block: "start",
-			behavior: reduced ? "instant" : "smooth",
-		});
-	});
-	return {
-		panel,
-		reveal: (id: number | null) => {
-			wanted.current = id;
-		},
-	};
-}
-
-function BeanSection({
-	shelf,
-	glances,
-	method,
-}: Pick<BeanPicks, "shelf" | "glances" | "method">) {
-	const [searchParams, setSearchParams] = useSearchParams();
-	const selectedBeanId = Number(searchParams.get("bean")) || undefined;
-
-	// Unset = the method you brew with, or the bean's latest if it has none.
-	const methodParam = searchParams.get("method");
-	const selectedMethod = isBrewMethod(methodParam) ? methodParam : method;
-
-	const answer = useShelfInsights(selectedBeanId, selectedMethod);
-	const settled = answer != null && answer.beanId === selectedBeanId;
-	const beanInsights = answer?.insights;
-	const brewCount = useBrewCountForBeanId(selectedBeanId);
-	const selectedBean = shelf.find((b) => b.id === selectedBeanId);
-	const { panel, reveal } = useRevealPanel(
-		settled ? selectedBean?.id : undefined,
-	);
-
-	function selectBean(id: number) {
-		reveal(id === selectedBeanId ? null : id);
-		setSearchParams(
-			(prev) => {
-				prev.delete("method");
-				if (id === selectedBeanId) prev.delete("bean");
-				else prev.set("bean", String(id));
-				return prev;
-			},
-			{ replace: true },
-		);
-	}
-
-	function selectMethod(method: BrewMethod) {
-		setSearchParams(
-			(prev) => {
-				prev.set("method", method);
-				return prev;
-			},
-			{ replace: true },
-		);
-	}
-
-	return (
-		<section className="rise space-y-4 w-full">
-			<div
-				className="flex items-baseline justify-between"
-				data-grain-anchor="shelf-heading"
-				data-grain-quiet
-			>
-				<h2 className="font-display text-3xl text-foreground">Beans</h2>
-				<Link
-					to="/library"
-					className="tap group -my-2 justify-end text-sm font-medium text-ink-soft transition-colors hover:text-foreground"
-				>
-					<span className="word-link">Manage beans</span>
-				</Link>
-			</div>
-
-			<div
-				data-grain-anchor="shelf"
-				className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3 md:grid-cols-4"
-			>
-				{shelf.map((bean) => (
-					<BeanSelectorCard
-						key={bean.id}
-						bean={bean}
-						selected={bean.id === selectedBeanId}
-						glance={glances.get(bean.id)}
-						onClick={() => selectBean(bean.id)}
-					/>
-				))}
-				<AddCard label="Add a bean" to="/log/bean" className="min-h-32" />
-			</div>
-
-			{selectedBean && (
-				<div
-					ref={panel}
-					className="scroll-mt-[calc(5rem+env(safe-area-inset-top))]"
-				>
-					{beanInsights && (
-						<BestBrewPanel
-							insights={beanInsights}
-							brewCount={brewCount}
-							bean={selectedBean}
-							onMethodChange={selectMethod}
-						/>
-					)}
-					{settled && !beanInsights && (
-						<NoBrewsPanel bean={selectedBean} method={method} />
-					)}
-				</div>
-			)}
-		</section>
-	);
 }
 
 export default function Home() {
@@ -388,8 +254,8 @@ export default function Home() {
 					</div>
 				)}
 
-				{beanPicks?.hasBrews && beanPicks.picks.length > 0 && (
-					<WhatToBrew picks={beanPicks.picks} method={beanPicks.method} />
+				{beanPicks && beanPicks.shelf.length > 0 && (
+					<BeanShelf picks={beanPicks} />
 				)}
 
 				{/* The header has it on larger screens */}
@@ -417,15 +283,6 @@ export default function Home() {
 							{recapCups} {recapCups === 1 ? "cup" : "cups"}
 						</span>
 					</Link>
-				)}
-
-				{/* Bean selection + panel */}
-				{beanPicks && beanPicks.shelf.length > 0 && (
-					<BeanSection
-						shelf={beanPicks.shelf}
-						glances={beanPicks.glances}
-						method={beanPicks.method}
-					/>
 				)}
 
 				{isEmpty && (

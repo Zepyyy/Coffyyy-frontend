@@ -330,7 +330,7 @@ export interface components {
         /** @description Complete workspace data */
         Snapshot: {
             /** @enum {number} */
-            schemaVersion: 4;
+            schemaVersion: 5;
             beans: components["schemas"]["Bean"][];
             machines: components["schemas"]["Machine"][];
             brews: components["schemas"]["Brew"][];
@@ -379,6 +379,13 @@ export interface components {
                 /** @description When it ran out, UTC */
                 emptiedAt?: string;
             }[];
+            /** @description What the user chose for its bag; the client picks whatever is unset */
+            crest?: {
+                /** @description Name of the embroidered drawing */
+                drawing?: string;
+                /** @description Name of the bag's colour */
+                cloth?: string;
+            };
         };
         /** @description Brewer (coffee machine or equipment) record */
         Machine: {
@@ -899,7 +906,7 @@ type ReadonlyArray<T> = [
 ] ? Readonly<Exclude<T, undefined>> : Readonly<Exclude<T, undefined>[]>;
 export const healthStatusStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["HealthStatus"]["status"]> = ["healthy", "unhealthy"];
 export const databaseHealthStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["DatabaseHealth"]["status"]> = ["up", "down"];
-export const snapshotSchemaVersionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Snapshot"]["schemaVersion"]> = [4];
+export const snapshotSchemaVersionValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Snapshot"]["schemaVersion"]> = [5];
 export const beanStatusValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Bean"]["status"]> = ["Excellent", "Good", "Mid", "Horrible", "New", ""];
 export const beanDominantNoteValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Bean"]["dominantNote"]> = ["Fruity", "Nutty", "Floral", "Sweet", "Sour", "Spices", "Roasted", "Green", ""];
 export const beanBotanicValues: ReadonlyArray<FlattenedDeepRequired<components>["schemas"]["Bean"]["botanic"]> = ["Arabica", "Robusta", ""];

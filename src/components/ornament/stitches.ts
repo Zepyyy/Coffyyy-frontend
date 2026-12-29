@@ -140,7 +140,13 @@ export class Hoop {
 	}
 
 	/** A padded round: parallel threads over a raised berry. */
-	berry([x, y]: Point, radius: number, angle: number, thread: Thread) {
+	berry(
+		[x, y]: Point,
+		radius: number,
+		angle: number,
+		thread: Thread,
+		crowned = true,
+	) {
 		const cos = Math.cos(angle);
 		const sin = Math.sin(angle);
 		for (let o = -radius; o <= radius; o += 1.22) {
@@ -155,6 +161,7 @@ export class Hoop {
 				Math.max(0.12, 1 - Math.abs(o / radius + 0.32) * 1.05),
 			);
 		}
+		if (!crowned) return;
 		// The crown a coffee cherry keeps from its flower.
 		const crown: Point = [x + radius * 0.52, y + radius * 0.5];
 		for (let i = 0; i < 5; i++) {
@@ -168,6 +175,45 @@ export class Hoop {
 				thread[0],
 			]);
 		}
+	}
+
+	/**
+	 * Any closed shape in satin stitch: parallel threads at `angle`, edge to
+	 * edge. `lit` dims the side turned away from the light.
+	 */
+	fill(outline: Point[], angle: number, thread: Thread, lit = 1) {
+		const cos = Math.cos(angle);
+		const sin = Math.sin(angle);
+		const turned = outline.map(
+			([x, y]): Point => [x * cos + y * sin, y * cos - x * sin],
+		);
+		const rows = turned.map(([, v]) => v);
+		const last = Math.max(...rows);
+		for (let v = Math.min(...rows) + 0.5; v < last; v += 1.3) {
+			const cuts: number[] = [];
+			for (const [i, [u0, v0]] of turned.entries()) {
+				const [u1, v1] = turned[(i + 1) % turned.length];
+				if (v0 <= v === v1 <= v) continue;
+				cuts.push(u0 + ((v - v0) / (v1 - v0)) * (u1 - u0));
+			}
+			cuts.sort((a, b) => a - b);
+			for (let i = 0; i + 1 < cuts.length; i += 2) {
+				const from = cuts[i] - this.random() * 0.5;
+				const to = cuts[i + 1] + this.random() * 0.5;
+				this.lay(
+					[from * cos - v * sin, from * sin + v * cos],
+					[to * cos - v * sin, to * sin + v * cos],
+					thread,
+					1.12,
+					lit * (0.7 + this.random() * 0.3),
+				);
+			}
+		}
+	}
+
+	/** A single line of thread, for seams and seeds laid over a filled shape. */
+	line(a: Point, b: Point, width: number, colour: string) {
+		this.strokes.push([a[0], a[1], b[0], b[1], width, colour]);
 	}
 
 	/** A French knot: two small turns of thread. */

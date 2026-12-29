@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { BrewLedgerRow } from "./BrewLedgerRow";
-import { cn, getColorSwatch } from "@/lib/utils";
+import CrestMark from "@/components/crest/CrestMark";
+import { useCrest } from "@/contexts/crest-context";
 import type { Beans } from "@/types/BeanTypes";
 import type { Brews } from "@/types/BrewTypes";
 import type { Recipes } from "@/types/RecipeTypes";
@@ -26,6 +27,7 @@ export function BeanChapter({
 	/** Draw only this many; the best brew still counts them all. */
 	rows?: number;
 }) {
+	const crest = useCrest(bean?.id);
 	// The highest-rated brew (most recent on ties), once it earns 4★.
 	const best = brews.reduce<Brews | null>(
 		(top, b) =>
@@ -42,13 +44,7 @@ export function BeanChapter({
 	return (
 		<section className="rounded-xl border border-line bg-paper-raised shadow-card">
 			<header className="flex items-center gap-3 border-b border-line/60 px-3 py-2.5 sm:px-4">
-				<span
-					className={cn(
-						"h-3 w-5 shrink-0",
-						getColorSwatch(bean?.dominantNote).stripe,
-					)}
-					aria-hidden
-				/>
+				<CrestMark crest={crest} className="size-11" />
 				{detailTo ? (
 					<Link
 						to={detailTo}

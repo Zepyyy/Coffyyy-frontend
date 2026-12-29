@@ -11,7 +11,7 @@ import { useUrlSearch } from "@/hooks/useUrlSearch";
 import { useLoadedMachines } from "@/hooks/api/useMachines";
 import { useBeanDialInStates } from "@/hooks/api/useStats";
 import { methodConfig } from "@/lib/brewMethods";
-import { verdictRank } from "@/lib/verdict";
+import { byVerdict } from "@/lib/verdict";
 
 export default function Library() {
 	const [params] = useSearchParams();
@@ -26,12 +26,14 @@ function LibraryPage() {
 	const [params, updateParams] = useUrlParams();
 	const searchInput = useRef<HTMLInputElement>(null);
 	const { hash } = useLocation();
-	const brewerLink = hash === "#brewers" || params.get("tab") === "machines";
+	const target =
+		params.get("tab") === "machines" ? "brewers" : hash.replace("#", "");
 	const search = params.get("q") ?? "";
-	const sortByVerdict = params.get("sort") === "verdict";
+	const sortByVerdict = params.get("sort") !== "added";
 	const query = search.trim().toLowerCase();
 	const loadedBeans = useLoadedBeans();
 	const loadedMachines = useLoadedMachines();
+	const loaded = loadedBeans != null && loadedMachines != null;
 	const allBeans = loadedBeans ?? [];
 	const allMachines = loadedMachines ?? [];
 	const beanDialInStates = useBeanDialInStates();
@@ -40,8 +42,9 @@ function LibraryPage() {
 	);
 
 	useEffect(() => {
-		if (brewerLink) document.getElementById("brewers")?.scrollIntoView();
-	}, [brewerLink]);
+		// The brewers above the beans take up their height once they are read.
+		if (loaded && target) document.getElementById(target)?.scrollIntoView();
+	}, [loaded, target]);
 
 	function updateParam(key: string, value: string) {
 		updateParams((next) => {
@@ -64,15 +67,12 @@ function LibraryPage() {
 			...(bean.origin ?? []),
 			...(bean.region ?? []),
 			...(bean.process ?? []),
+			...(bean.flavors ?? []),
 		]),
 	);
-	if (sortByVerdict) {
-		beans.sort(
-			(a, b) =>
-				verdictRank(a.status) - verdictRank(b.status) ||
-				a.name.localeCompare(b.name),
-		);
-	}
+	if (sortByVerdict) beans.sort(byVerdict);
+	const openBags = beans.filter((bean) => !bean.finished);
+	const emptyBags = beans.filter((bean) => bean.finished);
 
 	const machines = allMachines.filter((machine) =>
 		matchesSearch([
@@ -154,7 +154,11 @@ function LibraryPage() {
 					)}
 				</section>
 
-				<section aria-labelledby="beans-heading">
+				<section
+					id="beans"
+					aria-labelledby="beans-heading"
+					className="scroll-mt-20"
+				>
 					<div
 						className="flex items-center justify-between gap-2 border-b border-line pb-1"
 						data-grain-quiet
@@ -169,20 +173,41 @@ function LibraryPage() {
 							{allBeans.length > 1 && (
 								<select
 									aria-label="Sort beans"
-									value={sortByVerdict ? "verdict" : ""}
+									value={sortByVerdict ? "" : "added"}
 									onChange={(event) => updateParam("sort", event.target.value)}
 									className="min-h-11 max-w-full bg-transparent text-[15px] font-medium text-ink-soft hover:text-foreground focus-visible:outline-2 focus-visible:outline-dye"
 								>
-									<option value="">In order</option>
-									<option value="verdict">By verdict</option>
+									<option value="">By verdict</option>
+									<option value="added">As added</option>
 								</select>
 							)}
 							<LibraryAddLink to="/log/bean">Add bean</LibraryAddLink>
 						</div>
 					</div>
-					{beans.length > 0 ? (
-						<PackingTable beans={beans} dialInByBean={dialInByBean} />
-					) : (
+					{openBags.length > 0 && (
+						<PackingTable
+							label="Open bags"
+							beans={openBags}
+							dialInByBean={dialInByBean}
+						/>
+					)}
+					{emptyBags.length > 0 && (
+						<>
+							<h3
+								className="mt-10 border-b border-line pb-2 font-display text-2xl text-ink-soft"
+								data-grain-quiet
+							>
+								Empty bags
+							</h3>
+							<PackingTable
+								label="Empty bags"
+								beans={emptyBags}
+								dialInByBean={dialInByBean}
+								small
+							/>
+						</>
+					)}
+					{beans.length === 0 && (
 						<p className="mt-3 text-sm text-ink-soft" data-grain-quiet>
 							{allBeans.length
 								? "No beans match your search."
